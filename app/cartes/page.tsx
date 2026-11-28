@@ -3,6 +3,7 @@ import { CreditCard, ShieldCheck, Snowflake, Eye, Wallet, Zap, BadgeCheck, Lock,
 import { Header, Footer } from '@/components/Site';
 import PageHero from '@/components/PageHero';
 import CtaLink from '@/components/Cta';
+import MomoBand from '@/components/MomoBand';
 import { CardLogos } from '@/components/Logos';
 export const metadata = seo({ title: 'Cartes virtuelles Visa et Mastercard', description: 'Cartes virtuelles Visa et Mastercard rechargeables pour payer en ligne : Virtuals cards standard et pro, frais affichés avant paiement, gel instantané.', path: '/cartes', keywords: ['carte virtuelle', 'carte virtuelle Visa', 'carte virtuelle Mastercard', 'carte virtuelle rechargeable', 'carte bancaire virtuelle', 'payer en ligne carte virtuelle', 'Virtuals cards'] });
 const CARDS = [
@@ -19,7 +20,7 @@ const FAQ = [['Quelle est la différence entre la Virtuals cards standard et la 
   ['Les cartes sont-elles disponibles dans mon pays ?', 'Les cartes sont destinées à un usage en ligne. La disponibilité dépend du pays de résidence du titulaire et des règles de notre partenaire émetteur ; la vérification d’identité vous indiquera si votre dossier est accepté.']];
 export default function Cartes() {
   return <><Header /><PageHero v={0} eyebrow="Cartes" title="Vos cartes virtuelles, en toute simplicité" sub="Payez en ligne avec une carte Visa ou Mastercard virtuelle, rechargeable et sous votre contrôle." />
-    <main><section className="sec"><div className="wrap stack"><div className="g2">{CARDS.map(c => <div key={c.name} className="card feat" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <main><MomoBand what="votre crédit cartes" /><section className="sec"><div className="wrap stack"><div className="g2">{CARDS.map(c => <div key={c.name} className="card feat" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}><div className="ic" style={{ marginBottom: 0 }}><c.icon size={22} /></div><h2 style={{ fontSize: 'clamp(22px,2.4vw,28px)' }}>{c.name}</h2>{c.tag && <span className="badge info" style={{ marginLeft: 'auto' }}>{c.tag}</span>}</div>
         <p>{c.text}</p><ul className="ck" style={{ marginTop: 0 }}>{c.pts.map(p => <li key={p}><Check size={18} /><span>{p}</span></li>)}</ul>
         <div style={{ marginTop: 'auto' }}><CtaLink className="btn p lg full" guest={['/register', c.cta]} user={['/dashboard/' + (c.tag ? 'carte-pro' : 'cards'), c.cta]} /></div></div>)}</div>

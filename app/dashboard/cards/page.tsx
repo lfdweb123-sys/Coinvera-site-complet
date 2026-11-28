@@ -8,6 +8,7 @@ import { api, auth, msg, useData } from '@/lib/client';
 import CardArt, { KIND_LABEL, kindOf } from '@/components/CardArt';
 import { byId, networkWarning } from '@/lib/cryptos';
 import { PageHead, usd, day, Empty } from '@/components/Bits';
+import MomoNote from '@/components/MomoNote';
 import { Err, Modal, Nav, Stepper } from '@/components/Wizard';
 import FiatPay from '@/components/FiatPay';
 import ProCard from '@/components/ProCard';
@@ -57,7 +58,7 @@ function PayDirect({ spec, onOrder, deposit, onDone, onStage }: { spec: any; onO
 function Deposit({ amount: a0, onClose, onDone }: { amount?: number; onClose: () => void; onDone: () => void }) {
   const [a, setA] = useState(String(a0 && a0 >= 5 ? a0 : 20)), [st, setSt] = useState(0), [stage, setStage] = useState<'choose' | 'pay' | 'done'>('choose'), [via, setVia] = useState<'' | 'crypto' | 'momo'>(''), fm = useData('/api/fiat/methods?scope=cards'); const momo = !!fm.data?.enabled; const ok = AMT.test(a) && Number(a) >= 5 && Number(a) <= 10000;
   const cur = st === 0 ? 0 : (via === '' && momo) ? 1 : stage === 'choose' ? 1 : stage === 'pay' ? 2 : 3;
-  return <Modal title="Recharger mon crédit cartes" onClose={() => { onClose(); onDone(); }}><Stepper steps={['Montant', 'Réseau', 'Paiement', 'Terminé']} cur={cur} /><div className="sbody">
+  return <Modal title="Recharger mon crédit cartes" onClose={() => { onClose(); onDone(); }}><Stepper steps={['Montant', 'Réseau', 'Paiement', 'Terminé']} cur={cur} /><div className="sbody"><MomoNote show={momo} />
     {st === 0 ? <>
       <p className="mut" style={{ margin: 0 }}>Le crédit cartes se recharge en crypto (USDT, USDC) ou par mobile money / virement bancaire, et sert uniquement à payer vos cartes (émission et recharges). Il n’est pas retirable. Le montant crédité est exactement celui envoyé.</p>
       <label htmlFor="da">Montant à créditer (USD, de 5 à 10 000)</label><input id="da" className="in" inputMode="decimal" autoFocus value={a} onChange={x => setA(x.target.value)} onKeyDown={x => x.key === 'Enter' && ok && setSt(1)} />

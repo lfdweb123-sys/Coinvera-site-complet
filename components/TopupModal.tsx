@@ -5,6 +5,7 @@ import { CopyRow } from '@/components/CopyBtn';
 import { api, msg, useData } from '@/lib/client';
 import { usd } from '@/components/Bits';
 import { Err, Modal } from '@/components/Wizard';
+import MomoNote from '@/components/MomoNote';
 import FiatPay from '@/components/FiatPay';
 // Recharge du solde Coinvera : on envoie la crypto à l'adresse de la plateforme (montant exact unique), le crédit arrive après confirmation sur la blockchain.
 const DONE = ['confirmed', 'expired'];
@@ -20,7 +21,7 @@ export default function TopupModal({ onClose, onDone }: { onClose: () => void; o
   const create = async () => { setE(''); setBusy(true); try { setO(await api('/api/topups', { method: 'POST', body: JSON.stringify({ cur: c, amount: Number(a).toFixed(2) }) })); } catch (x) { setE(msg(x)); } setBusy(false); };
   const verify = async () => { setE(''); setBusy(true); try { setO(await api(`/api/topups/${o.id}`, { method: 'POST', body: JSON.stringify({ txid: tx.trim() }) })); } catch (x) { setE(msg(x)); } setBusy(false); };
   const started = via === 'momo' && stage !== 'choose';
-  return <Modal title="Recharger mon solde" onClose={() => { onClose(); if (via === 'momo' && stage === 'done') onDone(); }} size="md"><div className="stack">{!o ? <>
+  return <Modal title="Recharger mon solde" onClose={() => { onClose(); if (via === 'momo' && stage === 'done') onDone(); }} size="md"><div className="stack"><MomoNote show={momo} />{!o ? <>
     <label htmlFor="ta">Montant à créditer (USD)</label><input id="ta" className="in" inputMode="decimal" value={a} disabled={started} onChange={x => setA(x.target.value)} /><p className="mut" style={{ margin: 0 }}>Entre {usd(min * 1e6)} et {usd(max * 1e6)}. Le solde crédité est exactement ce montant.</p>
     {momo && !started && <div className="tabs" role="group" aria-label="Moyen de paiement"><button type="button" className={via === 'crypto' ? 'on' : ''} aria-pressed={via === 'crypto'} onClick={() => setVia('crypto')}>Crypto</button><button type="button" className={via === 'momo' ? 'on' : ''} aria-pressed={via === 'momo'} onClick={() => setVia('momo')}>Mobile Money / virement</button></div>}
     {via === 'momo' && momo ? (okAmt ? <FiatPay scope="balance" amount={a} onDone={onDone} onStage={setStage} /> : <p className="mut" role="status">Saisissez un montant entre {min} et {max} USD pour voir le prix en monnaie locale.</p>) : <>

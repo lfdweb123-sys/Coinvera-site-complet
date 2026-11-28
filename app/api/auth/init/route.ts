@@ -5,7 +5,8 @@ import { adminAuth, db } from '@/lib/firebase-admin';
 import { fail, HttpError } from '@/lib/auth';
 import { ipOf, rateLimit } from '@/lib/ratelimit';
 import { info } from '@/lib/log';
-const Body = z.object({ fullName: z.string().min(2).max(80), company: z.string().max(120).optional().default('') });
+import { requireHuman } from '@/lib/turnstile';
+const Body = z.object({ fullName: z.string().min(2).max(80), company: z.string().max(120).optional().default(''), turnstileToken: z.string().max(2048).optional(), captchaTicket: z.string().max(200).optional() });
 // Cree le profil marchand (idempotent). Role toujours 'merchant' : l'admin n'est attribuable que par script serveur.
 export async function POST(req: Request) {
   try {
@@ -15,6 +16,7 @@ export async function POST(req: Request) {
     const b = Body.parse(await req.json());
     const ref = db.doc(`merchants/${dec.uid}`);
     if ((await ref.get()).exists) return Response.json({ ok: true });
+    await requireHuman({ token: b.turnstileToken, ticket: b.captchaTicket }, ipOf(req), HttpError);   // création d'un nouveau compte : vérification anti-robot obligatoire (quand Turnstile est configuré)
     const now = FieldValue.serverTimestamp(); const batch = db.batch();
     batch.set(ref, { email: dec.email, fullName: b.fullName, company: b.company, merchantCode: 'M-' + crypto.randomBytes(5).toString('hex').toUpperCase(), status: 'active', createdAt: now, updatedAt: now });
     batch.set(db.doc(`merchant_settings/${dec.uid}`), { webhookUrl: null, webhookSecret: 'whsec_' + crypto.randomBytes(24).toString('hex'), createdAt: now });

@@ -208,6 +208,7 @@ html[data-theme=dark] img[src$=".svg"]:not(.av){filter:none}
 .pop .pop-del{display:inline-grid;place-items:center;width:34px;height:34px;flex:none;padding:0;color:var(--mut)}
 .pop .pop-del:hover{color:var(--bad)}
 @media(min-width:721px){.pop.bell{width:min(380px,86vw)}}
+.pop.bell{max-height:min(70vh,520px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}@media(max-width:560px){.pop.bell{max-height:calc(100dvh - 84px)}}
 /* Thème sombre : surfaces volontairement claires (QR, cartes, logos, bouton blanc) = on y remet les couleurs claires pour que leur contenu reste lisible */
 html[data-theme=dark] :is(.cc,.cl,.qr,.hv-card,.pl.full,.btn.w){--ink:#0B1220;--ink2:#334155;--mut:#64748B;--line:#E5EAF2;--bg:#fff;--bg2:#F5F8FC;--soft:#F5F8FC;color:#0B1220}
 html[data-theme=dark] .note{color:#F3D58A;border-color:#5A4515}

@@ -421,3 +421,4 @@ html[data-theme=dark] .es-chips .chip:hover:not(.on){border-color:#3A4A6E}
 .ai-bub a.ai-lk{color:var(--brand);font-weight:600;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}.ai-bub a.ai-lk:hover{color:var(--brand2)}.ai-bub a.ai-lk.code{font-family:ui-monospace,Menlo,monospace;font-size:.92em}
 
 .cpro-b{display:flex;gap:10px;flex-wrap:wrap}.cpro-b .btn{flex:1 1 200px;justify-content:center;white-space:nowrap}
+.cpro-b .btn{flex:0 1 auto;min-width:220px}@media(max-width:560px){.cpro-b .btn{flex:1 1 100%}}

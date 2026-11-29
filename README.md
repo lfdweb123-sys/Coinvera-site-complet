@@ -48,6 +48,7 @@ Tous les événements importants sont écrits en JSON dans Vercel > Logs (champ 
 ## Crons (cron-job.org)
 1. Retraits : `https://www.coinvera.me/api/cron/withdrawals`, toutes les 5 minutes.
 2. Paiements carte (filet de sécurité si un webhook est manqué) : `https://www.coinvera.me/api/cron/payments`, toutes les 10 minutes.
+3. Nettoyage des comptes fantômes : `https://www.coinvera.me/api/cron/auth-cleanup`, une fois par jour (même en-tête `Authorization`). Supprime uniquement les utilisateurs e-mail / mot de passe jamais vérifiés, vieux de plus de 24 h, sans profil marchand ni compte administrateur.
 Pour chacun : méthode GET, en-tête `Authorization: Bearer <valeur de CRON_SECRET>`. Réponse attendue : `{"ok":true,...}`.
 
 ## Plugin de dons (WordPress)

@@ -417,3 +417,5 @@ html[data-theme=dark] .es-chips .chip:hover:not(.on){border-color:#3A4A6E}
 /* menu du header : jamais de retour à la ligne dans un lien ; espacement resserré entre 1241 et 1480 px pour que tout tienne */
 .nav a.l,.nav button.l{white-space:nowrap}
 @media(min-width:1241px) and (max-width:1480px){.nav{gap:0}.nav a.l,.nav button.l{padding:8px 9px;font-size:14.5px}}
+
+.ai-bub a.ai-lk{color:var(--brand);font-weight:600;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}.ai-bub a.ai-lk:hover{color:var(--brand2)}.ai-bub a.ai-lk.code{font-family:ui-monospace,Menlo,monospace;font-size:.92em}

@@ -2,6 +2,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowUp, Clock, Maximize2, Minimize2, MessageSquarePlus, Square, Trash2, X } from 'lucide-react';
+import Link from 'next/link';
 import AiAvatar from '@/components/AiAvatar';
 import { api, auth, msg } from '@/lib/client';
 import { useConfirm } from '@/components/Confirm';
@@ -9,23 +10,38 @@ type M = { r: 'u' | 'a'; t: string };
 type H = { id: string; title: string; updatedAt: number };
 const SUGGEST = ['Comment créer une carte virtuelle ?', 'Quels sont les frais de retrait ?', 'Comment connecter mon site avec l’API ?', 'Comment activer la double authentification ?'];
 const SUGGEST_V = ['Quels sont les frais et les tarifs ?', 'Faut-il une vérification d’identité ?', 'Quels pays sont couverts ?', 'Comment fonctionne le plugin WooCommerce ?'];
-const SIZE_KEY = 'cv_ai_size';
-// Rendu Markdown minimal et sûr (aucun HTML injecté) : gras, code, liens http(s), listes à puces ou numérotées.
-function inline(s: string, k: string) {
-  return s.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)\s]+\))/g).map((p, i) => {
+const SIZE_KEY = 'cv_ai_size', VH_KEY = 'cv_ai_vh';
+// Historique du visiteur : gardé uniquement dans son navigateur (20 conversations au plus), jamais envoyé ni enregistré sur nos serveurs.
+type VC = H & { messages: M[] };
+const vRead = (): VC[] => { try { const x = JSON.parse(localStorage.getItem(VH_KEY) ?? '[]'); return Array.isArray(x) ? x : []; } catch { return []; } };
+const vWrite = (l: VC[]) => { try { localStorage.setItem(VH_KEY, JSON.stringify(l.slice(0, 20))); } catch {} };
+// Rendu Markdown minimal et sûr (aucun HTML injecté) : gras, code, listes, et liens cliquables : [texte](https://…), [texte](/page), adresses https://…, pages du site (/cartes, /dashboard…) et e-mails.
+const ROUTES = 'abonnements|anti-fraude|billetterie|blog|cartes|contact|couverture|dashboard|docs|dons|esim|facturation-electronique|factures|features|forgot-password|helpcenter|login|numeros-virtuels|paiement-en-plusieurs-fois|paiement-livraison|plugins|pricing|privacy|proxnum|refund-policy|register|relances-whatsapp|retours|status|terms|verify-email|woocommerce';
+const TOK = new RegExp('(\\*\\*[^*]+\\*\\*|`[^`]+`|\\[[^\\]]+\\]\\((?:https?:\\/\\/|\\/(?!\\/))[^)\\s]+\\)|https?:\\/\\/[^\\s<>()\\[\\]`]+|(?<![\\w/@.:-])\\/(?:' + ROUTES + ')(?:\\/[A-Za-z0-9\\-_.]+)*(?:[?#][^\\s)]*)?|[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+)', 'g');
+const URL_ONLY = new RegExp('^(?:https?:\\/\\/\\S+|\\/(?:' + ROUTES + ')(?:\\/[A-Za-z0-9\\-_.]+)*(?:[?#]\\S*)?|[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+)$');
+function A({ href, children, onNav, code }: { href: string; children: React.ReactNode; onNav?: () => void; code?: boolean }) {
+  const cls = code ? 'ai-lk code' : 'ai-lk';
+  if (href.startsWith('/')) return <Link href={href} className={cls} onClick={onNav}>{children}</Link>;
+  if (/^[\w.+-]+@/.test(href)) return <a className={cls} href={'mailto:' + href}>{children}</a>;
+  return <a className={cls} href={href} target="_blank" rel="noreferrer noopener">{children}</a>;
+}
+function inline(s: string, k: string, onNav?: () => void) {
+  return s.split(TOK).map((p, i) => {
+    if (!p) return null;
     if (/^\*\*.+\*\*$/.test(p)) return <strong key={k + i}>{p.slice(2, -2)}</strong>;
-    if (/^`.+`$/.test(p)) return <code key={k + i}>{p.slice(1, -1)}</code>;
-    const l = p.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/); if (l) return <a key={k + i} href={l[2]} target="_blank" rel="noreferrer noopener">{l[1]}</a>;
+    if (/^`.+`$/.test(p)) { const c = p.slice(1, -1); return URL_ONLY.test(c) ? <A key={k + i} href={c} onNav={onNav} code>{c}</A> : <code key={k + i}>{c}</code>; }
+    const l = p.match(/^\[([^\]]+)\]\(((?:https?:\/\/|\/(?!\/))[^)\s]+)\)$/); if (l) return <A key={k + i} href={l[2]} onNav={onNav}>{l[1]}</A>;
+    if (URL_ONLY.test(p) || /^https?:\/\//.test(p)) { const m = p.match(/^(.*?)([.,;:!?]+)?$/)!; return <Fragment key={k + i}><A href={m[1]} onNav={onNav}>{m[1]}</A>{m[2]}</Fragment>; }
     return <Fragment key={k + i}>{p}</Fragment>;
   });
 }
-function Md({ t }: { t: string }) {
+export function Md({ t, onNav }: { t: string; onNav?: () => void }) {
   const out: React.ReactNode[] = []; let list: { ord: boolean; items: string[] } | null = null;
-  const flush = () => { if (list) { const L = list; out.push(L.ord ? <ol key={'o' + out.length}>{L.items.map((x, i) => <li key={i}>{inline(x, 'l' + i)}</li>)}</ol> : <ul key={'u' + out.length}>{L.items.map((x, i) => <li key={i}>{inline(x, 'l' + i)}</li>)}</ul>); list = null; } };
+  const flush = () => { if (list) { const L = list; out.push(L.ord ? <ol key={'o' + out.length}>{L.items.map((x, i) => <li key={i}>{inline(x, 'l' + i, onNav)}</li>)}</ol> : <ul key={'u' + out.length}>{L.items.map((x, i) => <li key={i}>{inline(x, 'l' + i, onNav)}</li>)}</ul>); list = null; } };
   t.split('\n').forEach((line, i) => {
     const b = line.match(/^\s*[-*•]\s+(.*)/), n = line.match(/^\s*\d+[.)]\s+(.*)/);
     if (b || n) { const ord = !!n; if (list && list.ord !== ord) flush(); list = list ?? { ord, items: [] }; list.items.push((b ?? n)![1]); return; }
-    flush(); if (line.trim()) out.push(<p key={'p' + i}>{inline(line.replace(/^#{1,4}\s+/, ''), 'p' + i)}</p>);
+    flush(); if (line.trim()) out.push(<p key={'p' + i}>{inline(line.replace(/^#{1,4}\s+/, ''), 'p' + i, onNav)}</p>);
   }); flush(); return <>{out}</>;
 }
 const ago = (t: number) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'À l’instant' : m < 60 ? `Il y a ${m} min` : m < 1440 ? `Il y a ${Math.round(m / 60)} h` : new Date(t).toLocaleDateString('fr-FR'); };
@@ -39,13 +55,14 @@ export default function CoinveraAI({ visitor = false }: { visitor?: boolean }) {
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [msgs, open, view]);
   useEffect(() => { if (open && view === 'chat') setTimeout(() => inp.current?.focus(), 60); }, [open, view]);
   useEffect(() => { if (!open) return; const k = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false); document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k); }, [open]);
-  const loadHist = useCallback(async () => { try { setHist((await api('/api/ai/chats')).items); } catch (e) { setErr(msg(e)); setHist([]); } }, []);
+  useEffect(() => { if (!visitor || busy || !chatId || !msgs.some(x => x.r === 'u')) return; const done = msgs.filter(x => x.t.trim()).slice(-30).map(x => ({ ...x, t: x.t.slice(0, 4000) })); const first = done.find(x => x.r === 'u')?.t ?? 'Conversation'; vWrite([{ id: chatId, title: first.slice(0, 60), updatedAt: Date.now(), messages: done }, ...vRead().filter(x => x.id !== chatId)]); }, [visitor, busy, chatId, msgs]);
+  const loadHist = useCallback(async () => { if (visitor) { setHist(vRead().map(({ id, title, updatedAt }) => ({ id, title, updatedAt }))); return; } try { setHist((await api('/api/ai/chats')).items); } catch (e) { setErr(msg(e)); setHist([]); } }, []);
   const fresh = () => { abort.current?.abort(); setMsgs([]); setChatId(null); setErr(''); setView('chat'); setBusy(false); };
-  async function openChat(id: string) { try { const d = await api('/api/ai/chats/' + id); setMsgs(d.messages); setChatId(id); setErr(''); setView('chat'); } catch (e) { setErr(msg(e)); } }
-  async function delChat(id: string) { if (!(await ask({ title: 'Supprimer cette conversation ?', message: 'Elle sera effacée définitivement de votre historique.', confirmLabel: 'Supprimer', danger: true }))) return; try { await api('/api/ai/chats/' + id, { method: 'DELETE' }); if (id === chatId) fresh(); loadHist(); } catch (e) { setErr(msg(e)); } }
-  async function delAll() { if (!(await ask({ title: 'Effacer tout l’historique ?', message: 'Toutes vos conversations avec Coinvera AI seront supprimées définitivement.', confirmLabel: 'Tout effacer', danger: true }))) return; try { await api('/api/ai/chats', { method: 'DELETE' }); fresh(); setHist([]); setView('history'); } catch (e) { setErr(msg(e)); } }
+  async function openChat(id: string) { if (visitor) { const c = vRead().find(x => x.id === id); if (c) { setMsgs(c.messages); setChatId(id); setErr(''); setView('chat'); } return; } try { const d = await api('/api/ai/chats/' + id); setMsgs(d.messages); setChatId(id); setErr(''); setView('chat'); } catch (e) { setErr(msg(e)); } }
+  async function delChat(id: string) { if (!(await ask({ title: 'Supprimer cette conversation ?', message: 'Elle sera effacée définitivement de votre historique.', confirmLabel: 'Supprimer', danger: true }))) return; if (visitor) { vWrite(vRead().filter(x => x.id !== id)); if (id === chatId) fresh(); loadHist(); return; } try { await api('/api/ai/chats/' + id, { method: 'DELETE' }); if (id === chatId) fresh(); loadHist(); } catch (e) { setErr(msg(e)); } }
+  async function delAll() { if (!(await ask({ title: 'Effacer tout l’historique ?', message: 'Toutes vos conversations avec Coinvera AI seront supprimées définitivement.', confirmLabel: 'Tout effacer', danger: true }))) return; if (visitor) { vWrite([]); fresh(); setHist([]); setView('history'); return; } try { await api('/api/ai/chats', { method: 'DELETE' }); fresh(); setHist([]); setView('history'); } catch (e) { setErr(msg(e)); } }
   async function send(q?: string) {
-    const m = (q ?? text).trim(); if (!m || busy) return; setErr(''); setText(''); setBusy(true); setMsgs(x => [...x, { r: 'u', t: m }, { r: 'a', t: '' }]);
+    const m = (q ?? text).trim(); if (!m || busy) return; if (visitor && !chatId) setChatId('v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)); setErr(''); setText(''); setBusy(true); setMsgs(x => [...x, { r: 'u', t: m }, { r: 'a', t: '' }]);
     const ac = new AbortController(); abort.current = ac;
     try {
       const tok = visitor ? undefined : await auth.currentUser?.getIdToken();
@@ -66,13 +83,13 @@ export default function CoinveraAI({ visitor = false }: { visitor?: boolean }) {
     <section className={'ai-panel' + (big ? ' big' : '')} role="dialog" aria-label="Coinvera AI" aria-modal="false">
       <header className="ai-h"><div className="ai-logo"><AiAvatar size={40} /></div><div style={{ minWidth: 0 }}><b>Coinvera AI</b><div className="ai-sub">{busy ? 'Rédaction en cours…' : 'Assistant de la plateforme'}</div></div>
         <div className="ai-tools"><button aria-label="Nouvelle conversation" title="Nouvelle conversation" onClick={fresh}><MessageSquarePlus size={17} /></button>
-          {!visitor && <button aria-label="Historique" title="Historique" className={view === 'history' ? 'on' : ''} onClick={() => { if (view === 'history') setView('chat'); else { setView('history'); loadHist(); } }}><Clock size={17} /></button>}
+          <button aria-label="Historique" title="Historique" className={view === 'history' ? 'on' : ''} onClick={() => { if (view === 'history') setView('chat'); else { setView('history'); loadHist(); } }}><Clock size={17} /></button>
           <button aria-label={big ? 'Réduire' : 'Agrandir'} title={big ? 'Réduire' : 'Agrandir'} className="ai-zoom" onClick={() => setBig(b => !b)}>{big ? <Minimize2 size={17} /> : <Maximize2 size={17} />}</button>
           <button aria-label="Fermer" title="Fermer" onClick={() => setOpen(false)}><X size={18} /></button></div></header>
-      {view === 'history' ? <div className="ai-body"><div className="ai-hist">{hist == null ? <div className="skel" style={{ height: 52 }} /> : !hist.length ? <p className="mut" style={{ textAlign: 'center', padding: '30px 10px' }}>Aucune conversation pour le moment.</p> : hist.map(h => <div key={h.id} className={'ai-hi' + (h.id === chatId ? ' cur' : '')}><button className="ai-hi-b" onClick={() => openChat(h.id)}><b>{h.title}</b><span>{ago(h.updatedAt)}</span></button><button className="ai-hi-d" aria-label="Supprimer" onClick={() => delChat(h.id)}><Trash2 size={15} /></button></div>)}
+      {view === 'history' ? <div className="ai-body"><div className="ai-hist">{visitor && <p className="mut" style={{ fontSize: 12.5, margin: '0 2px 4px' }}>Vos conversations sont gardées sur cet appareil uniquement.</p>}{hist == null ? <div className="skel" style={{ height: 52 }} /> : !hist.length ? <p className="mut" style={{ textAlign: 'center', padding: '30px 10px' }}>Aucune conversation pour le moment.</p> : hist.map(h => <div key={h.id} className={'ai-hi' + (h.id === chatId ? ' cur' : '')}><button className="ai-hi-b" onClick={() => openChat(h.id)}><b>{h.title}</b><span>{ago(h.updatedAt)}</span></button><button className="ai-hi-d" aria-label="Supprimer" onClick={() => delChat(h.id)}><Trash2 size={15} /></button></div>)}
         {!!hist?.length && <button className="btn sm d" style={{ margin: '12px auto 0' }} onClick={delAll}>Effacer tout l’historique</button>}</div></div> :
         <div className="ai-body"><div className="ai-msgs">{!msgs.length && <div className="ai-empty"><div className="ai-logo lg"><AiAvatar size={72} /></div><h3>Bonjour, comment puis-je vous aider ?</h3><p>{visitor ? 'Posez-moi vos questions sur Coinvera : tarifs, fonctionnalités, plugins, cartes virtuelles, API et pays couverts.' : 'Posez-moi vos questions sur vos paiements, retraits, cartes virtuelles, API ou la sécurité de votre compte.'}</p><div className="ai-sg">{(visitor ? SUGGEST_V : SUGGEST).map(s => <button key={s} onClick={() => send(s)}>{s}</button>)}</div></div>}
-          {msgs.map((m, i) => <div key={i} className={'ai-m ' + (m.r === 'u' ? 'u' : 'a')}>{m.r === 'a' && <div className="ai-av"><AiAvatar size={26} /></div>}<div className="ai-bub">{m.r === 'u' ? m.t : m.t ? <Md t={m.t} /> : <span className="ai-dots" aria-label="Rédaction"><i /><i /><i /></span>}</div></div>)}
+          {msgs.map((m, i) => <div key={i} className={'ai-m ' + (m.r === 'u' ? 'u' : 'a')}>{m.r === 'a' && <div className="ai-av"><AiAvatar size={26} /></div>}<div className="ai-bub">{m.r === 'u' ? m.t : m.t ? <Md t={m.t} onNav={() => { if (window.innerWidth <= 560) setOpen(false); }} /> : <span className="ai-dots" aria-label="Rédaction"><i /><i /><i /></span>}</div></div>)}
           {err && <div className="err" role="alert" style={{ textAlign: 'center' }}>{err}</div>}<div ref={end} /></div></div>}
       {view === 'chat' && <form className="ai-f" onSubmit={e => { e.preventDefault(); send(); }}><textarea ref={inp} rows={1} value={text} maxLength={2000} placeholder="Écrivez votre question…" aria-label="Votre message" onChange={e => { setText(e.target.value); e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px'; }} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
         {busy ? <button type="button" className="ai-send stop" aria-label="Arrêter" onClick={() => abort.current?.abort()}><Square size={15} /></button> : <button className="ai-send" aria-label="Envoyer" disabled={!text.trim()}><ArrowUp size={18} /></button>}</form>}

@@ -9,6 +9,7 @@ import { byId, networkWarning } from '@/lib/cryptos';
 import { PageHead, usd, day, Empty } from '@/components/Bits';
 import MomoNote from '@/components/MomoNote';
 import DeclineNote from '@/components/DeclineNote';
+import ReserveBanner from '@/components/ReserveBanner';
 import { Err, Modal, Nav, Stepper } from '@/components/Wizard';
 import FiatPay from '@/components/FiatPay';
 import { CardDrawer, CardsList, money, StatusPill } from '@/components/ProCards';
@@ -190,6 +191,7 @@ export default function CartePro() {
   const ready = x && !x.unavailable && (x.mode === 'platform' || x.customer?.kycStatus === 'approved');
   return <>
     <PageHead title="Virtuals cards pro" sub="Cartes Visa rechargeables pour payer en ligne, avec des frais fixes affichés avant chaque paiement."></PageHead>
+    <ReserveBanner />
     <DeclineNote />
     {x?.unavailable && <p className="err" role="status">Création et recharge de cartes momentanément indisponibles. Vos cartes existantes restent utilisables.</p>}
     {x && !x.unavailable && x.mode === 'merchant' && x.customer?.kycStatus !== 'approved' && <Identity cust={x.customer} email={x.email} onChange={reload} />}

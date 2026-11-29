@@ -9,6 +9,7 @@ import { refreshCustomer } from '@/lib/scarab/customers';
 import { flagStaleWithdrawals } from '@/lib/scarab/withdraw';
 import { purgeExpiredCodes } from '@/lib/scarab/webhook';
 import { ensureScarabFunds } from '@/lib/scarab/refill';
+import { sweepReserve } from '@/lib/scarab/reserve';
 // À planifier toutes les 2 à 5 minutes (Authorization: Bearer $CRON_SECRET). Filet de sécurité : tout ce que les webhooks auraient manqué est relu à la source.
 export async function GET(req: Request) {
   if (!cronAllowed(req)) return new Response('forbidden', { status: 403 });
@@ -20,6 +21,7 @@ export async function GET(req: Request) {
   for (const d of (await db.collection('scarab_customers').where('status', '==', 'creating').limit(20).get()).docs) await run('customers', () => refreshCustomer(d.id));
   await ensureScarabFunds().catch(e => warn('cron.scarab_refill_failed', { message: (e as Error).message }));   // niveau bas : alimentation Bybit + alerte e-mail
   await flagStaleWithdrawals().catch(() => 0);
+  await sweepReserve().catch(e => warn('cron.scarab_reserve_failed', { message: (e as Error).message }));   // réserve de sécurité : gel, dégel, relances et fermeture du solde négatif
   out.codes = await purgeExpiredCodes().catch(() => 0);
   await pollTopups().catch(e => warn('cron.topups_failed', { message: (e as Error).message }));
   await pollFiat().catch(e => warn('cron.fiat_failed', { message: (e as Error).message }));

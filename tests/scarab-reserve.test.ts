@@ -1,0 +1,48 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+const h = vi.hoisted(() => { const store: Record<string, any> = {};
+  const ref = (p: string): any => ({ path: p, id: p.split('/').pop(), get: async () => ({ exists: p in store, data: () => store[p], id: p.split('/').pop() }), set: async (v: any, o?: any) => { store[p] = o?.merge ? { ...store[p], ...v } : v; }, delete: async () => { delete store[p]; } });
+  const coll = (c: string) => ({ doc: (id: string) => ref(`${c}/${id}`), where: (f: string, op: string, v: any) => ({ get: async () => ({ docs: Object.keys(store).filter(k => k.startsWith(c + '/')).filter(k => op === '==' ? store[k][f] === v : store[k][f] < v).map(k => ({ id: k.split('/').pop()!, data: () => store[k] })) }), limit() { return this; } }) });
+  return { store, ref, coll, freeze: vi.fn(async (_u: string, id: string, a: string) => { store[`scarab_cards/${id}`].status = a === 'freeze' ? 'frozen' : 'active'; }), term: vi.fn(async () => {}), notify: vi.fn(async () => {}) }; });
+vi.mock('@/lib/firebase-admin', () => ({ db: { doc: h.ref, collection: h.coll } }));
+vi.mock('@/lib/auth', () => ({ HttpError: class extends Error { constructor(public status: number, public code: string) { super(code); } } }));
+vi.mock('@/lib/audit', () => ({ notify: h.notify }));
+vi.mock('@/lib/log', () => ({ info: () => {}, warn: () => {} }));
+vi.mock('@/lib/scarab/cards', () => ({ cardRef: (id: string) => h.ref(`scarab_cards/${id}`), freezeCard: h.freeze, terminateCard: h.term }));
+import { reserveOf, enforceReserve, assertReserve, RESERVE_UNITS } from '@/lib/scarab/reserve';
+const seed = (bal: any) => { for (const k of Object.keys(h.store)) delete h.store[k]; h.store['balances/u1'] = bal; h.store['scarab_cards/c1'] = { merchantId: 'u1', status: 'active' }; h.store['scarab_cards/c2'] = { merchantId: 'u1', status: 'active' }; h.freeze.mockClear(); h.term.mockClear(); h.notify.mockClear(); };
+const DAY = 86_400_000;
+describe('réserve de sécurité', () => {
+  it('3,00 $ par défaut (deux frais de refus) ; crédit cartes pro compté ; négatif refusé', () => {
+    expect(RESERVE_UNITS).toBe(3_000_000);
+    expect(reserveOf({ available: 3_000_000 }).ok).toBe(true); expect(reserveOf({ available: 2_999_999 }).ok).toBe(false);
+    expect(reserveOf({ available: 1_000_000, scarab_credit: 2_000_000 }).ok).toBe(true);
+    expect(reserveOf({ available: -1, scarab_credit: 9_000_000 })).toMatchObject({ ok: false, negative: true });
+    expect(reserveOf(undefined)).toMatchObject({ ok: false, missing: 3_000_000 });
+  });
+  it('assertReserve refuse (402) sans réserve et laisse passer avec', async () => {
+    seed({ available: 1_000_000 }); await expect(assertReserve('u1')).rejects.toMatchObject({ status: 402, code: 'reserve_required' });
+    seed({ available: 5_000_000 }); await expect(assertReserve('u1')).resolves.toBeUndefined();
+  });
+  it('réserve manquante : cartes actives gelées (avec marque), une seule notification, sans doublon au 2ᵉ passage', async () => {
+    seed({ available: 1_000_000 }); const o = await enforceReserve('u1'); expect(o.frozen).toBe(2); expect(h.store['scarab_cards/c1']).toMatchObject({ status: 'frozen', frozenByReserve: true }); expect(h.notify).toHaveBeenCalledTimes(1);
+    const again = await enforceReserve('u1'); expect(again.frozen).toBe(0); expect(h.notify).toHaveBeenCalledTimes(1);
+  });
+  it('une carte gelée à la main par l’utilisateur n’est ni touchée ni dégelée', async () => {
+    seed({ available: 5_000_000 }); h.store['scarab_cards/c1'].status = 'frozen'; await enforceReserve('u1'); expect(h.freeze).not.toHaveBeenCalled(); expect(h.store['scarab_cards/c1'].status).toBe('frozen');
+  });
+  it('réserve reconstituée : dégel automatique des seules cartes gelées par la réserve', async () => {
+    seed({ available: 1_000_000 }); await enforceReserve('u1'); h.store['balances/u1'] = { available: 6_000_000 }; const o = await enforceReserve('u1');
+    expect(o.unfrozen).toBe(2); expect(h.store['scarab_cards/c1']).toMatchObject({ status: 'active', frozenByReserve: false });
+  });
+  it('solde négatif : relance J+1, relance J+3, fermeture J+7 — chacune une seule fois', async () => {
+    seed({ available: -2_000_000 }); const t0 = Date.now(); await enforceReserve('u1', t0); h.notify.mockClear();
+    expect((await enforceReserve('u1', t0 + 1 * DAY + 1)).reminded).toBe(1); expect((await enforceReserve('u1', t0 + 1 * DAY + 2)).reminded).toBe(0);
+    expect((await enforceReserve('u1', t0 + 3 * DAY + 1)).reminded).toBe(1); expect(h.term).not.toHaveBeenCalled();
+    const o = await enforceReserve('u1', t0 + 7 * DAY + 1); expect(o.closed).toBe(2); expect(h.term).toHaveBeenCalledTimes(2);
+    expect((await enforceReserve('u1', t0 + 8 * DAY)).closed).toBe(0);
+  });
+  it('régularisation : la dette est effacée et aucune fermeture n’a lieu', async () => {
+    seed({ available: -1_000_000 }); const t0 = Date.now(); await enforceReserve('u1', t0); expect(h.store['scarab_debts/u1']).toBeTruthy();
+    h.store['balances/u1'] = { available: 4_000_000 }; await enforceReserve('u1', t0 + 9 * DAY); expect(h.store['scarab_debts/u1']).toBeUndefined(); expect(h.term).not.toHaveBeenCalled();
+  });
+});

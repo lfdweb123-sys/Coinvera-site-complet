@@ -3,6 +3,7 @@ import { db } from '../firebase-admin';
 import { enc, dec } from '../apikey';
 import { notify } from '../audit';
 import { chargeCardFee } from './declinefee';
+import { enforceReserve } from './reserve';
 import { warn } from '../log';
 import { onKycEvent } from './customers';
 import { cardRef, creditTermination, refreshCard } from './cards';
@@ -80,6 +81,7 @@ export async function handleEvent(type: string, d: any) {
       const amountMinor = Number(d.amount_minor ?? 0), violation = d.violation_count != null ? Number(d.violation_count) : null;
       const r = await chargeCardFee({ uid, cardId: cid, kind: String(d.kind ?? ''), amountMinor, violation, txId: d.transaction_id ? String(d.transaction_id) : null });
       await db.doc(`scarab_fees/${cid}_${d.transaction_id ?? violation ?? d.kind ?? 'x'}_${amountMinor}`).set({ merchantId: uid, cardId: cid, kind: d.kind ?? null, amountMinor, violationCount: violation, cardTerminated: !!d.card_terminated, passedOn: r.charged || undefined, chargedUnits: r.units || undefined, at: Date.now() }, { merge: true });
+      if (r.charged) await enforceReserve(uid).catch(e => warn('scarab.reserve_after_fee_failed', { cardId: cid, message: (e as Error).message }));   // réserve entamée : gel immédiat des cartes
       break;
     }
     case 'card.transaction': await cardRef(cid).set({ balanceMinor: Number.isFinite(Number(d.card_balance_minor)) ? Number(d.card_balance_minor) : null, updatedAt: Date.now() }, { merge: true }); break;

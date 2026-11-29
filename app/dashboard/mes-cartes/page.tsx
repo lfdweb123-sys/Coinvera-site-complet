@@ -9,6 +9,7 @@ import ProCard from '@/components/ProCard';
 import { CardDrawer, StdCardDrawer, StatusPill, money } from '@/components/ProCards';
 import { Err } from '@/components/Wizard';
 import DeclineNote from '@/components/DeclineNote';
+import ReserveBanner from '@/components/ReserveBanner';
 
 // Mes cartes : chaque carte achetée est affichée en carte, avec ses actions directes (afficher, recharger, geler, gérer).
 // Numéro et code ne sont lus qu'à la demande, jamais stockés, et se masquent seuls après 1 minute.
@@ -64,6 +65,7 @@ export default function MesCartes() {
   const cards: any[] = (x?.cards ?? []).filter((c: any) => c.status !== 'terminated' && c.status !== 'failed');
   return <>
     <PageHead title="Mes cartes" sub="Vos cartes virtuelles standard et Virtuals cards pro : affichez, rechargez et gérez chaque carte directement."><Link href="/dashboard/cards" className="btn"><Plus size={16} aria-hidden /> Carte standard</Link><Link href="/dashboard/carte-pro?new=1" className="btn p"><Plus size={16} aria-hidden /> Carte pro</Link></PageHead>
+    <ReserveBanner />
     <DeclineNote />
     {!x && !sx ? <p className="mut" role="status">Chargement…</p> : !cards.length && !stdCards.length ? <Empty title="Aucune carte pour le moment" hint="Achetez votre première carte depuis Virtuals cards pro ou Virtuals cards standard." /> : <>
       {(cards.length > 0 || stdCards.length > 0) && <section aria-labelledby="mc-pro"><div className="mc-h"><h2 id="mc-pro">Virtuals cards pro</h2><span className="mc-n">{cards.length}</span><Link href="/dashboard/carte-pro" className="mc-l">Ouvrir la page</Link></div>

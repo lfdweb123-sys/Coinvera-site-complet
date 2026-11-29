@@ -6,6 +6,8 @@ import AdminGate from '@/components/AdminGate';
 import AutoTranslate from '@/components/AutoTranslate';
 import { headers } from 'next/headers';
 import { THEME_SCRIPT } from '@/lib/theme';
+import { CONSENT_SCRIPT } from '@/lib/consent';
+import CookieBanner from '@/components/CookieBanner';
 const GTM_IDS = ['GTM-PPT8XWXQ', 'GTM-TGLLVTVS'];   // conteneurs Google Tag Manager (dataLayer partagé)
 const gtm = (id: string) => `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;var n=d.querySelector('script[nonce]');if(n&&n.nonce)j.nonce=n.nonce;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${id}');`;
 const GTM_SCRIPT = GTM_IDS.map(gtm).join('');
@@ -18,5 +20,5 @@ export const metadata: Metadata = { metadataBase: new URL(SITE), verification: {
   twitter: { card: 'summary_large_image', title: 'Coinvera : encaissez par carte, retirez en USDT', description: 'Acceptez Visa et Mastercard, retirez en USDT.' }, category: 'finance', formatDetection: { telephone: false, email: false, address: false } };
 export default async function Root({ children }: { children: React.ReactNode }) {
   const nonce = (await headers()).get('x-nonce') ?? undefined;   // jeton CSP de la requête (voir proxy.ts) : rend aussi toutes les pages dynamiques, condition pour que Next.js y appose le jeton
-  return <html lang="fr" suppressHydrationWarning><head><script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /><script nonce={nonce} dangerouslySetInnerHTML={{ __html: GTM_SCRIPT }} /><link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" /></head><body><noscript>{GTM_IDS.map(id => <iframe key={id} src={`https://www.googletagmanager.com/ns.html?id=${id}`} height="0" width="0" style={{ display: 'none', visibility: 'hidden' }} />)}</noscript><ConfirmProvider>{children}</ConfirmProvider><AdminGate /><AutoTranslate /></body></html>;
+  return <html lang="fr" suppressHydrationWarning><head><script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /><script nonce={nonce} dangerouslySetInnerHTML={{ __html: CONSENT_SCRIPT }} /><script nonce={nonce} dangerouslySetInnerHTML={{ __html: GTM_SCRIPT }} /><link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" /></head><body><noscript>{GTM_IDS.map(id => <iframe key={id} src={`https://www.googletagmanager.com/ns.html?id=${id}`} height="0" width="0" style={{ display: 'none', visibility: 'hidden' }} />)}</noscript><ConfirmProvider>{children}</ConfirmProvider><AdminGate /><AutoTranslate /><CookieBanner /></body></html>;
 }

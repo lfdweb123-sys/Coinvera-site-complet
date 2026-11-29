@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Check, Globe, Languages, X } from 'lucide-react';
+import { CONSENT_KEY, readConsent, SNOOZE_KEY } from '@/lib/consent';
 import { cookieValue, choiceValue, detect, isLang, LANGS, PRIVATE, readChoice, RTL, STORE_KEY, T, type Lang } from '@/lib/translate';
 // Traduction automatique des pages publiques. Un popup propose de traduire dans la langue du navigateur ; le traducteur de Google n'est chargé qu'APRÈS l'accord du visiteur.
 // Les zones privées (tableau de bord, admin, connexion) portent translate="no" : leur contenu n'est jamais envoyé au traducteur. Les blocs de code ne sont jamais traduits.
@@ -43,7 +44,12 @@ export default function AutoTranslate() {
     if (c && 'lang' in c) { setOn(c.lang); start(c.lang); return; }
     if (c || snoozed()) return;
     const d = detect(navigator.languages?.length ? navigator.languages : [navigator.language]);
-    if (!d) return; const t = setTimeout(() => setAsk(d), 1400); return () => clearTimeout(t);   // petit délai : le popup n'apparaît pas par-dessus le premier affichage
+    if (!d) return;
+    // Un seul popup à la fois : tant que la bande de cookies attend une réponse, la proposition de traduction patiente.
+    const pending = () => { try { return !readConsent(localStorage.getItem(CONSENT_KEY)) && sessionStorage.getItem(SNOOZE_KEY) !== '1'; } catch { return false; } };
+    let t: ReturnType<typeof setTimeout> | undefined; const go = () => { t = setTimeout(() => setAsk(d), 1400); };   // petit délai : le popup n'apparaît pas par-dessus le premier affichage
+    if (pending()) window.addEventListener('cv-consent', go, { once: true }); else go();
+    return () => { clearTimeout(t); window.removeEventListener('cv-consent', go); };
   }, []);
   useEffect(() => { if (on) protect(); }, [path, on]);
   const accept = useCallback((l: Lang) => { lsSet(choiceValue(l)); setAsk(null); setOn(l); start(l); }, []);

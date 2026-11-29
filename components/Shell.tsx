@@ -49,7 +49,7 @@ export default function Shell({ groups, admin, quick, children }: { groups: NavG
   const all = groups.flatMap(g => g.items);
   const name = u.displayName || u.email || ''; const root = admin ? '/admin' : '/dashboard'; const on = (h: string) => h === root ? path === h : path.startsWith(h);
   const out = async () => { await logout(); r.replace('/login'); };
-  return <div className="app"><IdleLogout onExpire={expire} />
+  return <div className="app notranslate" translate="no"><IdleLogout onExpire={expire} />
     <div className={'scrim' + (mob ? ' on' : '')} onClick={() => setMob(false)} />
     <nav className={'side' + (col ? ' col' : '') + (mob ? ' mob' : '')} aria-label="Navigation principale">
       <Link href="/" className="logo"><LogoMark s={32} /><span>{admin ? 'Coinvera Admin' : 'Coinvera'}</span></Link>

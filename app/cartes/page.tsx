@@ -4,6 +4,7 @@ import { Header, Footer } from '@/components/Site';
 import PageHero from '@/components/PageHero';
 import CtaLink from '@/components/Cta';
 import MomoBand from '@/components/MomoBand';
+import DeclineNote from '@/components/DeclineNote';
 import { CardLogos } from '@/components/Logos';
 export const metadata = seo({ title: 'Cartes virtuelles Visa et Mastercard', description: 'Cartes virtuelles Visa et Mastercard rechargeables pour payer en ligne : Virtuals cards standard et pro, frais affichés avant paiement, gel instantané.', path: '/cartes', keywords: ['carte virtuelle', 'carte virtuelle Visa', 'carte virtuelle Mastercard', 'carte virtuelle rechargeable', 'carte bancaire virtuelle', 'payer en ligne carte virtuelle', 'Virtuals cards'] });
 const CARDS = [
@@ -24,7 +25,7 @@ export default function Cartes() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}><div className="ic" style={{ marginBottom: 0 }}><c.icon size={22} /></div><h2 style={{ fontSize: 'clamp(22px,2.4vw,28px)' }}>{c.name}</h2>{c.tag && <span className="badge info" style={{ marginLeft: 'auto' }}>{c.tag}</span>}</div>
         <p>{c.text}</p><ul className="ck" style={{ marginTop: 0 }}>{c.pts.map(p => <li key={p}><Check size={18} /><span>{p}</span></li>)}</ul>
         <div style={{ marginTop: 'auto' }}><CtaLink className="btn p lg full" guest={['/register', c.cta]} user={['/dashboard/' + (c.tag ? 'carte-pro' : 'cards'), c.cta]} /></div></div>)}</div>
-      <div style={{ textAlign: 'center' }}><CardLogos /></div></div></section>
+      <div style={{ textAlign: 'center' }}><CardLogos /></div><DeclineNote /></div></section>
     <section className="sec soft"><div className="wrap"><div className="stt c"><span className="ey">Avantages</span><h2>Tout ce qu’il faut pour payer <em>sereinement</em></h2></div>
       <div className="g3">{F.map(([I, t, d]: any) => <div className="card feat" key={t}><div className="ic"><I size={22} /></div><h3>{t}</h3><p>{d}</p></div>)}</div></div></section>
     <section className="sec"><div className="wrap"><div className="stt c"><span className="ey">Comment ça marche</span><h2>Votre carte en <em>4 étapes</em></h2></div>

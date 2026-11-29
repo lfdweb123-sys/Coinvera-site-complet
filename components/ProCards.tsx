@@ -1,9 +1,10 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Calendar, Check, ChevronDown, ChevronUp, CircleCheck, Clock, Copy, Eye, EyeOff, EllipsisVertical, KeyRound, Search, Send, Snowflake, SlidersHorizontal, X, XCircle } from 'lucide-react';
+import { Calendar, Check, ChevronDown, ChevronUp, CircleCheck, Clock, Copy, Eye, EyeOff, EllipsisVertical, FileDown, List, KeyRound, Search, Send, Snowflake, SlidersHorizontal, X, XCircle } from 'lucide-react';
 import { api, msg, useData } from '@/lib/client';
 import { Err } from '@/components/Wizard';
 import ProCard from '@/components/ProCard';
+import DeclineNote from '@/components/DeclineNote';
 // Liste des Virtuals cards pro (tableau) et panneau latéral d'une carte. Les montants viennent de /api/scarab ; numéro et code ne sont lus qu'à la demande et jamais stockés.
 // Montants en dollars américains, format français sans le suffixe « US » (ex. 5,00 $).
 const usd = (v?: string | number | null) => v == null || v === '' || isNaN(Number(v)) ? '—' : Number(v).toLocaleString('fr-FR', { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol' });
@@ -38,6 +39,19 @@ export function CardsList({ cards, onOpen }: { cards: any[]; onOpen: (c: any) =>
         <td><button type="button" className="pc-dots" aria-label="Ouvrir la carte" onClick={e => { e.stopPropagation(); onOpen(c); }}><EllipsisVertical size={20} aria-hidden /></button></td></tr>)}</tbody></table>
       {!rows.length && <p className="pc-none" role="status">Aucune carte ne correspond à votre recherche.</p>}</div>
     <div className="pc-foot">Affichage de {plural(rows.length)}</div></section>;
+}
+
+// Relevé : fichier CSV (séparateur « ; », lisible par Excel) construit dans le navigateur à partir des opérations de la carte ; rien n'est envoyé ni stocké ailleurs.
+const cell = (v: unknown) => { let t = String(v ?? '').replace(/\r?\n/g, ' '); if (/^[=+\-@\t]/.test(t)) t = "'" + t; return /[";]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+async function downloadStatement(url: string, last4: string | undefined, label: string) {
+  const r = await api(url), rows: any[] = r?.transactions ?? [];
+  if (!rows.length) return false;
+  const head = ['Date', 'Type', 'Marchand', 'Statut', 'Montant (USD)'];
+  const st = (t: any) => t.status === 'declined' || t.status === 'failed' ? 'Refusée' : t.status === 'pending' || t.status === 'processing' ? 'En cours' : 'Terminée';
+  const amt = (t: any) => t.amount == null || t.amount === '' || isNaN(Number(t.amount)) ? '' : (t.direction === 'out' ? -Math.abs(Number(t.amount)) : Number(t.amount)).toFixed(2).replace('.', ',');
+  const lines = [head, ...rows.map(t => [t.at ? new Date(t.at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '', t.type ?? '', t.merchant ?? '', st(t), amt(t)])].map(l => l.map(cell).join(';'));
+  const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `releve-coinvera-${label}${last4 ? '-' + last4 : ''}-${new Date().toISOString().slice(0, 10)}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return true;
 }
 
 export function Sec({ title, children, open: o = true }: { title: string; children: React.ReactNode; open?: boolean }) {
@@ -101,7 +115,9 @@ export function CardDrawer({ c, canTopup, billing, onClose, onChange, onTopup }:
     <Sec title="Détails de la carte"><div className="dw-row"><span>Identifiant de la carte</span><span className="dw-id">{d.id}<button type="button" className="dw-cp" aria-label="Copier l’identifiant" onClick={() => copy(d.id, 'id')}>{copied === 'id' ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}</button></span></div>
       <div className="dw-row"><span>Numéro de carte</span><b>****{d.last4 ?? '····'}</b></div><div className="dw-row"><span>Expiration</span><b>{d.expiry ?? '—'}</b></div><div className="dw-row"><span>Devise</span><b>USD</b></div><div className="dw-row"><span>Date d’émission</span><b>{fdate(d.issuedAt)}</b></div></Sec>
     {addr.length > 0 && <Sec title="Adresse de facturation"><div className="dw-addr"><address>{addr.map((l, i) => <span key={i}>{l}<br /></span>)}</address><button type="button" className="dw-cp" aria-label="Copier l’adresse de facturation" onClick={() => copy(addr.join(', '), 'addr')}>{copied === 'addr' ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}</button></div><p className="mut" style={{ margin: '10px 0 0', fontSize: 13 }}>Indiquez cette adresse lorsqu’un site vous demande l’adresse de facturation de la carte.</p></Sec>}
-    <button type="button" className="btn soft dw-wide" aria-expanded={ops} onClick={() => setOps(!ops)}>{ops ? 'Masquer les opérations' : 'Voir les opérations'}</button>{ops && <Ops id={c.id} />}
+    <DeclineNote compact />
+    <div className="dw-two"><button type="button" className="btn soft" disabled={busy} onClick={() => run(async () => { if (!(await downloadStatement(`/api/scarab/cards/${c.id}/transactions`, d.last4, 'pro'))) setE('Aucune opération à exporter pour cette carte.'); })}><FileDown size={17} aria-hidden /> Télécharger le relevé</button>
+      <button type="button" className="btn soft" aria-expanded={ops} onClick={() => setOps(!ops)}><List size={17} aria-hidden /> {ops ? 'Masquer les transactions' : 'Voir les transactions'}</button></div>{ops && <Ops id={c.id} />}
   </aside></div>;
 }
 
@@ -146,6 +162,8 @@ export function StdCardDrawer({ c, canTopup, onClose, onChange, onTopup }: { c: 
     <div className="dw-stats"><div><span>Recharges ce mois-ci</span><b>{usd(c.topupMonth ?? 0)}</b></div><div><span>Dépenses ce mois-ci</span><b>{c.spentMonth != null ? usd(c.spentMonth) : '—'}</b></div></div>
     <Sec title="Détails de la carte"><div className="dw-row"><span>Identifiant de la carte</span><span className="dw-id">{d.id}<button type="button" className="dw-cp" aria-label="Copier l’identifiant" onClick={() => copy(d.id, 'id')}>{copied === 'id' ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}</button></span></div>
       <div className="dw-row"><span>Numéro de carte</span><b>****{d.last4 ?? '····'}</b></div><div className="dw-row"><span>Expiration</span><b>{d.expire ?? '—'}</b></div><div className="dw-row"><span>Devise</span><b>USD</b></div><div className="dw-row"><span>Date d’émission</span><b>{fdate(d.issuedAt)}</b></div></Sec>
-    <button type="button" className="btn soft dw-wide" aria-expanded={ops} onClick={() => setOps(!ops)}>{ops ? 'Masquer les opérations' : 'Voir les opérations'}</button>{ops && <OpsStd id={c.id} />}
+    <DeclineNote compact />
+    <div className="dw-two"><button type="button" className="btn soft" disabled={busy} onClick={() => run(async () => { if (!(await downloadStatement(`/api/cards/${c.id}/transactions`, d.last4, 'standard'))) setE('Aucune opération à exporter pour cette carte.'); })}><FileDown size={17} aria-hidden /> Télécharger le relevé</button>
+      <button type="button" className="btn soft" aria-expanded={ops} onClick={() => setOps(!ops)}><List size={17} aria-hidden /> {ops ? 'Masquer les transactions' : 'Voir les transactions'}</button></div>{ops && <OpsStd id={c.id} />}
   </aside></div>;
 }

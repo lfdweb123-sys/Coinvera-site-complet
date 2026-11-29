@@ -441,3 +441,6 @@ html[data-theme=dark] .es-chips .chip:hover:not(.on){border-color:#3A4A6E}
 @media(prefers-reduced-motion:reduce){.tr-card{animation:none}.tr-chip{transition:none}}
 /* Interface du traducteur masquée : seul notre popup est visible. */
 body{top:0!important}.skiptranslate>iframe,iframe.skiptranslate,.goog-te-banner-frame,.VIpgJd-ZVi9od-ORHb-OEVmcd,.VIpgJd-ZVi9od-aZ2wEe-wOHMyf,#goog-gt-tt,.goog-tooltip,.goog-te-balloon-frame{display:none!important}.goog-text-highlight{background:none!important;box-shadow:none!important}font{background:none!important;box-shadow:none!important}
+
+.decl-note{display:flex;gap:10px;align-items:flex-start;margin:0 0 16px;padding:12px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line);border-left:4px solid var(--bad);color:var(--ink);font-size:14px;line-height:1.5}.decl-note svg{flex:none;margin-top:2px;color:var(--bad)}.decl-note.sm{font-size:13px;margin:0}
+.dw-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.dw-two .btn{justify-content:center;min-height:50px;padding-inline:10px;white-space:nowrap;font-size:14.5px}@media(max-width:380px){.dw-two .btn{font-size:13px;padding-inline:6px}}

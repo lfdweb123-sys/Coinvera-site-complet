@@ -1,7 +1,7 @@
 import { esc } from './brevo';
 import { SITE } from './site';
 // E-mails transactionnels Coinvera : un seul gabarit pour tous (codes, notifications, reçus, support, alertes).
-// Mise en page en tableaux et styles EN LIGNE (compatible Gmail, Outlook, mode sombre automatique), une seule colonne fluide de 560 px max, aucune image externe ni script.
+// Mise en page en tableaux et styles EN LIGNE (compatible Gmail, Outlook, mode sombre automatique) + un bloc <style> statique pour l'affichage mobile (sans donnée variable), une seule colonne fluide de 560 px max, aucun script.
 // Tout texte venant de données (nom, message, titre) est échappé ici : jamais de HTML brut en entrée.
 const T = (s: string) => esc(s).replace(/\r?\n/g, '<br>');
 const C = { navy: '#0A1535', ink: '#111827', mut: '#5b6477', line: '#e3e8f2', soft: '#f6f8fc', ok: '#12b76a' };

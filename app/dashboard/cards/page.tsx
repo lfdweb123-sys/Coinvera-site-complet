@@ -9,6 +9,7 @@ import CardArt, { KIND_LABEL, kindOf } from '@/components/CardArt';
 import { byId, networkWarning } from '@/lib/cryptos';
 import { PageHead, usd, day, Empty } from '@/components/Bits';
 import MomoNote from '@/components/MomoNote';
+import DeclineNote from '@/components/DeclineNote';
 import { Err, Modal, Nav, Stepper } from '@/components/Wizard';
 import FiatPay from '@/components/FiatPay';
 import ProCard from '@/components/ProCard';
@@ -133,6 +134,7 @@ export default function Cards() {
   if (d.error && !d.data) return <><PageHead title="Cartes virtuelles" /><p className="err" role="alert">{d.error}</p></>;
   return <>
     <PageHead title="Cartes virtuelles" sub="Payez en ligne avec une carte rechargée depuis votre solde ou en USDT." />
+    <DeclineNote />
     {d.data?.maintenance && <p className="err" role="status">Création et recharge de cartes en maintenance. Vos cartes existantes restent utilisables.</p>}
     {d.data && !h?.registered && <Onboard onDone={reload} />}
     {h?.registered && <>

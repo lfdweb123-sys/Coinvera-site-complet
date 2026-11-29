@@ -377,8 +377,6 @@ html[data-theme=dark] .es-chips .chip:hover:not(.on){border-color:#3A4A6E}
 .cp-info{border:1px solid var(--line);border-radius:14px;padding:4px 18px;margin:18px 0 6px;background:var(--bg)}.cp-info summary{cursor:pointer;font-weight:600;padding:14px 0;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px}.cp-info summary::-webkit-details-marker{display:none}.cp-info summary:after{content:"+";font-size:22px;line-height:1;color:var(--ink2)}.cp-info[open] summary:after{content:"–"}
 .cp-info ol{margin:0 0 12px;padding-left:22px;display:grid;gap:10px;color:var(--ink2);line-height:1.6}.cp-info p{margin:0 0 14px;color:var(--ink2);line-height:1.6}
 @media(max-width:520px){.pc-sel{flex:1 1 100%}}
-.momo-band{background:var(--oksoft,#e8f7ef);border-block:1px solid var(--line)}.momo-band .wrap{display:flex;align-items:center;gap:14px;padding-block:14px;flex-wrap:wrap}.momo-band .mb-ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--ok);color:var(--bg);flex:none}.momo-band p{margin:0;flex:1 1 280px;min-width:0;color:var(--ink);line-height:1.45}.momo-band ul{list-style:none;margin:0;padding:0;display:flex;gap:8px;flex-wrap:wrap}.momo-band li{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line2);border-radius:999px;padding:5px 12px;font-size:13.5px;font-weight:600;color:var(--ink)}.momo-band li svg{color:var(--ok);flex:none}
-.momo-note{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--oksoft,#e8f7ef);color:var(--ink);font-size:13.5px;line-height:1.4;border:1px solid var(--line)}
 /* hero : illustrations en cercle qui défilent */
 .hs{position:relative;width:100%;max-width:520px;margin-inline:auto;overflow:visible}.hs-stage{position:absolute;left:50%;top:0;transform-origin:top center}
 .hs-slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .7s ease,visibility .7s;display:grid;place-items:center}.hs-slide.on{opacity:1;visibility:visible}
@@ -396,3 +394,11 @@ html[data-theme=dark] .es-chips .chip:hover:not(.on){border-color:#3A4A6E}
 .hero-txt{display:grid;min-width:0}.hero-pane{grid-area:1/1;opacity:0;visibility:hidden;transition:opacity .6s ease,visibility .6s;min-width:0}.hero-pane.on{opacity:1;visibility:visible}.hero .h1like{font-size:clamp(36px,5.6vw,66px);color:#fff;line-height:1.04;margin-bottom:20px}.hero .h1like em{font-style:normal;color:#8FB2FF}
 @media(prefers-reduced-motion:reduce){.hero-pane{transition:none}}
 @media(max-width:767px){.hero .trust .cls{display:none}}
+
+/* bande « paiement par Mobile Money » : couleurs normales du site (clair et sombre via les variables du thème) */
+.momo-band{background:var(--bg2);border-block:1px solid var(--line)}.momo-band .wrap{display:flex;align-items:center;gap:16px;padding-block:16px;flex-wrap:wrap}
+.momo-band .mb-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--brandsoft);color:var(--brand);flex:none}
+.momo-band p{margin:0;flex:1 1 300px;min-width:0;color:var(--ink2);line-height:1.5;font-size:15px}.momo-band p b{color:var(--ink);font-weight:700}
+.momo-band ul{list-style:none;margin:0;padding:0;display:flex;gap:8px;flex-wrap:wrap}
+.momo-band li{display:inline-flex;align-items:center;gap:7px;background:var(--bg);border:1px solid var(--line2);border-radius:999px;padding:6px 13px;font-size:13.5px;font-weight:600;color:var(--ink)}.momo-band li svg{color:var(--brand);flex:none}
+.momo-note{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--brandsoft);color:var(--ink);font-size:13.5px;line-height:1.45;border:1px solid var(--line)}.momo-note b{color:var(--brand)}

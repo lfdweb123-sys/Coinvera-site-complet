@@ -2,7 +2,8 @@ import { seo } from '@/lib/seo';
 import Link from 'next/link';
 import { ArrowRight, BarChart3, Check, CreditCard, Code2, FileCheck2, Fingerprint, Landmark, Lock, ShieldCheck, Store, Webhook } from 'lucide-react';
 import { Header, Footer } from '@/components/Site';
-import { BannerArt, HeroVisual } from '@/components/Art';
+import { BannerArt } from '@/components/Art';
+import HeroSlider from '@/components/HeroSlider';
 import { CodeWindow, FlowArt, ShieldArt } from '@/components/Illustrations';
 import MomoBand from '@/components/MomoBand';
 import { CardLogos } from '@/components/Logos';
@@ -21,9 +22,9 @@ export default async function Home() {
     { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Coinvera', applicationCategory: 'FinanceApplication', operatingSystem: 'Web', url: SITE, description: 'Passerelle de paiement par carte avec API REST, plugin WooCommerce et retraits en USDT.' },
     { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }];
   return <><Header />{ld.map((j, i) => <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(j) }} />)}
-    <section className="hero on-dark"><BannerArt v={0} /><div className="wrap"><div><h1>Acceptez les cartes.<br /><em>Retirez en crypto.</em></h1><p className="lead">Vos clients paient par Visa ou Mastercard. Le produit de vos ventes est crédité sur votre solde Coinvera, puis envoyé en USDT sur votre portefeuille, à la demande ou automatiquement.</p>
+    <section className="hero on-dark"><BannerArt v={0} bare /><div className="wrap"><div><h1>Acceptez les cartes.<br /><em>Retirez en crypto.</em></h1><p className="lead">Vos clients paient par Visa ou Mastercard. Le produit de vos ventes est crédité sur votre solde Coinvera, puis envoyé en USDT sur votre portefeuille, à la demande ou automatiquement.</p>
       <div className="hero-cta"><CtaLink className="btn p lg" guest={['/register', 'Commencer gratuitement']} user={['/dashboard', 'Accéder au tableau de bord']}><ArrowRight size={18} /></CtaLink><a className="btn ghost lg" href={DOCS}>Documentation</a></div>
-      <div className="trust"><CardLogos label="Cartes acceptées" /><span><Check size={16} color="#5EE2B0" />Commission de {tot} %</span></div></div><HeroVisual /></div></section>
+      <div className="trust"><CardLogos label="Cartes acceptées" /><span><Check size={16} color="#5EE2B0" />Commission de {tot} %</span></div></div><HeroSlider /></div></section>
     <MomoBand />
     <section className="sec slim"><div className="wrap" style={{ display: 'flex', justifyContent: 'space-between', gap: 18, flexWrap: 'wrap', alignItems: 'center' }}><CardLogos label="Paiements acceptés :" /><span className="mut">Retraits USDT · TRC20 · ERC20 · BEP20</span><span className="mut">Compte gratuit · Sans abonnement</span></div></section>
     <section className="sec"><div className="wrap"><SectionTitle eyebrow="Fonctionnalités" title="Tout ce qu’il faut pour" em="encaisser" sub="Une plateforme unique pour vos paiements, vos soldes, vos retraits et vos intégrations." />

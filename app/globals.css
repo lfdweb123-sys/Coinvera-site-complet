@@ -422,3 +422,5 @@ html[data-theme=dark] .es-chips .chip:hover:not(.on){border-color:#3A4A6E}
 
 .cpro-b{display:flex;gap:10px;flex-wrap:wrap}.cpro-b .btn{flex:1 1 200px;justify-content:center;white-space:nowrap}
 .cpro-b .btn{flex:0 1 auto;min-width:220px}@media(max-width:560px){.cpro-b .btn{flex:1 1 100%}}
+/* Vue d'ensemble admin : 9 cadres. Tablette et mobile = 2 par ligne (4 rangées de 2), le 9e seul en dernière position sur toute la largeur. */
+@media(max-width:1000px){.g9{grid-template-columns:repeat(2,minmax(0,1fr))}.g9>:last-child:nth-child(odd){grid-column:1/-1}.g9 .stat{flex-direction:column;align-items:flex-start;gap:10px}.g9 .card{padding:16px}.g9 .stat small{font-size:12.5px}}

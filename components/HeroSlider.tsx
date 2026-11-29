@@ -11,8 +11,8 @@ function Ring({ items, r, kind }: { items: React.ReactNode[]; r: number; kind: '
   return <div className={'hs-ring hs-' + kind}>{[r + 70, r, r - 70].map(d => <i key={d} className="hs-circ" style={{ width: d * 2, height: d * 2 }} aria-hidden />)}
     <div className="hs-orbit">{items.map((it, i) => { const a = (360 / items.length) * i - 90; return <div key={i} className="hs-pos" style={{ transform: `rotate(${a}deg) translateX(${r}px) rotate(${-a}deg)` }}><div className="hs-up">{it}</div></div>; })}</div></div>;
 }
-export default function HeroSlider() {
-  const [i, setI] = useState(0), [hold, setHold] = useState(false), [s, setS] = useState(1), [calm, setCalm] = useState(false);
+export default function HeroSlider({ index: i, onIndex: setI }: { index: number; onIndex: (n: number | ((p: number) => number)) => void }) {
+  const [hold, setHold] = useState(false), [s, setS] = useState(1), [calm, setCalm] = useState(false);
   const box = useRef<HTMLDivElement>(null), x0 = useRef<number | null>(null);
   useEffect(() => { const q = window.matchMedia('(prefers-reduced-motion: reduce)'); setCalm(q.matches); const f = () => setCalm(q.matches); q.addEventListener('change', f); return () => q.removeEventListener('change', f); }, []);
   useEffect(() => { const el = box.current; if (!el) return; const ro = new ResizeObserver(() => setS(Math.min(1, el.clientWidth / SIZE))); ro.observe(el); return () => ro.disconnect(); }, []);

@@ -392,3 +392,6 @@ html[data-theme=dark] .es-chips .chip:hover:not(.on){border-color:#3A4A6E}
 .hs-dots{position:absolute;left:0;right:0;bottom:-48px;display:flex;justify-content:center;gap:10px}.hs-dots button{width:10px;height:10px;border-radius:99px;border:0;padding:0;background:rgba(255,255,255,.35);cursor:pointer;transition:width .25s,background .25s}.hs-dots button.on{width:28px;background:#fff}.hs-dots button:focus-visible{outline:2px solid #8FB2FF;outline-offset:3px}
 .hs.calm .hs-orbit,.hs.calm .hs-up{animation:none}.hs.calm .hs-up{transform:translate(-50%,-50%)}
 @media(prefers-reduced-motion:reduce){.hs-orbit,.hs-up{animation:none}.hs-slide{transition:none}}
+
+.hero-txt{display:grid;min-width:0}.hero-pane{grid-area:1/1;opacity:0;visibility:hidden;transition:opacity .6s ease,visibility .6s;min-width:0}.hero-pane.on{opacity:1;visibility:visible}.hero .h1like{font-size:clamp(36px,5.6vw,66px);color:#fff;line-height:1.04;margin-bottom:20px}.hero .h1like em{font-style:normal;color:#8FB2FF}
+@media(prefers-reduced-motion:reduce){.hero-pane{transition:none}}

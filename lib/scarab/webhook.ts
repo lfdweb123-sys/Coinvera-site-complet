@@ -74,7 +74,7 @@ export async function handleEvent(type: string, d: any) {
       // Dès le 2ᵉ refus, le message « frais débités » (card.fee_charged) prend le relais : on n'envoie ici que l'explication de la règle.
       const n = Number((await cardRef(cid).get()).data()?.declineCount ?? 0);
       const frozen = await freezeAfterDecline(uid, cid, d.decline_reason ?? d.reason ?? null).catch(e => { warn('scarab.freeze_after_decline_failed', { cardId: cid, message: (e as Error).message }); return false; });
-      if (frozen) await notify(uid, 'Carte gelée après un paiement refusé', 'Un paiement a été refusé sur votre Virtuals cards pro, faute de fonds : par précaution, la carte a été gelée automatiquement (sans perte d’argent). Le premier refus est gratuit, les suivants sont facturés et le 3ᵉ ferme définitivement la carte. Rechargez la carte puis dégelez-la depuis Mes cartes.');
+      if (frozen) await notify(uid, 'Carte gelée après un paiement refusé', 'Un paiement a été refusé sur votre Virtuals cards pro, faute de fonds : par précaution, la carte a été gelée automatiquement (sans perte d’argent). Le premier refus est gratuit, les suivants sont facturés et le 3ᵉ ferme définitivement la carte. Dégelez-la depuis Mes cartes puis rechargez-la avant tout nouveau paiement : une tentative sur une carte gelée compte aussi comme un refus.');
       else if (n < 2) await notify(uid, 'Paiement refusé', 'Un paiement a été refusé sur votre Virtuals cards pro. Le premier refus d’une carte est gratuit ; les suivants entraînent des frais débités de votre solde, et au 3ᵉ refus la carte est fermée. Gardez-la approvisionnée.');
       break;
     }

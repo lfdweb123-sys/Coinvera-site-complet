@@ -9,7 +9,7 @@ vi.mock('@/lib/audit', () => ({ notify: h.notify }));
 vi.mock('@/lib/log', () => ({ info: () => {}, warn: () => {} }));
 vi.mock('@/lib/scarab/cards', () => ({ cardRef: (id: string) => h.ref(`scarab_cards/${id}`), freezeCard: h.freeze, terminateCard: h.term }));
 import { reserveOf, enforceReserve, assertReserve, freezeAfterDecline, RESERVE_UNITS } from '@/lib/scarab/reserve';
-const seed = (bal: any) => { for (const k of Object.keys(h.store)) delete h.store[k]; h.store['balances/u1'] = bal; h.store['scarab_cards/c1'] = { merchantId: 'u1', status: 'active' }; h.store['scarab_cards/c2'] = { merchantId: 'u1', status: 'active' }; h.freeze.mockClear(); h.term.mockClear(); h.notify.mockClear(); };
+const seed = (bal: any) => { for (const k of Object.keys(h.store)) delete h.store[k]; h.store['balances/u1'] = bal; h.store['scarab_cards/c1'] = { merchantId: 'u1', status: 'active', balanceMinor: 0 }; h.store['scarab_cards/c2'] = { merchantId: 'u1', status: 'active', balanceMinor: 0 }; h.freeze.mockClear(); h.term.mockClear(); h.notify.mockClear(); };
 const DAY = 86_400_000;
 describe('réserve de sécurité', () => {
   it('3,00 $ par défaut (deux frais de refus) ; crédit cartes pro compté ; négatif refusé', () => {
@@ -56,5 +56,9 @@ describe('réserve de sécurité', () => {
     seed({ available: 9_000_000 }); expect(await freezeAfterDecline('u1', 'c1', 'incorrect_cvv')).toBe(false);
     expect(await freezeAfterDecline('autre', 'c1', 'insufficient_funds')).toBe(false); expect(h.store['scarab_cards/c1'].status).toBe('active');
     expect(await freezeAfterDecline('u1', 'c2', null)).toBe(true);   // motif non fourni : gel par précaution
+  });
+  it('une carte qui a encore des fonds (ou au solde inconnu) n’est jamais gelée par la réserve : une tentative sur carte gelée serait un refus facturé', async () => {
+    seed({ available: 0 }); h.store['scarab_cards/c1'].balanceMinor = 2500; h.store['scarab_cards/c2'].balanceMinor = null;
+    const o = await enforceReserve('u1'); expect(o.frozen).toBe(0); expect(h.freeze).not.toHaveBeenCalled(); expect(h.store['scarab_cards/c1'].status).toBe('active');
   });
 });

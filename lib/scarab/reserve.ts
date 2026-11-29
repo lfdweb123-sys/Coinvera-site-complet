@@ -7,7 +7,8 @@ import { cardRef, freezeCard } from './cards';
 // Réserve de sécurité des Virtuals cards pro. Les frais de refus (2ᵉ et 3ᵉ refus) et hors États-Unis sont facturés à NOTRE portefeuille puis répercutés à l'utilisateur
 // (voir declinefee.ts) : sans fonds chez lui, c'est nous qui avançons. Règle : la carte n'est utilisable (affichage des détails, code de vérification, dégel)
 // que si le solde Coinvera de l'utilisateur (solde disponible + crédit cartes pro) couvre au moins DEUX frais de refus et n'est pas négatif.
-// Sinon : cartes gelées automatiquement (sans perte d'argent), dégelées seules dès que la réserve est reconstituée.
+// Sinon : détails masqués et cartes SANS FONDS gelées automatiquement (sans perte d'argent), dégelées seules dès que la réserve est reconstituée.
+// Attention (doc du prestataire) : un refus pour solde insuffisant, une autorisation abandonnée ET une tentative sur une carte gelée comptent tous comme refus facturés ; geler une carte qui a des fonds provoquerait donc des refus.
 // Solde négatif : cartes gelées tout de suite, relances à J+1, J+3 et J+7. Aucune carte n'est JAMAIS fermée pour solde insuffisant : elles restent gelées jusqu'à la régularisation.
 export const DECLINE_FEE_CENTS = 150;                                   // frais d'un refus facturé (1,50 $)
 export const RESERVE_UNITS = centsToUnits(Math.max(1, Math.floor(Number(process.env.SCARAB_RESERVE_CENTS) || 2 * DECLINE_FEE_CENTS)));   // 3,00 $ par défaut
@@ -26,8 +27,9 @@ export async function enforceReserve(uid: string, now = Date.now()) {
   const r = await reserveState(uid), out = { frozen: 0, unfrozen: 0, reminded: 0 }, dref = db.doc(`scarab_debts/${uid}`);
   const cards = await liveCards(uid);
   if (!r.ok && process.env.SCARAB_RESERVE_AUTOFREEZE !== 'off') {   // interrupteur d'urgence : « off » suspend UNIQUEMENT le gel automatique (les détails restent masqués)
-    for (const d of cards) if (d.data().status === 'active') { try { await freezeCard(uid, d.id, 'freeze'); await cardRef(d.id).set({ frozenByReserve: true }, { merge: true }); out.frozen++; } catch (e) { warn('scarab.reserve_freeze_failed', { cardId: d.id, message: (e as Error).message }); } }
-    if (out.frozen) await notify(uid, 'Cartes gelées : réserve de sécurité insuffisante', `Votre solde Coinvera (${usd(r.spendable)} $) est inférieur à la réserve de sécurité de ${usd(r.needed)} $ (deux frais de refus), qui évite que les frais d’un paiement refusé ne rendent votre solde négatif. Vos cartes Virtuals cards pro sont gelées, sans perte d’argent : rechargez votre solde d’au moins ${usd(r.missing)} $ et elles seront dégelées automatiquement.`);
+    // Une tentative de paiement sur une carte GELÉE compte comme refus facturé (doc du prestataire) : on ne gèle donc JAMAIS une carte qui a encore des fonds (solde ≥ 1 $ ou inconnu).
+    for (const d of cards) if (d.data().status === 'active' && Number.isFinite(Number(d.data().balanceMinor)) && d.data().balanceMinor !== null && Number(d.data().balanceMinor) < 100) { try { await freezeCard(uid, d.id, 'freeze'); await cardRef(d.id).set({ frozenByReserve: true }, { merge: true }); out.frozen++; } catch (e) { warn('scarab.reserve_freeze_failed', { cardId: d.id, message: (e as Error).message }); } }
+    if (out.frozen) await notify(uid, 'Cartes gelées : réserve de sécurité insuffisante', `Votre solde Coinvera (${usd(r.spendable)} $) est inférieur à la réserve de sécurité de ${usd(r.needed)} $ (deux frais de refus), qui évite que les frais d’un paiement refusé ne rendent votre solde négatif. Les détails de vos cartes sont masqués et celles qui n’ont plus de fonds ont été gelées, sans perte d’argent : rechargez votre solde d’au moins ${usd(r.missing)} $ et elles seront dégelées automatiquement.`);
   } else if (r.ok) {
     for (const d of cards) if (d.data().frozenByReserve) { try { if (d.data().status === 'frozen') await freezeCard(uid, d.id, 'unfreeze'); await cardRef(d.id).set({ frozenByReserve: false }, { merge: true }); out.unfrozen++; } catch (e) { warn('scarab.reserve_unfreeze_failed', { cardId: d.id, message: (e as Error).message }); } }
     if (out.unfrozen) await notify(uid, 'Cartes dégelées', 'Votre solde couvre de nouveau la réserve de sécurité : vos cartes Virtuals cards pro sont de nouveau utilisables.');

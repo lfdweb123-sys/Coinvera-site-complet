@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { afterLogin, readNext } from '@/lib/return-to';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { createUserWithEmailAndPassword, GithubAuthProvider, GoogleAuthProvider, signInWithEmailAndPassword, signInWithPopup, updateProfile } from 'firebase/auth';
+import { GithubAuthProvider, GoogleAuthProvider, signInWithEmailAndPassword, signInWithPopup, updateProfile } from 'firebase/auth';
 import { Eye, EyeOff, Github } from 'lucide-react';
 import { api, auth, msg, pub, touchSession, useAuthUser } from '@/lib/client';
 import { GoogleG } from '@/components/Logos';

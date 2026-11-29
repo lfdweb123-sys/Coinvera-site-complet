@@ -1,7 +1,8 @@
 'use client';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowUp, Clock, Maximize2, Minimize2, MessageSquarePlus, Sparkles, Square, Trash2, X } from 'lucide-react';
+import { ArrowUp, Clock, Maximize2, Minimize2, MessageSquarePlus, Square, Trash2, X } from 'lucide-react';
+import AiAvatar from '@/components/AiAvatar';
 import { api, auth, msg } from '@/lib/client';
 import { useConfirm } from '@/components/Confirm';
 type M = { r: 'u' | 'a'; t: string };
@@ -60,18 +61,18 @@ export default function CoinveraAI({ visitor = false }: { visitor?: boolean }) {
     } catch (e) { if ((e as Error).name !== 'AbortError') { setMsgs(x => x.length && x[x.length - 1].r === 'a' && !x[x.length - 1].t ? x.slice(0, -1) : x); setErr(msg(e)); } }
     setBusy(false); abort.current = null;
   }
-  const launcher = <button className={'ai-btn' + (open ? ' on' : '')} onClick={() => { setOpen(o => !o); }} aria-haspopup="dialog" aria-expanded={open} title="Coinvera AI"><Sparkles size={17} /><span className="ai-btn-t">Coinvera AI</span></button>;
+  const launcher = <button className={'ai-btn' + (open ? ' on' : '')} onClick={() => { setOpen(o => !o); }} aria-haspopup="dialog" aria-expanded={open} title="Coinvera AI"><AiAvatar size={30} plain /><span className="ai-btn-t">Coinvera AI</span></button>;
   const panel = open && mounted && createPortal(
     <section className={'ai-panel' + (big ? ' big' : '')} role="dialog" aria-label="Coinvera AI" aria-modal="false">
-      <header className="ai-h"><div className="ai-logo"><Sparkles size={18} /></div><div style={{ minWidth: 0 }}><b>Coinvera AI</b><div className="ai-sub">{busy ? 'Rédaction en cours…' : 'Assistant de la plateforme'}</div></div>
+      <header className="ai-h"><div className="ai-logo"><AiAvatar size={40} /></div><div style={{ minWidth: 0 }}><b>Coinvera AI</b><div className="ai-sub">{busy ? 'Rédaction en cours…' : 'Assistant de la plateforme'}</div></div>
         <div className="ai-tools"><button aria-label="Nouvelle conversation" title="Nouvelle conversation" onClick={fresh}><MessageSquarePlus size={17} /></button>
           {!visitor && <button aria-label="Historique" title="Historique" className={view === 'history' ? 'on' : ''} onClick={() => { if (view === 'history') setView('chat'); else { setView('history'); loadHist(); } }}><Clock size={17} /></button>}
           <button aria-label={big ? 'Réduire' : 'Agrandir'} title={big ? 'Réduire' : 'Agrandir'} className="ai-zoom" onClick={() => setBig(b => !b)}>{big ? <Minimize2 size={17} /> : <Maximize2 size={17} />}</button>
           <button aria-label="Fermer" title="Fermer" onClick={() => setOpen(false)}><X size={18} /></button></div></header>
       {view === 'history' ? <div className="ai-body"><div className="ai-hist">{hist == null ? <div className="skel" style={{ height: 52 }} /> : !hist.length ? <p className="mut" style={{ textAlign: 'center', padding: '30px 10px' }}>Aucune conversation pour le moment.</p> : hist.map(h => <div key={h.id} className={'ai-hi' + (h.id === chatId ? ' cur' : '')}><button className="ai-hi-b" onClick={() => openChat(h.id)}><b>{h.title}</b><span>{ago(h.updatedAt)}</span></button><button className="ai-hi-d" aria-label="Supprimer" onClick={() => delChat(h.id)}><Trash2 size={15} /></button></div>)}
         {!!hist?.length && <button className="btn sm d" style={{ margin: '12px auto 0' }} onClick={delAll}>Effacer tout l’historique</button>}</div></div> :
-        <div className="ai-body"><div className="ai-msgs">{!msgs.length && <div className="ai-empty"><div className="ai-logo lg"><Sparkles size={26} /></div><h3>Bonjour, comment puis-je vous aider ?</h3><p>{visitor ? 'Posez-moi vos questions sur Coinvera : tarifs, fonctionnalités, plugins, cartes virtuelles, API et pays couverts.' : 'Posez-moi vos questions sur vos paiements, retraits, cartes virtuelles, API ou la sécurité de votre compte.'}</p><div className="ai-sg">{(visitor ? SUGGEST_V : SUGGEST).map(s => <button key={s} onClick={() => send(s)}>{s}</button>)}</div></div>}
-          {msgs.map((m, i) => <div key={i} className={'ai-m ' + (m.r === 'u' ? 'u' : 'a')}>{m.r === 'a' && <div className="ai-av"><Sparkles size={13} /></div>}<div className="ai-bub">{m.r === 'u' ? m.t : m.t ? <Md t={m.t} /> : <span className="ai-dots" aria-label="Rédaction"><i /><i /><i /></span>}</div></div>)}
+        <div className="ai-body"><div className="ai-msgs">{!msgs.length && <div className="ai-empty"><div className="ai-logo lg"><AiAvatar size={72} /></div><h3>Bonjour, comment puis-je vous aider ?</h3><p>{visitor ? 'Posez-moi vos questions sur Coinvera : tarifs, fonctionnalités, plugins, cartes virtuelles, API et pays couverts.' : 'Posez-moi vos questions sur vos paiements, retraits, cartes virtuelles, API ou la sécurité de votre compte.'}</p><div className="ai-sg">{(visitor ? SUGGEST_V : SUGGEST).map(s => <button key={s} onClick={() => send(s)}>{s}</button>)}</div></div>}
+          {msgs.map((m, i) => <div key={i} className={'ai-m ' + (m.r === 'u' ? 'u' : 'a')}>{m.r === 'a' && <div className="ai-av"><AiAvatar size={26} /></div>}<div className="ai-bub">{m.r === 'u' ? m.t : m.t ? <Md t={m.t} /> : <span className="ai-dots" aria-label="Rédaction"><i /><i /><i /></span>}</div></div>)}
           {err && <div className="err" role="alert" style={{ textAlign: 'center' }}>{err}</div>}<div ref={end} /></div></div>}
       {view === 'chat' && <form className="ai-f" onSubmit={e => { e.preventDefault(); send(); }}><textarea ref={inp} rows={1} value={text} maxLength={2000} placeholder="Écrivez votre question…" aria-label="Votre message" onChange={e => { setText(e.target.value); e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px'; }} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
         {busy ? <button type="button" className="ai-send stop" aria-label="Arrêter" onClick={() => abort.current?.abort()}><Square size={15} /></button> : <button className="ai-send" aria-label="Envoyer" disabled={!text.trim()}><ArrowUp size={18} /></button>}</form>}

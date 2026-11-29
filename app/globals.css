@@ -408,3 +408,12 @@ html[data-theme=dark] .es-chips .chip:hover:not(.on){border-color:#3A4A6E}
 .hero-pane{text-align:center}.hero .hero-pane h1,.hero .hero-pane .h1like{font-size:5.6vw;line-height:1.18;white-space:nowrap;margin-bottom:12px}
 .hero .hero-pane .lead{margin-inline:auto;text-wrap:balance}
 .hero .hero-cta{margin:20px 0 18px}.hero .hero-cta .btn{white-space:nowrap}.hero .trust{justify-content:center}.hero .trust span{white-space:nowrap}.hero .trust-pay{display:none}}
+
+/* Coinvera AI : vraie illustration d'assistant (pastille sans fond propre, l'illustration porte son dégradé) */
+.ai-logo{width:40px;height:40px;border-radius:50%;background:none;box-shadow:0 0 0 2px rgba(255,255,255,.25)}.ai-logo.lg{width:72px;height:72px;border-radius:50%;box-shadow:0 10px 26px rgba(34,85,232,.35)}
+.ai-av{width:26px;height:26px;border-radius:50%;background:none;overflow:hidden}
+.ai-btn{padding-left:9px}.ai-fab .ai-btn{padding-left:10px}
+@media(max-width:560px){.ai-btn{width:44px;height:44px}.ai-fab .ai-btn{width:56px;height:56px;padding:0}}
+/* menu du header : jamais de retour à la ligne dans un lien ; espacement resserré entre 1241 et 1480 px pour que tout tienne */
+.nav a.l,.nav button.l{white-space:nowrap}
+@media(min-width:1241px) and (max-width:1480px){.nav{gap:0}.nav a.l,.nav button.l{padding:8px 9px;font-size:14.5px}}

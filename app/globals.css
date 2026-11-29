@@ -395,3 +395,4 @@ html[data-theme=dark] .es-chips .chip:hover:not(.on){border-color:#3A4A6E}
 
 .hero-txt{display:grid;min-width:0}.hero-pane{grid-area:1/1;opacity:0;visibility:hidden;transition:opacity .6s ease,visibility .6s;min-width:0}.hero-pane.on{opacity:1;visibility:visible}.hero .h1like{font-size:clamp(36px,5.6vw,66px);color:#fff;line-height:1.04;margin-bottom:20px}.hero .h1like em{font-style:normal;color:#8FB2FF}
 @media(prefers-reduced-motion:reduce){.hero-pane{transition:none}}
+@media(max-width:767px){.hero .trust .cls{display:none}}

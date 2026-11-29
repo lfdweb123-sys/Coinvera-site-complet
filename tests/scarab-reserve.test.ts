@@ -34,12 +34,12 @@ describe('réserve de sécurité', () => {
     seed({ available: 1_000_000 }); await enforceReserve('u1'); h.store['balances/u1'] = { available: 6_000_000 }; const o = await enforceReserve('u1');
     expect(o.unfrozen).toBe(2); expect(h.store['scarab_cards/c1']).toMatchObject({ status: 'active', frozenByReserve: false });
   });
-  it('solde négatif : relance J+1, relance J+3, fermeture J+7 — chacune une seule fois', async () => {
-    seed({ available: -2_000_000 }); const t0 = Date.now(); await enforceReserve('u1', t0); h.notify.mockClear();
+  it('solde négatif : relances J+1, J+3, J+7 une seule fois chacune, cartes gelées, JAMAIS fermées', async () => {
+    seed({ available: -2_000_000 }); const t0 = Date.now(); expect((await enforceReserve('u1', t0)).frozen).toBe(2); h.notify.mockClear();
     expect((await enforceReserve('u1', t0 + 1 * DAY + 1)).reminded).toBe(1); expect((await enforceReserve('u1', t0 + 1 * DAY + 2)).reminded).toBe(0);
-    expect((await enforceReserve('u1', t0 + 3 * DAY + 1)).reminded).toBe(1); expect(h.term).not.toHaveBeenCalled();
-    const o = await enforceReserve('u1', t0 + 7 * DAY + 1); expect(o.closed).toBe(2); expect(h.term).toHaveBeenCalledTimes(2);
-    expect((await enforceReserve('u1', t0 + 8 * DAY)).closed).toBe(0);
+    expect((await enforceReserve('u1', t0 + 3 * DAY + 1)).reminded).toBe(1); expect((await enforceReserve('u1', t0 + 7 * DAY + 1)).reminded).toBe(1);
+    expect((await enforceReserve('u1', t0 + 30 * DAY)).reminded).toBe(0); expect(h.term).not.toHaveBeenCalled();
+    expect(h.store['scarab_cards/c1'].status).toBe('frozen');
   });
   it('régularisation : la dette est effacée et aucune fermeture n’a lieu', async () => {
     seed({ available: -1_000_000 }); const t0 = Date.now(); await enforceReserve('u1', t0); expect(h.store['scarab_debts/u1']).toBeTruthy();

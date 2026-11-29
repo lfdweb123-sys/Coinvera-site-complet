@@ -3,15 +3,15 @@ import { HttpError } from '../auth';
 import { notify } from '../audit';
 import { info, warn } from '../log';
 import { centsToUnits } from './pricing';
-import { cardRef, freezeCard, terminateCard } from './cards';
+import { cardRef, freezeCard } from './cards';
 // Réserve de sécurité des Virtuals cards pro. Les frais de refus (2ᵉ et 3ᵉ refus) et hors États-Unis sont facturés à NOTRE portefeuille puis répercutés à l'utilisateur
 // (voir declinefee.ts) : sans fonds chez lui, c'est nous qui avançons. Règle : la carte n'est utilisable (affichage des détails, code de vérification, dégel)
 // que si le solde Coinvera de l'utilisateur (solde disponible + crédit cartes pro) couvre au moins DEUX frais de refus et n'est pas négatif.
 // Sinon : cartes gelées automatiquement (sans perte d'argent), dégelées seules dès que la réserve est reconstituée.
-// Solde négatif : relances à J+1, J+3 et J+7 ; à J+7 sans régularisation, fermeture des cartes (leur solde est remboursé sur le solde Coinvera, ce qui éponge la dette).
+// Solde négatif : cartes gelées tout de suite, relances à J+1, J+3 et J+7. Aucune carte n'est JAMAIS fermée pour solde insuffisant : elles restent gelées jusqu'à la régularisation.
 export const DECLINE_FEE_CENTS = 150;                                   // frais d'un refus facturé (1,50 $)
 export const RESERVE_UNITS = centsToUnits(Math.max(1, Math.floor(Number(process.env.SCARAB_RESERVE_CENTS) || 2 * DECLINE_FEE_CENTS)));   // 3,00 $ par défaut
-export const DEBT_STEPS = [1, 3, 7];                                    // jours : relance, relance, fermeture
+export const DEBT_STEPS = [1, 3, 7];                                    // jours : relances (aucune fermeture)
 const DAY = 86_400_000, usd = (u: number) => (u / 1e6).toFixed(2);
 export type Reserve = { ok: boolean; negative: boolean; spendable: number; needed: number; missing: number; debt: number };
 export const reserveOf = (bal: Record<string, number> | undefined | null): Reserve => {
@@ -23,7 +23,7 @@ export async function assertReserve(uid: string) { if (!(await reserveState(uid)
 const liveCards = async (uid: string) => (await db.collection('scarab_cards').where('merchantId', '==', uid).get()).docs.filter(d => !['terminated', 'expired', 'failed', 'pending'].includes(String(d.data().status)));
 // Applique la règle à un utilisateur : à appeler après un frais, après un dépôt et par le cron. Idempotent ; chaque erreur du prestataire est isolée par carte.
 export async function enforceReserve(uid: string, now = Date.now()) {
-  const r = await reserveState(uid), out = { frozen: 0, unfrozen: 0, reminded: 0, closed: 0 }, dref = db.doc(`scarab_debts/${uid}`);
+  const r = await reserveState(uid), out = { frozen: 0, unfrozen: 0, reminded: 0 }, dref = db.doc(`scarab_debts/${uid}`);
   const cards = await liveCards(uid);
   if (!r.ok && process.env.SCARAB_RESERVE_AUTOFREEZE !== 'off') {   // interrupteur d'urgence : « off » suspend UNIQUEMENT le gel automatique (les détails restent masqués)
     for (const d of cards) if (d.data().status === 'active') { try { await freezeCard(uid, d.id, 'freeze'); await cardRef(d.id).set({ frozenByReserve: true }, { merge: true }); out.frozen++; } catch (e) { warn('scarab.reserve_freeze_failed', { cardId: d.id, message: (e as Error).message }); } }
@@ -39,13 +39,11 @@ export async function enforceReserve(uid: string, now = Date.now()) {
   const days = Math.floor((now - Number(debt.since)) / DAY), sent: number[] = [...(debt.sent ?? [])], owed = usd(r.debt);
   for (const step of DEBT_STEPS) {
     if (days < step || sent.includes(step)) continue;
-    if (step < 7) { await notify(uid, 'Solde Coinvera négatif : régularisez', `Votre solde est négatif de ${owed} $ (frais de refus de paiement). Déposez de l’argent sur votre compte Coinvera pour le régulariser. Sans régularisation, vos cartes Virtuals cards pro seront fermées dans ${7 - step} jour(s) ; leur solde sera alors remboursé sur votre compte Coinvera (la part financée par votre solde réduit la dette).`); out.reminded++; }
-    else { let n = 0; for (const d of cards) { try { await terminateCard(uid, d.id, 'other'); n++; } catch (e) { warn('scarab.reserve_close_failed', { cardId: d.id, message: (e as Error).message }); } }
-      out.closed += n; await notify(uid, 'Cartes fermées : solde négatif non régularisé', `Votre solde est resté négatif de ${owed} $ pendant 7 jours : ${n ? `${n} carte(s) Virtuals cards pro ${n > 1 ? 'ont été fermées' : 'a été fermée'} et leur solde est remboursé sur votre compte (la part financée par votre solde réduit la dette ; celle financée par vos dépôts retourne dans votre crédit cartes pro).` : 'aucune carte à fermer.'} Tant que votre solde n’est pas positif, vous ne pouvez ni créer ni recharger de carte.`); }
+    await notify(uid, step < 7 ? 'Solde Coinvera négatif : régularisez' : 'Dernier rappel : solde Coinvera négatif', `Votre solde est négatif de ${owed} $ depuis ${days} jour(s) (frais de refus de paiement). Vos cartes Virtuals cards pro restent gelées, sans perte d’argent ni fermeture : déposez de l’argent sur votre compte Coinvera pour régulariser, elles seront alors dégelées automatiquement.`); out.reminded++;
     sent.push(step);
   }
   if (sent.length !== (debt.sent ?? []).length) await dref.set({ sent, updatedAt: now }, { merge: true });
-  if (out.frozen || out.closed) info('scarab.reserve_enforced', { merchantId: uid, ...out });
+  if (out.frozen) info('scarab.reserve_enforced', { merchantId: uid, ...out });
   return out;
 }
 // Passe du cron : utilisateurs à solde négatif + utilisateurs ayant une carte active ou déjà gelée par la réserve (dégel automatique).

@@ -404,8 +404,7 @@ html[data-theme=dark] .es-chips .chip:hover:not(.on){border-color:#3A4A6E}
 .momo-note{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--brandsoft);color:var(--ink);font-size:13.5px;line-height:1.45;border:1px solid var(--line)}.momo-note b{color:var(--brand)}
 
 /* hero sur mobile : textes centrés, chaque ligne tient sans retour à la ligne, commission masquée */
-.hero .lead-s{display:none}
 @media(max-width:767px){
 .hero-pane{text-align:center}.hero .hero-pane h1,.hero .hero-pane .h1like{font-size:5.6vw;line-height:1.18;white-space:nowrap;margin-bottom:12px}
-.hero .hero-pane .lead{display:none}.hero .hero-pane .lead-s{display:block;margin:0;font-size:4vw;line-height:1.4;color:#C9D5EA;white-space:nowrap}
+.hero .hero-pane .lead{margin-inline:auto;text-wrap:balance}
 .hero .hero-cta{margin:20px 0 18px}.hero .hero-cta .btn{white-space:nowrap}.hero .trust{justify-content:center}.hero .trust span{white-space:nowrap}.hero .trust-pay{display:none}}

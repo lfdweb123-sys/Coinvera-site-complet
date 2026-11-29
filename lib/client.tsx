@@ -11,6 +11,14 @@ import { getAuth, onAuthStateChanged, signOut, User } from 'firebase/auth';
 const app = getApps()[0] ?? initializeApp({ apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || 'missing-key', authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
   projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID, appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID });
 export const auth = getAuth(app);
+// Télécharge un fichier protégé (PDF…) : appel authentifié, puis enregistrement via un lien temporaire ; le nom vient de l'en-tête Content-Disposition.
+export async function downloadFile(path: string) {
+  const t = await auth.currentUser?.getIdToken();
+  const r = await fetch(path, { headers: { ...(t ? { Authorization: `Bearer ${t}` } : {}) } });
+  if (!r.ok) { const j = await r.json().catch(() => ({})); const e: any = new Error(j.error || 'error'); e.status = r.status; throw e; }
+  const name = /filename="([^"]+)"/.exec(r.headers.get('content-disposition') ?? '')?.[1] ?? 'releve.pdf', url = URL.createObjectURL(await r.blob()), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
 export async function api(path: string, init: RequestInit = {}) {
   const t = await auth.currentUser?.getIdToken();
   const r = await fetch(path, { ...init, headers: { 'Content-Type': 'application/json', ...(t ? { Authorization: `Bearer ${t}` } : {}) } });

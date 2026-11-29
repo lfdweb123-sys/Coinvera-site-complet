@@ -87,3 +87,11 @@ export async function checkClose(uid: string, id: number) {
   if (did && credited > 0) { info('cards.close_credited', { cardId: id, merchantId: uid, amount: credited }); await notify(uid, 'Carte fermée : solde crédité', `${(credited / 1e6).toFixed(2)} $ ajoutés à votre compte.`); }
   return did;
 }
+
+// Opérations d'une carte standard (20 par page) : lues chez le prestataire, après vérification de propriété. `direction` : « in » = argent qui entre sur la carte.
+const TX_TYPES: Record<string, string> = { '170': 'Paiement', '171': 'Remboursement', '172': 'Frais de carte', '173': 'Retrait DAB', '174': 'Pré-autorisation', '150': 'Rechargement', '140': 'Émission de la carte' };
+export async function cardTxPage(uid: string, id: number, page: number) {
+  await ownedCard(uid, id); const h = await requireHolder(uid);
+  const d = (await ci('GET', `/v1/cards/${id}/transactions`, { query: { user_id: h.externalId, limit: 20, page } })).data;
+  return (d.transactions ?? []).map((t: any) => ({ id: t.id, at: t.occurred_at, amount: t.amount, currency: t.currency, merchant: t.merchant_name, type: TX_TYPES[String(t.type)] ?? 'Opération', direction: ['171', '150', '140'].includes(String(t.type)) ? 'in' as const : 'out' as const, status: t.status === '2' ? 'ok' : t.status === '3' ? 'failed' : 'processing' }));
+}

@@ -8,7 +8,7 @@ vi.mock('@/lib/auth', () => ({ HttpError: class extends Error { constructor(publ
 vi.mock('@/lib/audit', () => ({ notify: h.notify }));
 vi.mock('@/lib/log', () => ({ info: () => {}, warn: () => {} }));
 vi.mock('@/lib/scarab/cards', () => ({ cardRef: (id: string) => h.ref(`scarab_cards/${id}`), freezeCard: h.freeze, terminateCard: h.term }));
-import { reserveOf, enforceReserve, assertReserve, RESERVE_UNITS } from '@/lib/scarab/reserve';
+import { reserveOf, enforceReserve, assertReserve, freezeAfterDecline, RESERVE_UNITS } from '@/lib/scarab/reserve';
 const seed = (bal: any) => { for (const k of Object.keys(h.store)) delete h.store[k]; h.store['balances/u1'] = bal; h.store['scarab_cards/c1'] = { merchantId: 'u1', status: 'active' }; h.store['scarab_cards/c2'] = { merchantId: 'u1', status: 'active' }; h.freeze.mockClear(); h.term.mockClear(); h.notify.mockClear(); };
 const DAY = 86_400_000;
 describe('réserve de sécurité', () => {
@@ -44,5 +44,17 @@ describe('réserve de sécurité', () => {
   it('régularisation : la dette est effacée et aucune fermeture n’a lieu', async () => {
     seed({ available: -1_000_000 }); const t0 = Date.now(); await enforceReserve('u1', t0); expect(h.store['scarab_debts/u1']).toBeTruthy();
     h.store['balances/u1'] = { available: 4_000_000 }; await enforceReserve('u1', t0 + 9 * DAY); expect(h.store['scarab_debts/u1']).toBeUndefined(); expect(h.term).not.toHaveBeenCalled();
+  });
+  it('premier refus faute de fonds : la carte est gelée tout de suite, une seule fois, sans dégel automatique', async () => {
+    seed({ available: 9_000_000 });
+    expect(await freezeAfterDecline('u1', 'c1', 'insufficient_funds')).toBe(true); expect(h.store['scarab_cards/c1']).toMatchObject({ status: 'frozen', frozenByDecline: true });
+    expect(await freezeAfterDecline('u1', 'c1', 'insufficient_funds')).toBe(false);   // déjà gelée
+    await enforceReserve('u1'); expect(h.store['scarab_cards/c1'].status).toBe('frozen');   // le balayage ne la dégèle pas
+    expect(h.store['scarab_cards/c2'].status).toBe('active');
+  });
+  it('refus sans rapport avec les fonds, carte d’un autre utilisateur ou motif absent', async () => {
+    seed({ available: 9_000_000 }); expect(await freezeAfterDecline('u1', 'c1', 'incorrect_cvv')).toBe(false);
+    expect(await freezeAfterDecline('autre', 'c1', 'insufficient_funds')).toBe(false); expect(h.store['scarab_cards/c1'].status).toBe('active');
+    expect(await freezeAfterDecline('u1', 'c2', null)).toBe(true);   // motif non fourni : gel par précaution
   });
 });

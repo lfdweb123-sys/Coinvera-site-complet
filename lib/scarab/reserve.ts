@@ -55,3 +55,12 @@ export async function sweepReserve(limit = 200) {
   let n = 0; for (const uid of uids) { try { await enforceReserve(uid); n++; } catch (e) { warn('scarab.reserve_sweep_failed', { uid, message: (e as Error).message }); } }
   return n;
 }
+
+// Premier paiement refusé faute de fonds : la carte est gelée tout de suite (le 1er refus est gratuit, les suivants sont facturés). Le motif du refus, quand il est fourni, doit
+// concerner les fonds ; s'il est absent on gèle par précaution. Pas de dégel automatique : l'utilisateur recharge la carte puis la dégèle lui-même (voir l'action « unfreeze »).
+export const FUNDS_REASON = /fund|balance|insufficient|limit|solde/i;
+export async function freezeAfterDecline(uid: string, cardId: string, reason?: string | null): Promise<boolean> {
+  if (reason && !FUNDS_REASON.test(String(reason))) return false;
+  const c = (await cardRef(cardId).get()).data(); if (!c || c.merchantId !== uid || c.status !== 'active') return false;
+  await freezeCard(uid, cardId, 'freeze'); await cardRef(cardId).set({ frozenByDecline: true, frozenByDeclineAt: Date.now() }, { merge: true }); info('scarab.frozen_after_decline', { cardId, merchantId: uid }); return true;
+}

@@ -16,7 +16,7 @@ describe('réserve de sécurité', () => {
     expect(RESERVE_UNITS).toBe(3_000_000);
     expect(reserveOf({ available: 3_000_000 }).ok).toBe(true); expect(reserveOf({ available: 2_999_999 }).ok).toBe(false);
     expect(reserveOf({ available: 1_000_000, scarab_credit: 2_000_000 }).ok).toBe(true);
-    expect(reserveOf({ available: -1, scarab_credit: 9_000_000 })).toMatchObject({ ok: false, negative: true });
+    expect(reserveOf({ available: -1, scarab_credit: 9_000_000 })).toMatchObject({ ok: false, negative: true, debt: 1 });
     expect(reserveOf(undefined)).toMatchObject({ ok: false, missing: 3_000_000 });
   });
   it('assertReserve refuse (402) sans réserve et laisse passer avec', async () => {

@@ -13,10 +13,10 @@ export const DECLINE_FEE_CENTS = 150;                                   // frais
 export const RESERVE_UNITS = centsToUnits(Math.max(1, Math.floor(Number(process.env.SCARAB_RESERVE_CENTS) || 2 * DECLINE_FEE_CENTS)));   // 3,00 $ par défaut
 export const DEBT_STEPS = [1, 3, 7];                                    // jours : relance, relance, fermeture
 const DAY = 86_400_000, usd = (u: number) => (u / 1e6).toFixed(2);
-export type Reserve = { ok: boolean; negative: boolean; spendable: number; needed: number; missing: number };
+export type Reserve = { ok: boolean; negative: boolean; spendable: number; needed: number; missing: number; debt: number };
 export const reserveOf = (bal: Record<string, number> | undefined | null): Reserve => {
   const available = Number(bal?.available ?? 0) || 0, credit = Math.max(0, Number(bal?.scarab_credit ?? 0) || 0), spendable = available + credit, negative = available < 0;
-  return { ok: !negative && spendable >= RESERVE_UNITS, negative, spendable, needed: RESERVE_UNITS, missing: Math.max(0, RESERVE_UNITS - spendable) };
+  return { ok: !negative && spendable >= RESERVE_UNITS, negative, spendable, needed: RESERVE_UNITS, missing: Math.max(0, RESERVE_UNITS - spendable), debt: Math.max(0, -available) };
 };
 export const reserveState = async (uid: string) => reserveOf((await db.doc(`balances/${uid}`).get()).data() as any);
 export async function assertReserve(uid: string) { if (!(await reserveState(uid)).ok) throw new HttpError(402, 'reserve_required'); }
@@ -36,12 +36,12 @@ export async function enforceReserve(uid: string, now = Date.now()) {
   if (!r.negative) { if ((await dref.get()).exists) await dref.delete(); return out; }
   const s = await dref.get(), debt = s.exists ? s.data()! : { since: now, sent: [] as number[] };
   if (!s.exists) await dref.set({ merchantId: uid, since: now, sent: [], createdAt: now });
-  const days = Math.floor((now - Number(debt.since)) / DAY), sent: number[] = [...(debt.sent ?? [])], owed = usd(-(r.spendable));
+  const days = Math.floor((now - Number(debt.since)) / DAY), sent: number[] = [...(debt.sent ?? [])], owed = usd(r.debt);
   for (const step of DEBT_STEPS) {
     if (days < step || sent.includes(step)) continue;
-    if (step < 7) { await notify(uid, 'Solde Coinvera négatif : régularisez', `Votre solde est négatif de ${owed} $ (frais de refus de paiement). Déposez de l’argent sur votre compte Coinvera pour le régulariser. Sans régularisation, vos cartes Virtuals cards pro seront fermées dans ${7 - step} jour(s) ; leur solde sera alors remboursé sur votre solde Coinvera.`); out.reminded++; }
+    if (step < 7) { await notify(uid, 'Solde Coinvera négatif : régularisez', `Votre solde est négatif de ${owed} $ (frais de refus de paiement). Déposez de l’argent sur votre compte Coinvera pour le régulariser. Sans régularisation, vos cartes Virtuals cards pro seront fermées dans ${7 - step} jour(s) ; leur solde sera alors remboursé sur votre compte Coinvera (la part financée par votre solde réduit la dette).`); out.reminded++; }
     else { let n = 0; for (const d of cards) { try { await terminateCard(uid, d.id, 'other'); n++; } catch (e) { warn('scarab.reserve_close_failed', { cardId: d.id, message: (e as Error).message }); } }
-      out.closed += n; await notify(uid, 'Cartes fermées : solde négatif non régularisé', `Votre solde est resté négatif de ${owed} $ pendant 7 jours : ${n ? `${n} carte(s) Virtuals cards pro ${n > 1 ? 'ont été fermées' : 'a été fermée'} et leur solde est remboursé sur votre solde Coinvera, ce qui réduit la dette.` : 'aucune carte à fermer.'} Tant que votre solde n’est pas positif, vous ne pouvez ni créer ni recharger de carte.`); }
+      out.closed += n; await notify(uid, 'Cartes fermées : solde négatif non régularisé', `Votre solde est resté négatif de ${owed} $ pendant 7 jours : ${n ? `${n} carte(s) Virtuals cards pro ${n > 1 ? 'ont été fermées' : 'a été fermée'} et leur solde est remboursé sur votre compte (la part financée par votre solde réduit la dette ; celle financée par vos dépôts retourne dans votre crédit cartes pro).` : 'aucune carte à fermer.'} Tant que votre solde n’est pas positif, vous ne pouvez ni créer ni recharger de carte.`); }
     sent.push(step);
   }
   if (sent.length !== (debt.sent ?? []).length) await dref.set({ sent, updatedAt: now }, { merge: true });

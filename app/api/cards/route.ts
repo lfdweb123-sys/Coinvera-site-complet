@@ -6,6 +6,7 @@ import { getHolder } from '@/lib/cards/holder';
 import { syncCards } from '@/lib/cards/cards';
 import { orderView } from '@/lib/cards/orders';
 import { fetchSpent, monthKey } from '@/lib/cards/stats';
+import { fillBalances } from '@/lib/cards/balances';
 // Vue d'ensemble : titulaire, cartes (soldes lus en direct quand possible), ordres récents, solde Coinvera.
 export const GET = guard(async (_req, _c, u) => {
   const h = await getHolder(u.uid); let maintenance = false, live: any[] = [];
@@ -19,6 +20,7 @@ export const GET = guard(async (_req, _c, u) => {
   const cards = items.docs.map(d => { const c = d.data(); const l = liveById.get(c.ciCardId); const sp = spentNow.get(c.ciCardId) ?? (c.statsMonth === monthKey() ? c.spentUsd : null);
     return { id: c.ciCardId, last4: c.last4, status: c.status, nameOnCard: c.nameOnCard, productCode: c.productCode, balance: l?.balance ?? null, pending: l?.pending ?? null, otpWaiting: !!c.otpWaiting, closing: !!c.closeRequestedAt && c.status !== 'closed', refundPending: !!c.closeRequestedAt && !c.settled, advanced: !!c.advanced, issuedAt: c.issuedAt, spentMonth: sp == null ? null : Number(sp).toFixed(2) }; })
     .sort((a, b) => String(b.issuedAt ?? '').localeCompare(String(a.issuedAt ?? '')));
+  if (h?.externalId) await fillBalances(cards as any[], async id => { const d = (await ci('GET', `/v1/cards/${id}`, { query: { user_id: h.externalId } })).data; return { balance: d.balance?.available ?? null, pending: d.balance?.pending ?? null }; }).catch(() => 0);   // liste sans solde : relecture carte par carte, comme le panneau « Gérer »
   const os = await db.collection('card_orders').where('merchantId', '==', u.uid).get();
   // Recharges du mois par carte (ordres terminés, calendrier UTC).
   const m0 = Date.parse(monthKey() + '-01T00:00:00Z'), top = new Map<string, number>();

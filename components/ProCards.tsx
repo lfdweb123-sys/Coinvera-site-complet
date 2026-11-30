@@ -42,6 +42,9 @@ export function CardsList({ cards, onOpen }: { cards: any[]; onOpen: (c: any) =>
     <div className="pc-foot">Affichage de {plural(rows.length)}</div></section>;
 }
 
+function OtpHint({ waiting }: { waiting?: boolean }) {
+  return <div className="dw-note" role="note" style={{ marginTop: 10 }}>{waiting ? <b>Un code de vérification vous attend. </b> : null}<b>Où trouver votre code 3-D Secure ?</b> Il n’est jamais envoyé par e-mail ni par SMS, même si le site marchand affiche une adresse masquée. Sur la page du marchand, demandez l’envoi du code, puis ouvrez votre carte ici : menu <b>⋮</b> → <b>Code de vérification</b>. Le code est valable ~10 min et ne s’affiche qu’une seule fois.</div>;
+}
 export function Sec({ title, children, open: o = true }: { title: string; children: React.ReactNode; open?: boolean }) {
   const [open, setOpen] = useState(o);
   return <section className="dw-sec"><button type="button" className="dw-sh" aria-expanded={open} onClick={() => setOpen(!open)}><h3>{title}</h3>{open ? <ChevronUp size={20} aria-hidden /> : <ChevronDown size={20} aria-hidden />}</button>{open && <div>{children}</div>}</section>;
@@ -87,6 +90,7 @@ export function CardDrawer({ c, canTopup, billing, onClose, onChange, onTopup }:
           {item(KeyRound, 'Code de vérification', () => run(async () => setOtp(await act('code'))), { dot: !!d.codeWaiting })}{item(Send, 'Retirer vers mon solde', () => { setWd(''); setWdMsg(''); })}<hr />
           {item(Clock, 'Fermer la carte', () => setTerm(true), { disabled: !canTerm, title: canTerm ? undefined : `Disponible dans ${hh} h ${mm} min` })}</div>}</div></div>
       : <p className="mut" role="status" style={{ textAlign: 'center', margin: 0 }}>{d.status === 'pending' ? 'Votre carte est en cours de création : elle sera disponible dans quelques instants.' : 'Cette carte n’est plus utilisable.'}</p>}
+    {live && <OtpHint waiting={!!d.codeWaiting} />}
     {live && !canTerm && <div className="dw-note">Une carte ne peut être fermée que 24 heures après sa création. Disponible dans {hh} h {mm} min.</div>}
     {d.declineCount > 0 && <div className="dw-note" role="status">{d.declineCount === 1 ? '1 paiement refusé : ce premier refus est gratuit. Au 2ᵉ refus, des frais seront débités de votre crédit cartes pro puis de votre solde ; au 3ᵉ, la carte est fermée. Rechargez la carte avant de payer.' : d.declineCount === 2 ? '2 paiements refusés : des frais ont été débités de votre solde (voir « Soldes »). Au prochain refus, de nouveaux frais seront débités et la carte sera fermée. Rechargez la carte avant de payer.' : `${d.declineCount} paiements refusés : des frais ont été débités de votre solde et la carte est fermée.`}</div>}
     <Err m={e || det.error} />
@@ -141,6 +145,7 @@ export function StdCardDrawer({ c, canTopup, onClose, onChange, onTopup }: { c: 
           {item(KeyRound, 'Code de vérification', () => run(async () => setOtp(await api(`/api/cards/${c.id}/otp`))), { dot: !!c.otpWaiting })}<hr />
           {item(Clock, 'Fermer la carte', () => run(async () => setCq(await api(`/api/cards/${c.id}/close`))), { disabled: closing, title: closing ? 'Fermeture déjà en cours' : undefined })}</div>}</div></div>
       : <p className="mut" role="status" style={{ textAlign: 'center', margin: 0 }}>{d.status === 'pending' ? 'Votre carte est en cours de création : elle sera disponible dans quelques instants.' : 'Cette carte n’est plus utilisable.'}</p>}
+    {live && <OtpHint waiting={!!c.otpWaiting} />}
     {closing && <div className="dw-note" role="status">Fermeture en cours{c.refundPending ? ' : le remboursement sera crédité dès confirmation par l’émetteur.' : '.'}</div>}
     <Err m={e || det.error} />
     {otp && (otp.available ? <div className="dw-note" role="status">Code <b style={{ fontSize: 22, letterSpacing: 2 }}>{otp.code}</b>{otp.merchantName ? ` — ${otp.merchantName}` : ''}{otp.amount ? ` ${otp.amount} ${otp.currency ?? ''}` : ''}. Valable {Math.max(1, Math.round((otp.expiresIn ?? 0) / 60))} min, affiché une seule fois.</div> : <div className="dw-note" role="status">Aucun code en attente. Sur la page du marchand (3-D Secure), choisissez « E-mail » puis revenez ici : le code n’est jamais envoyé à votre boîte mail, même si une adresse masquée y est affichée (c’est l’adresse enregistrée chez l’émetteur). Il apparaît uniquement dans cette rubrique, valable ~10 min, et se lit une seule fois.</div>)}

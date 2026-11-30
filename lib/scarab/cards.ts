@@ -1,3 +1,4 @@
+import { buyerName } from '../buyer';
 import { db } from '../firebase-admin';
 import { HttpError } from '../auth';
 import { postEntry, readBal, writeBal } from '../ledger';
@@ -31,8 +32,8 @@ export async function refreshCard(uid: string, id: string) {
 }
 const monthKey = (d = new Date()) => d.toISOString().slice(0, 7);   // « 2026-11 » (UTC)
 // Titulaire affiché : toujours celui que renvoie l'API de la carte (cardholder_name, lu à l'ouverture des détails puis conservé : seul le nom est gardé, jamais le numéro ni le code). Repli avant la première lecture : nom donné à l'émission, puis nom du dossier d'identité.
-export const holderOf = (c: Record<string, any>, cust?: Record<string, any> | null) => String(c.holderName ?? '').trim() || String(c.nameOnCard ?? '').trim() || [cust?.firstName, cust?.lastName].map(x => String(x ?? '').trim()).filter(Boolean).join(' ') || null;
-export const cardView = (c: Record<string, any>, cust?: Record<string, any> | null) => ({ holderName: holderOf(c, cust), spentMonth: c.statsMonth === monthKey() && c.spentMinor != null ? (c.spentMinor / 100).toFixed(2) : null, id: c.cardId, last4: c.last4, status: c.status, nameOnCard: c.nameOnCard, productId: c.productId, balance: c.balanceMinor != null ? (c.balanceMinor / 100).toFixed(2) : null, expiry: c.expiry,
+export const holderOf = (c: Record<string, any>, cust?: Record<string, any> | null, buyer?: string | null) => String(c.holderName ?? '').trim() || String(c.nameOnCard ?? '').trim() || [cust?.firstName, cust?.lastName].map(x => String(x ?? '').trim()).filter(Boolean).join(' ') || String(buyer ?? '').trim() || null;
+export const cardView = (c: Record<string, any>, cust?: Record<string, any> | null, buyer?: string | null) => ({ holderName: holderOf(c, cust, buyer), spentMonth: c.statsMonth === monthKey() && c.spentMinor != null ? (c.spentMinor / 100).toFixed(2) : null, id: c.cardId, last4: c.last4, status: c.status, nameOnCard: c.nameOnCard, productId: c.productId, balance: c.balanceMinor != null ? (c.balanceMinor / 100).toFixed(2) : null, expiry: c.expiry,
   declineCount: c.declineCount ?? 0, codeWaiting: !!c.codeWaiting, terminating: !!c.terminateRequestedAt && !['terminated', 'expired'].includes(c.status), issuedAt: c.issuedAt, billing: c.billing ?? null });
 
 // Dépenses du mois en cours : achats réglés moins remboursements, d'après les opérations rapportées par le réseau carte. Calcul mis en cache sur la carte (10 min) ; 5 pages d'opérations au plus.
@@ -56,7 +57,8 @@ export async function listCards(uid: string, cust?: Record<string, any> | null) 
   const needHolder = docs.filter(c => c.status === 'active' && !c.holderName && Date.now() - (c.holderTry ?? 0) > 600_000).slice(0, 3);
   await Promise.allSettled([...stale.map(c => refreshCard(uid, c.cardId)), ...needStats.map(c => refreshSpent(uid, c.cardId)), ...needHolder.map(async c => { await cardRef(c.cardId).set({ holderTry: Date.now() }, { merge: true }); await cardDetails(uid, c.cardId); })]);
   const fresh = stale.length || needStats.length || needHolder.length ? (await db.collection('scarab_cards').where('merchantId', '==', uid).get()).docs.map(d => d.data()) : docs;
-  return fresh.map(c => cardView(c, cust)).sort((a, b) => String(b.issuedAt ?? '').localeCompare(String(a.issuedAt ?? '')));
+  const buyer = await buyerName(uid);
+  return fresh.map(c => cardView(c, cust, buyer)).sort((a, b) => String(b.issuedAt ?? '').localeCompare(String(a.issuedAt ?? '')));
 }
 export const liveCount = async (uid: string) => (await db.collection('scarab_cards').where('merchantId', '==', uid).get()).docs.filter(d => LIVE.includes(d.data().status)).length;
 

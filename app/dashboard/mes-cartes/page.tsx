@@ -44,7 +44,7 @@ function StdTile({ c, canTopup, onTopup, onManage, onChange }: { c: any; canTopu
   const st = STD[c.status] ?? c.status, frozen = st === 'frozen', live = st === 'active' || frozen, secure = /^https:\/\//.test(url);
   return <article className="mc-t" aria-label={`Carte virtuelle se terminant par ${c.last4 ?? ''}`}>
     <div className="mc-top"><StatusPill s={st} /><span className="mut mc-bal">Solde <b>{c.balance != null ? money(c.balance) : '—'}</b></span></div>
-    {secure ? <iframe src={url} title="Détails de la carte" referrerPolicy="no-referrer" allow="clipboard-write" className="dw-sv" /> : <ProCard product={c.productName} name={c.nameOnCard || null} last4={c.last4} frozen={frozen} />}
+    {secure ? <iframe src={url} title="Détails de la carte" referrerPolicy="no-referrer" allow="clipboard-write" className="dw-sv" /> : <ProCard product={c.productName} name={c.holderName || c.nameOnCard || null} last4={c.last4} frozen={frozen} />}
     <div className="mc-st"><div><span>Recharges ce mois-ci</span><b>{money(c.topupMonth ?? 0)}</b></div><div><span>Dépenses ce mois-ci</span><b>{c.spentMonth != null ? money(c.spentMonth) : '—'}</b></div></div>
     {live ? <div className="mc-act">
       {st === 'active' && (secure ? <button type="button" className="btn" onClick={() => setUrl('')}><EyeOff size={16} aria-hidden /> Masquer</button> : <button type="button" className="btn p" disabled={busy} onClick={() => run(async () => setUrl((await api(`/api/cards/${c.id}/reveal`, { method: 'POST' })).revealUrl ?? ''))}><Eye size={16} aria-hidden /> Afficher la carte</button>)}

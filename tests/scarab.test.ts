@@ -51,7 +51,7 @@ describe('tarifs : prix fixes = Starter + marge, jamais à perte', () => {
   it('Platinum Starter : 1 $ + 1 % (min 1 $) à la création, 1 % (min 0,50 $) à la recharge', () => { expect(feeOf(STARTER.platinum.issue, 500)).toBe(200); expect(feeOf(STARTER.platinum.issue, 20000)).toBe(300); expect(feeOf(STARTER.platinum.topup, 2000)).toBe(50); expect(feeOf(STARTER.platinum.topup, 10000)).toBe(100); });
   it('arrondi au centime supérieur', () => { expect(feeOf({ fixed: 0, bps: 75, min: 0 }, 101)).toBe(1); expect(feeOf({ fixed: 0, bps: 100, min: 0 }, 150)).toBe(2); });
   it('reconnaît Platinum par le nom', () => { expect(categoryOf('Platinum Visa Card')).toBe('platinum'); expect(categoryOf('Virtual Visa Card')).toBe('standard'); expect(categoryOf('Contactless Visa Card')).toBe('standard'); });
-  it('marges par défaut (émission 10 $ + 0 % / recharge 0,50 $ + 2,5 %) et service désactivé par défaut', () => { expect(SCARAB_DEFAULTS.enabled).toBe(false); expect(pricingOf(SCARAB_DEFAULTS)).toEqual({ issue: { flatMinor: 1000, bps: 0 }, topup: { flatMinor: 50, bps: 250 } });
+  it('marges par défaut (émission 10 $ + 0 % / recharge 0,50 $ + 3,5 %) et service désactivé par défaut', () => { expect(SCARAB_DEFAULTS.enabled).toBe(false); expect(pricingOf(SCARAB_DEFAULTS)).toEqual({ issue: { flatMinor: 1000, bps: 0 }, topup: { flatMinor: 50, bps: 350 } });
     // prix d'émission annoncés : standard 12,50 $ et Platinum 12,00 $ pour un solde d'ouverture jusqu'à 100 $
     const m = pricingOf(SCARAB_DEFAULTS).issue; expect(customerFee('issue', 'standard', 5000, m)).toBe(1250); expect(customerFee('issue', 'platinum', 10000, m)).toBe(1200); });
   it('marge : fixe + points de base sur le montant', () => {

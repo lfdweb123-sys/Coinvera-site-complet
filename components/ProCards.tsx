@@ -12,7 +12,8 @@ type Status = { label: string; cls: string; Icon: any };
 const ST: Record<string, Status> = { active: { label: 'Active', cls: 'ok', Icon: CircleCheck }, frozen: { label: 'Gelée', cls: 'frz', Icon: Snowflake }, pending: { label: 'En création', cls: 'warn', Icon: Clock }, terminated: { label: 'Fermée', cls: 'off', Icon: XCircle }, expired: { label: 'Expirée', cls: 'off', Icon: Clock }, failed: { label: 'Échouée', cls: 'bad', Icon: XCircle } };
 const AV = ['#0E6F8A', '#2255E8', '#7C3AED', '#B45309', '#0E9F6E', '#BE185D'];
 const initials = (n?: string | null) => (n ?? '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'C';
-const hue = (s: string) => AV[[...s].reduce((a, ch) => a + ch.charCodeAt(0), 0) % AV.length];
+// Les cartes standard ont un identifiant NUMÉRIQUE (les Pro une chaîne de 26 caractères) : toujours convertir en texte, sinon `[...5]` fait planter la page.
+export const hue = (s: unknown) => AV[[...String(s ?? '')].reduce((a, ch) => a + ch.charCodeAt(0), 0) % AV.length];
 const fdate = (iso?: string | null) => iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 const typeOf = (c: any) => c.productName || 'Virtuals cards pro';
 // Nom du vrai titulaire (nom imprimé sur la carte, sinon nom complet du titulaire vérifié) ; le type de carte n'est qu'un repli.

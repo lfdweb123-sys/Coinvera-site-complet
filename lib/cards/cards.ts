@@ -30,8 +30,10 @@ export async function ownedCard(uid: string, id: number) {
 export async function cardDetails(uid: string, id: number) {
   await ownedCard(uid, id); const h = await requireHolder(uid);
   const d = (await ci('GET', `/v1/cards/${id}`, { query: { user_id: h.externalId } })).data;
-  const status = d.card?.status_normalized; if (status) await db.doc(`card_items/${id}`).set({ status, updatedAt: Date.now() }, { merge: true });
-  return { id, last4: d.card?.last4 ?? null, status, nameOnCard: d.name_on_card ?? d.card?.name_on_card ?? null, expire: d.expire_date ?? null, balance: d.balance?.available ?? null, pending: d.balance?.pending ?? null,
+  const status = d.card?.status_normalized, stored = (await db.doc(`card_items/${id}`).get()).data()?.expire ?? null;
+  const expire = normExpiry(d.expire_date ?? d.card?.expire_date ?? d.expiry ?? d.card?.expiry) ?? stored;   // dernière valeur connue si le prestataire ne la renvoie pas cette fois
+  if (status || expire) await db.doc(`card_items/${id}`).set({ ...(status ? { status } : {}), ...(expire ? { expire } : {}), updatedAt: Date.now() }, { merge: true });
+  return { id, last4: d.card?.last4 ?? null, status, nameOnCard: d.name_on_card ?? d.card?.name_on_card ?? null, expire, balance: d.balance?.available ?? null, pending: d.balance?.pending ?? null,
     closeInProgress: !!d.close_in_progress, closeRefund: d.close_refund ? { state: d.close_refund.state, amount: d.close_refund.amount ?? null } : null, otpAvailable: !!d.otp_available, otp: d.otp_waiting ?? null, readFailed: !!d.provider_read_failed };
 }
 export async function closeQuote(uid: string, id: number) {
@@ -94,4 +96,12 @@ export async function cardTxPage(uid: string, id: number, page: number) {
   await ownedCard(uid, id); const h = await requireHolder(uid);
   const d = (await ci('GET', `/v1/cards/${id}/transactions`, { query: { user_id: h.externalId, limit: 20, page } })).data;
   return (d.transactions ?? []).map((t: any) => ({ id: t.id, at: t.occurred_at, amount: t.amount, currency: t.currency, merchant: t.merchant_name, type: TX_TYPES[String(t.type)] ?? 'Opération', direction: ['171', '150', '140'].includes(String(t.type)) ? 'in' as const : 'out' as const, status: t.status === '2' ? 'ok' : t.status === '3' ? 'failed' : 'processing' }));
+}
+
+/** Normalise une date d'expiration (MM/YY, MM/YYYY, YYYY-MM, YYYY-MM-DD…) en MM/YY ; null si illisible. */
+export function normExpiry(v: unknown): string | null {
+  const t = String(v ?? '').trim(); if (!t) return null;
+  let m = /^(\d{4})[-/](\d{1,2})/.exec(t); if (m) return `${m[2].padStart(2, '0')}/${m[1].slice(2)}`;
+  m = /^(\d{1,2})[-/](\d{2}|\d{4})$/.exec(t); if (m) return `${m[1].padStart(2, '0')}/${m[2].slice(-2)}`;
+  return null;
 }

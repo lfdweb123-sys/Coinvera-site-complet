@@ -113,7 +113,11 @@ async function retryByOperator(id: string, o: any, base: p5.BuyOptions, first: F
     try { return await p5.buyActivation({ ...base, operator, maxPrice: undefined }); }
     catch (e) { if (!(e instanceof FivesimError && e.code === 'no_free_phones')) throw e; }
   }
-  warn('numbers.no_free_phones', { orderId: id, country: o.country, service: o.service, liveCount: live?.count ?? null, liveOperators: live ? Object.fromEntries(Object.entries(live.operators).map(([k, v]) => [k, v.count])) : null, tried, maxPrice: base.maxPrice ?? null });
+  const [limits, prof] = await Promise.all([p5.maxPrices().catch(() => null), p5.profile().catch(() => null)]);   // diagnostic : limite de prix du compte 5sim, solde, note
+  const limit = limits?.find(l => l.product === base.product)?.price ?? null;
+  const costs = live ? Object.fromEntries(Object.entries(live.operators).map(([k, v]) => [k, { count: v.count, cost: v.cost, rate: v.rate }])) : null;
+  const blocked = limit !== null && live ? live.cost > limit : null;
+  warn(blocked ? 'numbers.price_limit_blocks' : 'numbers.no_free_phones', { orderId: id, country: o.country, service: o.service, liveCount: live?.count ?? null, operators: costs, tried, accountPriceLimit: limit, cheapestCost: live?.cost ?? null, providerBalance: prof?.balance ?? null, providerRating: prof?.rating ?? null, maxPrice: base.maxPrice ?? null });
   throw first;
 }
 

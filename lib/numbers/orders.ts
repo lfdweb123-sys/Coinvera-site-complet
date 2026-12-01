@@ -66,7 +66,7 @@ export const createOrder = (uid: string, i: NewOrder) => create(uid, i, 'buy');
 /** « Prices by country and product » : si aucun numéro n'est libre pour ce pays (et cet opérateur), on refuse sans rien réserver. Si 5sim ne répond pas, l'achat tranchera (un échec = remboursement). */
 async function assertStock(service: Service, country: string, operator: string) {
   let live: Awaited<ReturnType<typeof p5.availabilityFor>>; try { live = await p5.availabilityFor(service, country); } catch { return; }
-  const n = operator !== 'any' ? live?.operators[operator]?.count ?? 0 : live?.count ?? 0; if (n < 1) throw new HttpError(409, 'no_free_phones');
+  const n = operator !== 'any' ? live?.operators[operator]?.count ?? 0 : live?.count ?? 0; if (n < 1) { warn('numbers.precheck_empty', { service, country, operator, liveCount: live?.count ?? null, found: !!live }); throw new HttpError(409, 'no_free_phones'); }
 }
 
 /** Rachat d'un numéro déjà utilisé (acheté avec « reuse »), au même prix : nouvelle commande, nouveau code. */
@@ -79,8 +79,18 @@ export async function reuseOrder(uid: string, sourceId: string, ref: string) {
 async function purchase(id: string) {
   const ref = oref(id); const o = (await ref.get()).data()!; const maxPrice = num(((await getSettings()) as any).numbersMaxCost) || undefined;
   try {
-    const p = o.kind === 'reuse' ? await p5.reuse(SERVICES[o.service as keyof typeof SERVICES].product, o.reuseNumber)
-      : await p5.buyActivation({ country: o.country, operator: o.operator, product: SERVICES[o.service as keyof typeof SERVICES].product, reuse: o.options?.reuse, voice: o.options?.voice, forwardingNumber: o.options?.forwardingNumber ?? undefined, maxPrice });
+    const product = SERVICES[o.service as keyof typeof SERVICES].product;
+    const base = { country: o.country, operator: o.operator, product, reuse: o.options?.reuse, voice: o.options?.voice, forwardingNumber: o.options?.forwardingNumber ?? undefined, maxPrice };
+    let p: P5Order;
+    if (o.kind === 'reuse') p = await p5.reuse(product, o.reuseNumber);
+    else {
+      try { p = await p5.buyActivation(base); }
+      catch (e) {
+        // « any » répond « no free phones » alors que des opérateurs ont du stock : la documentation permet de viser un opérateur précis, on les essaie un par un.
+        if (e instanceof FivesimError && e.code === 'no_free_phones' && o.country !== 'any' && (!o.operator || o.operator === 'any')) p = await retryByOperator(id, o, base, e);
+        else throw e;
+      }
+    }
     await attach(id, p);
   } catch (e) {
     const fe = e instanceof FivesimError ? e : new FivesimError('provider_unavailable', false);
@@ -91,6 +101,20 @@ async function purchase(id: string) {
     throw new HttpError(status, code);
   }
   return view(id, (await ref.get()).data());
+}
+
+/** Réessaie l'achat opérateur par opérateur (du plus fourni au moins fourni, 5 au plus). Aucun numéro n'est acheté tant qu'un essai échoue : la commande reste remboursable. */
+async function retryByOperator(id: string, o: any, base: p5.BuyOptions, first: FivesimError): Promise<P5Order> {
+  const live = await p5.availabilityFor(o.service as Service, o.country).catch(() => null);
+  const ops = Object.entries(live?.operators ?? {}).sort(([, a], [, b]) => b.count - a.count || (b.rate ?? 0) - (a.rate ?? 0)).slice(0, 5).map(([n]) => n);
+  const tried: string[] = [];
+  for (const operator of ops) {
+    tried.push(operator);
+    try { return await p5.buyActivation({ ...base, operator, maxPrice: undefined }); }
+    catch (e) { if (!(e instanceof FivesimError && e.code === 'no_free_phones')) throw e; }
+  }
+  warn('numbers.no_free_phones', { orderId: id, country: o.country, service: o.service, liveCount: live?.count ?? null, liveOperators: live ? Object.fromEntries(Object.entries(live.operators).map(([k, v]) => [k, v.count])) : null, tried, maxPrice: base.maxPrice ?? null });
+  throw first;
 }
 
 async function attach(id: string, p: P5Order) {

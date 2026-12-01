@@ -8,6 +8,6 @@ const Body = z.object({ email: z.string().email().max(254), code: z.string().reg
 export async function POST(req: Request) {
   try {
     await rateLimit('signupc_' + ipOf(req), 30, 3600);
-    const b = Body.parse(await req.json()), r = await completeSignup(b); info(r.linked ? 'auth.password_linked' : 'auth.signup_completed', { uid: r.uid }); return Response.json({ ok: true }, { status: 201 });
+    const b = Body.parse(await req.json()), r = await completeSignup(b); info('auth.signup_completed', { uid: r.uid }); return Response.json({ ok: true }, { status: 201 });
   } catch (e) { return e instanceof z.ZodError ? Response.json({ error: 'invalid_request' }, { status: 400 }) : fail(e); }
 }

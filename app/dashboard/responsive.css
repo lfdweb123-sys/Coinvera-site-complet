@@ -406,3 +406,12 @@
   .dash .mbox .g2>div+div{margin-top:0}
   .dash .mbox label[style*="display: flex"]{font-size:14px;line-height:1.45}
 }
+
+/* ---------- Boutons d'action isolés : centrés et pleine largeur sur mobile ---------- */
+.dash .btn-ctr{justify-content:center;text-align:center}
+@media(max-width:700px){
+  .dash .btn-ctr{display:flex;width:100%;max-width:100%;margin-inline:auto;justify-content:center;text-align:center;white-space:normal;line-height:1.25}
+  .dash .btn-ctr.sm{min-height:44px}
+  .dash div[style*="flex-wrap: wrap"]>.btn-ctr{flex:1 1 220px;width:auto}
+  .dash .woo-dl,.dash .card .btn-ctr{margin-top:2px}
+}

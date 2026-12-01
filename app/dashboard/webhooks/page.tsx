@@ -15,9 +15,9 @@ export default function Hooks() {
       {urls.map((u, i) => <div key={i} style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
         <input aria-label={`URL de notification ${i + 1}`} className="in" value={u} onChange={e => set(i, e.target.value)} placeholder="https://votre-site.com/coinvera-webhook" />
         <button type="button" className="btn" aria-label={`Retirer l’URL ${i + 1}`} onClick={() => setUrls(l => l.length > 1 ? l.filter((_, j) => j !== i) : [''])}><Trash2 size={16} /></button></div>)}
-      {urls.length < MAX && <button type="button" className="btn" onClick={() => setUrls(l => [...l, ''])}><Plus size={16} />Ajouter une URL</button>}
+      {urls.length < MAX && <button type="button" className="btn btn-ctr" onClick={() => setUrls(l => [...l, ''])}><Plus size={16} />Ajouter une URL</button>}
       <p className="mut" style={{ marginTop: 10 }}>Chaque événement est envoyé à toutes les URL. Les plugins WordPress ajoutent automatiquement leur adresse ici lors de l’enregistrement de leurs réglages, sans effacer les autres. Chaque événement est signé : en-tête <code>X-Coinvera-Signature</code> = HMAC-SHA256 du corps brut avec votre secret (le même pour toutes les URL).</p>
       <label>Secret de signature</label><div style={{ display: 'flex', gap: 8 }}><input className="in" readOnly value={s.data?.webhookSecret ?? ''} /><Copy text={s.data?.webhookSecret ?? ''} /></div>
-      <div style={{ marginTop: 16, display: 'flex', gap: 12, alignItems: 'center' }}><button className="btn p">Enregistrer</button><span className="mut">{m}</span></div></form>
+      <div style={{ marginTop: 16, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}><button className="btn p btn-ctr">Enregistrer</button><span className="mut">{m}</span></div></form>
     <h3>Dernières livraisons</h3><DataTable loading={ev.loading} rows={ev.data?.items ?? []} empty="Aucune livraison" server={{ total: ev.data?.total ?? 0, page, size: 10, onPage: setPage }} cols={[{ key: 'type', label: 'Événement', render: x => <code>{x.type}</code> }, { key: 'host', label: 'Destination', render: x => x.host || '—' }, { key: 'status', label: 'Réponse', render: x => x.status ? `HTTP ${x.status}` : 'Échec' }, { key: 'createdAt', label: 'Date', render: x => day(x.createdAt) }]} /></div>;
 }

@@ -45,9 +45,18 @@ export async function GET(req: Request) {
   for (const d of (await db.collection('withdrawals').where('status', '==', 'broadcasted').limit(20).get()).docs) {
     const r = await queryWithdrawal(d.data().bybitId); const row = r.result?.rows?.[0];
     if (!row) continue;
-    if (row.status === 'success') await finish(d.id, true, { txHash: row.txID });
+    if (row.status === 'success') await finish(d.id, true, { txHash: String(row.txID ?? '') });
     else if (['fail', 'reject', 'cancelbyuser'].includes(String(row.status).toLowerCase())) await finish(d.id, false, { error: row.status });
   }
+  // 3) Hash de transaction : Bybit peut confirmer l'envoi avant de fournir le txID. On le récupère ensuite (au plus une vérification par heure et par retrait).
+  try {
+    const seen = new Set<string>(); let checked = 0;
+    for (const v of ['', null]) for (const d of (await db.collection('withdrawals').where('status', '==', 'completed').where('txHash', '==', v).limit(40).get()).docs) {
+      if (seen.has(d.id) || checked >= 10) continue; seen.add(d.id); const w = d.data();
+      if (!w.bybitId || Date.now() - (w.hashCheckedAt ?? 0) < 3600_000) continue; checked++;
+      try { const r = await queryWithdrawal(String(w.bybitId)); const tx = r.result?.rows?.[0]?.txID; await d.ref.update(tx ? { txHash: String(tx), hashCheckedAt: Date.now() } : { hashCheckedAt: Date.now() }); } catch (e) { warn('cron.hash_lookup_failed', { withdrawalId: d.id, message: (e as Error).message }); }
+    }
+  } catch (e) { warn('cron.hash_backfill_skipped', { message: (e as Error).message }); }
   await db.doc('system/cron').set({ lastRun: Date.now() }); info('cron.done', { auto });
   return Response.json({ ok: true, auto });
 }

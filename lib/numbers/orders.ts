@@ -7,6 +7,7 @@ import { postEntry, readBal, writeBal } from '../ledger';
 import { warn } from '../log';
 import { getSettings } from '../settings';
 import { countryName, mergeCountries } from './catalog';
+import { dryCountries, markDry } from './dry';
 import * as p5 from './fivesim';
 import { extractCode, FivesimError, isService, P5Order, Service, SERVICES } from './fivesim';
 import { validForwardingDigits } from './phone';
@@ -65,6 +66,7 @@ async function create(uid: string, i: NewOrder, kind: 'buy' | 'reuse', reuseNumb
 export const createOrder = (uid: string, i: NewOrder) => create(uid, i, 'buy');
 /** « Prices by country and product » : si aucun numéro n'est libre pour ce pays (et cet opérateur), on refuse sans rien réserver. Si 5sim ne répond pas, l'achat tranchera (un échec = remboursement). */
 async function assertStock(service: Service, country: string, operator: string) {
+  if (operator === 'any' && (await dryCountries(service).catch(() => new Set<string>())).has(country)) throw new HttpError(409, 'no_free_phones');
   let live: Awaited<ReturnType<typeof p5.availabilityFor>>; try { live = await p5.availabilityFor(service, country); } catch { return; }
   const n = operator !== 'any' ? live?.operators[operator]?.count ?? 0 : live?.count ?? 0; if (n < 1) { warn('numbers.precheck_empty', { service, country, operator, liveCount: live?.count ?? null, found: !!live }); throw new HttpError(409, 'no_free_phones'); }
 }
@@ -118,6 +120,7 @@ async function retryByOperator(id: string, o: any, base: p5.BuyOptions, first: F
   const costs = live ? Object.fromEntries(Object.entries(live.operators).map(([k, v]) => [k, { count: v.count, cost: v.cost, rate: v.rate }])) : null;
   const blocked = limit !== null && live ? live.cost > limit : null;
   warn(blocked ? 'numbers.price_limit_blocks' : 'numbers.no_free_phones', { orderId: id, country: o.country, service: o.service, liveCount: live?.count ?? null, operators: costs, tried, accountPriceLimit: limit, cheapestCost: live?.cost ?? null, providerBalance: prof?.balance ?? null, providerRating: prof?.rating ?? null, maxPrice: base.maxPrice ?? null });
+  await markDry(o.service, o.country).catch(() => {});   // 5sim affiche du stock mais refuse l'achat : on évite de faire réserver puis rembourser les prochains clients
   throw first;
 }
 

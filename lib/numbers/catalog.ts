@@ -1,6 +1,7 @@
 import { liveRate } from '../fiat/rates';
 import { getSettings } from '../settings';
 import { DOC_COUNTRIES } from './doc-countries';
+import { dryCountries } from './dry';
 import { availability, countries, FivesimError, flash, Service, SERVICES } from './fivesim';
 // Catalogue public : TOUS les pays de la documentation 5sim (liste complète) plus ceux que /guest/countries ajouterait, avec le nombre de numéros libres, le taux de réception réel du code
 // et le détail par opérateur. Rien n'est filtré : un pays sans numéro libre reste listé avec count = 0 (données de disponibilité mises en cache 5 minutes).
@@ -20,7 +21,8 @@ export async function catalog() {
   const out: Record<string, CatalogCountry[]> = {};
   for (const svc of Object.keys(SERVICES) as Service[]) {
     const av = await availability(svc);
-    out[svc] = list.map(c => { const a = av[c.slug]; return { slug: c.slug, iso: c.iso, name: countryName(c.iso, c.name), count: a?.count ?? 0, available: !!a, rate: a?.rate ?? null,
+    const dry = await dryCountries(svc).catch(() => new Set<string>());
+    out[svc] = list.map(c => { const a = dry.has(c.slug) ? undefined : av[c.slug]; return { slug: c.slug, iso: c.iso, name: countryName(c.iso, c.name), count: a?.count ?? 0, available: !!a, rate: a?.rate ?? null,
       operators: Object.entries(a?.operators ?? {}).map(([name, o]) => ({ name, count: o.count, rate: o.rate })).sort((x, y) => y.count - x.count) }; })
       .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
   }

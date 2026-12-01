@@ -481,3 +481,6 @@ body{top:0!important}.skiptranslate>iframe,iframe.skiptranslate,.goog-te-banner-
 @media(max-width:600px){.cv-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.cv-grid li{padding:9px 10px;font-size:13.5px}
 .foot .cols{gap:22px 16px}.foot .cols a{display:block;padding-block:5px;overflow-wrap:anywhere}}
 @media(max-width:760px){.tbl.kv tr{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.tbl.kv td{display:block;width:auto;padding:0;text-align:left}.tbl.kv td.r{text-align:right;white-space:nowrap}}
+
+/* connexion / inscription : logo et en-tête fixés en haut pendant le défilement */
+.auth-hd{position:sticky;top:0;z-index:30;display:flex;align-items:center;background:var(--bg);border-bottom:1px solid var(--line);margin:calc(-1*clamp(20px,3vw,36px)) calc(-1*clamp(20px,5vw,72px)) 0;padding:12px clamp(20px,5vw,72px)}

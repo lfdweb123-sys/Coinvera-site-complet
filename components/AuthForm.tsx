@@ -11,7 +11,7 @@ import AuthShell from '@/components/AuthShell';
 import OtpInput from '@/components/OtpInput';
 import Turnstile from '@/components/Turnstile';
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
-const E: Record<string, string> = { 'auth/invalid-credential': 'Email ou mot de passe incorrect.', 'auth/too-many-requests': 'Trop de tentatives : réessayez plus tard.', 'auth/email-already-in-use': 'Cette adresse est déjà utilisée.', 'auth/weak-password': 'Mot de passe trop faible (8 caractères minimum).', 'auth/user-disabled': 'Ce compte est désactivé.', 'auth/account-exists-with-different-credential': 'Un compte existe déjà avec une autre méthode de connexion.', 'auth/popup-closed-by-user': 'Connexion annulée.' };
+const E: Record<string, string> = { 'auth/invalid-credential': 'Email ou mot de passe incorrect. Compte créé avec Google ou GitHub ? Utilisez « Créer un compte » avec la même adresse pour y ajouter un mot de passe.', 'auth/too-many-requests': 'Trop de tentatives : réessayez plus tard.', 'auth/email-already-in-use': 'Cette adresse est déjà utilisée.', 'auth/weak-password': 'Mot de passe trop faible (8 caractères minimum).', 'auth/user-disabled': 'Ce compte est désactivé.', 'auth/account-exists-with-different-credential': 'Un compte existe déjà avec une autre méthode de connexion.', 'auth/popup-closed-by-user': 'Connexion annulée.' };
 const strength = (p: string) => [p.length >= 8, /[A-Z]/.test(p) && /[a-z]/.test(p), /\d/.test(p), /[^A-Za-z0-9]/.test(p), p.length >= 12].filter(Boolean).length;
 export default function AuthForm({ mode }: { mode: 'login' | 'register' | 'forgot' }) {
   const r = useRouter(); useEffect(() => { readNext(); }, []); const { user } = useAuthUser(); useEffect(() => { if (user && mode !== 'forgot') user.getIdTokenResult().then(async t => { const admin = t.claims.role === 'admin'; if (admin) await fetch('/api/admin/gate', { method: 'POST', headers: { Authorization: 'Bearer ' + t.token } }).catch(() => {}); r.replace(afterLogin(admin)); }); }, [user, mode, r]);
@@ -33,7 +33,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'register' | 'forgo
     if (rstep === 'form') {   // 1) le code part par e-mail : AUCUN compte n'est créé à ce stade
       const tk = needCap ? (await pub('/api/auth/captcha', { token: tok })).ticket : undefined;
       await pub('/api/auth/signup-start', { email: f.email, fullName: f.name, company: f.company, captchaTicket: tk });
-      setRstep('code'); setCode(''); setWait(60); setOk(`Un code à 6 chiffres vient d’être envoyé à ${f.email}. Votre compte ne sera créé qu’une fois ce code validé.`); return;
+      setRstep('code'); setCode(''); setWait(60); setOk(`Un code à 6 chiffres vient d’être envoyé à ${f.email}. Votre compte ne sera créé qu’une fois ce code validé ; si cette adresse a déjà un compte Google ou GitHub, le mot de passe sera ajouté à ce même compte.`); return;
     }
     // 2) le code est vérifié, puis seulement le compte est créé (adresse déjà vérifiée) ; connexion immédiate
     await pub('/api/auth/signup-complete', { email: f.email, code, password: f.pw, fullName: f.name, company: f.company });

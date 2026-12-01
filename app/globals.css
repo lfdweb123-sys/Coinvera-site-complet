@@ -47,7 +47,7 @@ details.faq{border:1px solid var(--line);border-radius:12px;margin-bottom:12px;b
 /* footer */
 .foot{background:var(--navy);color:#B6C2D6;padding:clamp(44px,6vw,72px) 0 24px;font-size:14px}.foot .in2{padding:0 var(--px)}.foot a{color:#B6C2D6}.foot a:hover{color:#fff}.foot .cols{display:grid;grid-template-columns:1.6fr repeat(4,minmax(0,1fr));gap:clamp(24px,3vw,48px)}
 .foot h4{color:#fff;font:700 13px Inter;letter-spacing:.1em;text-transform:uppercase;margin-bottom:16px}.foot ul{list-style:none;padding:0;margin:0;display:grid;gap:11px}.foot .risk{border-top:1px solid #1D2B52;margin-top:44px;padding-top:22px;display:grid;gap:14px;font-size:13px;color:#8FA0BF}.foot .bar2{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center}
-@media(max-width:1000px){.foot .cols{grid-template-columns:repeat(2,minmax(0,1fr))}.foot .cols>:first-child{grid-column:1/-1}}@media(max-width:480px){.foot .cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1000px){.foot .cols{grid-template-columns:repeat(2,minmax(0,1fr))}.foot .cols>:first-child{grid-column:1/-1}}@media(max-width:340px){.foot .cols{grid-template-columns:minmax(0,1fr)}}
 .code{background:#0B1220;color:#D8E2F0;padding:18px;border-radius:12px;overflow:auto;font:13px/1.65 ui-monospace,Menlo,Consolas,monospace;position:relative;max-width:100%}.code pre{margin:0}
 /* tableaux */
 .tbar{display:flex;gap:10px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--line);align-items:center}.tbar .tb-act{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}.tbar .in{max-width:280px;min-height:38px;padding:7px 12px}.tbar select.in{max-width:200px}
@@ -476,3 +476,8 @@ body{top:0!important}.skiptranslate>iframe,iframe.skiptranslate,.goog-te-banner-
 .cta .art{opacity:.28}
 .momo-band .wrap{gap:12px;padding-block:14px}.momo-band .mb-ic{width:38px;height:38px}.momo-band ul{width:100%}.momo-band li{padding:5px 11px;font-size:13px}
 }
+
+/* pages publiques mobile : liste des pays sur 2 colonnes, pied de page plus compact */
+@media(max-width:600px){.cv-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.cv-grid li{padding:9px 10px;font-size:13.5px}
+.foot .cols{gap:22px 16px}.foot .cols a{display:block;padding-block:5px;overflow-wrap:anywhere}}
+@media(max-width:760px){.tbl.kv tr{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.tbl.kv td{display:block;width:auto;padding:0;text-align:left}.tbl.kv td.r{text-align:right;white-space:nowrap}}

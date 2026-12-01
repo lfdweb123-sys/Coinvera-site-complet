@@ -160,3 +160,10 @@ describe('adresse de facturation d\'une carte', () => {
     expect(billingOf({ billing_address: '<b>1 rue</b>\nParis' })).toBe('b 1 rue /b\nParis');
   });
 });
+import { kycNeedsLink } from '@/lib/scarab/customers';
+describe('kycNeedsLink', () => {
+  it('reconnaît la demande d’étape supplémentaire, pas un vrai refus', () => {
+    expect(kycNeedsLink('Additional verification required: send the verification_url to the cardholder.')).toBe(true);
+    expect(kycNeedsLink('Document expired')).toBe(false); expect(kycNeedsLink(null)).toBe(false);
+  });
+});

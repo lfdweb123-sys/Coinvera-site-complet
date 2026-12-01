@@ -36,7 +36,9 @@ export function checkDocs(b: { id_type: string; country: string; id_front_image?
 
 // Le lien de vérification d'identité n'est jamais affiché s'il n'est pas en https (pas de javascript:, data:, http:).
 const httpsUrl = (u: unknown) => { try { const x = new URL(String(u)); return x.protocol === 'https:' && !x.username ? x.toString() : null; } catch { return null; } };
-export const customerView = (c: Record<string, any> | null) => c ? { registered: !!c.customerId, creating: c.status === 'creating', kycStatus: c.kycStatus ?? 'unsubmitted', failureReason: c.failureReason ?? null, verificationUrl: c.verificationUrl ?? null, firstName: c.firstName ?? null, lastName: c.lastName ?? null, idLast4: c.idLast4 ?? null } : null;
+// Le prestataire signale parfois « rejected » alors qu'il demande seulement une étape de plus (selfie / vivacité) à faire via un lien : ce n'est pas un refus du dossier.
+export const kycNeedsLink = (reason?: unknown) => /additional verification|verification[_ ]url|liveness|selfie/i.test(String(reason ?? ''));
+export const customerView = (c: Record<string, any> | null) => c ? { needsLink: kycNeedsLink(c.failureReason), registered: !!c.customerId, creating: c.status === 'creating', kycStatus: c.kycStatus ?? 'unsubmitted', failureReason: c.failureReason ?? null, verificationUrl: c.verificationUrl ?? null, firstName: c.firstName ?? null, lastName: c.lastName ?? null, idLast4: c.idLast4 ?? null } : null;
 
 // Création : on réserve d'abord l'entrée locale (create échoue si elle existe : pas de doublon sur double clic), puis on appelle l'API.
 export async function createCustomer(uid: string, input: z.infer<typeof CUSTOMER_FIELDS>) {
@@ -96,5 +98,6 @@ export async function onKycEvent(customerId: string, type: string, reason?: stri
   const m = (await db.doc(`scarab_customer_ids/${customerId}`).get()).data(); if (!m) { warn('scarab.webhook_unknown_customer'); return; }
   await refreshCustomer(m.uid).catch(() => {});
   if (type === 'customer.kyc.approved') await notify(m.uid, 'Identité vérifiée', 'Vous pouvez maintenant créer votre Virtuals cards pro.');
-  if (type === 'customer.kyc.rejected') await notify(m.uid, 'Vérification d’identité refusée', reason ? `Motif : ${reason}. Corrigez vos informations puis relancez la vérification.` : 'Corrigez vos informations puis relancez la vérification.');
+  if (type === 'customer.kyc.rejected' && kycNeedsLink(reason)) await notify(m.uid, 'Vérification d’identité : une étape reste à faire', 'Le prestataire demande une vérification complémentaire (selfie). Ouvrez la page Virtuals cards pro et cliquez sur « Terminer la vérification (selfie) ». Votre dossier n’est pas refusé.');
+  else if (type === 'customer.kyc.rejected') await notify(m.uid, 'Vérification d’identité refusée', reason ? `Motif : ${reason}. Corrigez vos informations puis relancez la vérification.` : 'Corrigez vos informations puis relancez la vérification.');
 }

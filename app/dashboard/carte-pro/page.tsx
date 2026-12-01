@@ -91,11 +91,14 @@ function Identity({ cust, email, onChange }: { cust: any; email?: string; onChan
     <button className="btn p" onClick={() => setOpen('new')}>Commencer la vérification</button>{open && <IdentityForm email={email} onClose={() => setOpen('')} onDone={onChange} />}</div>;
   const k = cust.kycStatus;
   return <div className="card stack" style={{ maxWidth: 560 }}><h2 style={{ margin: 0 }}>{KYC[cust.creating ? 'unsubmitted' : k] ?? 'Vérification'}</h2>
-    {k === 'rejected' ? <><p className="err">{cust.failureReason ? `Motif : ${cust.failureReason}` : 'Votre dossier a été refusé.'}</p><p className="mut">Corrigez les informations indiquées, puis relancez la vérification.</p><Err m={e} />
+    {k === 'rejected' && cust.needsLink ? <><p role="status"><b>Votre dossier n’est pas refusé.</b> Le prestataire demande une étape supplémentaire : un selfie de vérification, à faire sur son lien sécurisé.</p><Err m={e} />
+      <div className="btns">{cust.verificationUrl ? <a className="btn p" href={cust.verificationUrl} target="_blank" rel="noopener noreferrer">Terminer la vérification (selfie)</a> : <button className="btn p" disabled={busy} onClick={async () => { setE(''); setBusy(true); try { await call('/api/scarab/customer', { method: 'PUT', body: '{}' }); onChange(); } catch (x) { setE(msg(x)); } setBusy(false); }}>Obtenir mon lien de vérification</button>}</div>
+      <p className="mut" style={{ fontSize: 13 }}>Lien expiré ou introuvable ? Obtenez-en un nouveau avec « Relancer ». Une fois le selfie fait, la vérification reprend automatiquement.</p>
+      <div className="btns"><button className="btn" disabled={busy} onClick={async () => { setE(''); setBusy(true); try { await call('/api/scarab/customer', { method: 'PUT', body: '{}' }); onChange(); } catch (x) { setE(msg(x)); } setBusy(false); }}>Relancer / nouveau lien</button><button className="btn" onClick={() => setOpen('fix')}>Corriger mes informations</button></div></> : k === 'rejected' ? <><p className="err">{cust.failureReason ? `Motif : ${cust.failureReason}` : 'Votre dossier a été refusé.'}</p><p className="mut">Corrigez les informations indiquées, puis relancez la vérification.</p><Err m={e} />
       <div className="btns"><button className="btn p" onClick={() => setOpen('fix')}>Corriger mes informations</button>
         <button className="btn" disabled={busy} onClick={async () => { setE(''); setBusy(true); try { await call('/api/scarab/customer', { method: 'PUT', body: '{}' }); onChange(); } catch (x) { setE(msg(x)); } setBusy(false); }}>Relancer sans modifier</button></div></> :
       <p className="mut" role="status">{k === 'approved' ? 'Vous pouvez créer votre Virtuals cards pro.' : 'Vous serez prévenu dès que votre identité est vérifiée. Cela prend de quelques minutes à quelques heures.'}</p>}
-    {cust.verificationUrl && k !== 'approved' && <a className="btn p" href={cust.verificationUrl} target="_blank" rel="noopener noreferrer">Terminer la vérification (selfie)</a>}
+    {cust.verificationUrl && k !== 'approved' && !(k === 'rejected' && cust.needsLink) && <a className="btn p" href={cust.verificationUrl} target="_blank" rel="noopener noreferrer">Terminer la vérification (selfie)</a>}
     {open === 'fix' && <IdentityForm fix email={email} onClose={() => setOpen('')} onDone={onChange} />}</div>;
 }
 

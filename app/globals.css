@@ -50,7 +50,7 @@ details.faq{border:1px solid var(--line);border-radius:12px;margin-bottom:12px;b
 @media(max-width:1000px){.foot .cols{grid-template-columns:repeat(2,minmax(0,1fr))}.foot .cols>:first-child{grid-column:1/-1}}@media(max-width:480px){.foot .cols{grid-template-columns:minmax(0,1fr)}}
 .code{background:#0B1220;color:#D8E2F0;padding:18px;border-radius:12px;overflow:auto;font:13px/1.65 ui-monospace,Menlo,Consolas,monospace;position:relative;max-width:100%}.code pre{margin:0}
 /* tableaux */
-.tbar{display:flex;gap:10px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--line);align-items:center}.tbar .in{max-width:280px;min-height:38px;padding:7px 12px}.tbar select.in{max-width:200px}
+.tbar{display:flex;gap:10px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--line);align-items:center}.tbar .tb-act{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}.tbar .in{max-width:280px;min-height:38px;padding:7px 12px}.tbar select.in{max-width:200px}
 .twrap{overflow-x:auto}table.tbl{width:100%;border-collapse:collapse;font-size:14px}.tbl th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);font-weight:600;padding:12px 16px;background:var(--soft);border-bottom:1px solid var(--line);white-space:nowrap}
 .tbl td{padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:middle}.tbl tr:last-child td{border-bottom:0}.tbl tbody tr:hover{background:var(--bg2)}.tbl .r{text-align:right}.tbl .num{font-variant-numeric:tabular-nums;font-weight:600}
 .pager{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--mut);gap:10px;flex-wrap:wrap}

@@ -1,0 +1,408 @@
+/* ==========================================================================
+   Tableau de bord utilisateur — responsive mobile / tablette
+   Tout est préfixé par .dash (ajouté par Shell uniquement hors admin).
+   Points de rupture : 1100 (tablette large), 900, 760, 560 (mobile), 400 (petit mobile).
+   Les tableaux et listes utilisent des container queries : ils basculent en cartes
+   selon la largeur réellement disponible (barre latérale comprise), pas selon l'écran.
+   ========================================================================== */
+
+/* ---------- Base : jamais de débordement horizontal ---------- */
+.dash{overflow-x:clip}
+.dash .main,.dash .page,.dash .stack,.dash .card,.dash .pc-box{min-width:0}
+.dash .page{max-width:1480px;margin-inline:auto}
+.dash img,.dash svg,.dash video,.dash canvas{max-width:100%}
+.dash .mono,.dash code,.dash address{overflow-wrap:anywhere}
+
+/* ---------- En-tête de page ---------- */
+@media(max-width:1000px){
+  .dash .phead{flex-direction:column;align-items:stretch;text-align:left;gap:14px;margin-bottom:18px}
+  .dash .phead h1{font-size:clamp(23px,6.4vw,30px);letter-spacing:-.04em}
+  .dash .phead p{font-size:14.5px;line-height:1.5}
+  .dash .phead>div:last-child{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;width:100%;justify-content:stretch}
+  .dash .phead>div:last-child>.btn{width:100%;flex:none;min-height:46px}
+  .dash .phead>div:last-child:empty{display:none!important}
+}
+@media(max-width:420px){.dash .phead>div:last-child{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Barre du haut ---------- */
+@media(max-width:1000px){
+  .dash .top{height:60px;padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left))}
+  .dash .top .btn.sm{min-height:40px;min-width:40px;padding:0 10px}
+  .dash .top .av{width:36px;height:36px}
+  .dash .pop{top:50px}
+}
+@media(max-width:560px){
+  .dash .top{gap:6px}
+  .dash .top>div:last-child{gap:6px!important}
+  .dash .pop{top:60px;left:10px;right:10px;width:auto!important;border-radius:16px;max-height:calc(100dvh - 80px);overflow-y:auto}
+}
+
+/* ---------- Contenu : espacements et cartes ---------- */
+@media(max-width:1000px){
+  .dash .page{padding:16px max(14px,env(safe-area-inset-right)) calc(92px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+}
+@media(max-width:560px){
+  .dash .page{padding-inline:12px}
+  .dash .stack{gap:14px}
+  .dash .card{padding:16px;border-radius:16px}
+  .dash .card.pad0{padding:0}
+  .dash h3{font-size:17px}
+  .dash .mut{font-size:13.5px}
+}
+
+/* ---------- Barre de navigation basse ---------- */
+@media(max-width:1000px){
+  .dash .bnav{padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:2px;box-shadow:0 -6px 24px rgba(10,21,53,.06)}
+  .dash .bnav a,.dash .bnav button{min-width:0;min-height:50px;align-content:center;font-size:10.5px;line-height:1.15}
+  .dash .bnav a,.dash .bnav button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dash .side{max-width:86vw;padding-top:env(safe-area-inset-top)}
+  .dash .side .scroll{padding-bottom:12px}
+  .dash .side a.it{min-height:46px}
+}
+/* éléments flottants hors .app (traduction, retour en haut) : au-dessus de la barre basse */
+@media(max-width:1000px){
+  body:has(.dash .bnav) .totop{bottom:calc(76px + env(safe-area-inset-bottom))}
+  body:has(.dash .bnav) .tr-chip{bottom:calc(76px + env(safe-area-inset-bottom))}
+}
+
+/* ---------- Grilles de statistiques ---------- */
+@media(max-width:560px){
+  .dash .g4,.dash .g6,.dash .g6.gm{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .dash .g4>:last-child:nth-child(odd),.dash .g6.gm>:last-child:nth-child(odd){grid-column:1/-1}
+  .dash .g4 .stat,.dash .gm .stat{flex-direction:column;align-items:flex-start;gap:10px}
+  .dash .g4 .card.stat,.dash .gm .card.stat{padding:14px}
+  .dash .stat .ic{width:40px;height:40px;border-radius:11px}
+  .dash .stat small{font-size:12.5px;line-height:1.3}
+  .dash .stat b{font-size:clamp(18px,5.6vw,22px)}
+}
+@media(max-width:340px){.dash .g4,.dash .g6,.dash .g6.gm{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Champs de formulaire : 16 px (pas de zoom iOS), cibles tactiles confortables ---------- */
+@media(max-width:900px){
+  .dash .in,.dash select.in,.dash textarea.in,.dash .cb-btn,.dash .pc-search input,.dash .pc-sel select,.dash .cb-s input{font-size:16px}
+  .dash .in{min-height:48px;border-radius:12px}
+  .dash textarea.in{min-height:110px}
+  .dash label{margin:16px 0 7px}
+  .dash input[type=checkbox],.dash input[type=radio]{width:20px;height:20px;flex:none;accent-color:var(--brand)}
+  .dash .btn{min-height:46px}
+  .dash .btn.sm{min-height:40px;padding:6px 14px}
+  .dash .btn.lg{min-height:54px}
+  .dash select.in{background-position:right 12px center}
+  .dash input[type=date].in,.dash input[type=datetime-local].in{appearance:none;-webkit-appearance:none;display:flex;align-items:center;text-align:left}
+}
+/* formulaires seuls : boutons principaux pleine largeur */
+@media(max-width:560px){
+  .dash form>.btn.p:last-child,.dash form>.btn.lg:last-child,.dash .card>form>.btn.p{width:100%}
+  .dash .btns{flex-direction:column;align-items:stretch}
+  .dash .btns .btn{width:100%}
+  .dash [style*="flex-wrap: wrap"]>.btn.lg{flex:1 1 100%}
+}
+
+/* ---------- Onglets : contrôle segmenté défilant ---------- */
+.dash .tab{scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+.dash .tab::-webkit-scrollbar{display:none}
+.dash .tab button{scroll-snap-align:start}
+@media(max-width:700px){
+  .dash .tab{margin-inline:-12px;padding-inline:12px;gap:2px}
+  .dash .tab button{padding:13px 14px;font-size:14px}
+  .dash .tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin:2px 0;padding:4px;background:var(--soft);border:1px solid var(--line);border-radius:14px}
+  .dash .tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;padding:8px 6px;border:0;background:transparent;border-radius:10px;font:600 12.5px/1.2 Inter,sans-serif;text-align:center;color:var(--mut);white-space:normal}
+  .dash .tabs button svg{margin:0!important;vertical-align:baseline!important}
+  .dash .tabs button.on{background:var(--bg);color:var(--ink);border:0;box-shadow:0 1px 3px rgba(10,21,53,.14)}
+  html[data-theme=dark] .dash .tabs button.on{background:var(--brand);color:#fff}
+  /* sélecteurs « Crypto / Mobile Money » à l'intérieur d'une fenêtre : même rendu */
+  .dash .mbox .tabs{margin:0}
+}
+
+/* ---------- Pagination ---------- */
+@media(max-width:560px){
+  .dash .pager,.dash .pc-foot.es-pg{flex-direction:column;align-items:stretch;text-align:center;gap:10px;padding:14px}
+  .dash .pager>span:last-child,.dash .es-pg>span:last-child{display:grid!important;grid-template-columns:1fr 1fr;gap:10px}
+  .dash .pager .btn.sm,.dash .es-pg .btn.sm{min-height:44px}
+}
+
+/* ---------- Barres d'outils / filtres (transactions, support, clés, licences…) ---------- */
+.dash .tbar{align-items:center}
+.dash .tbar .tb-search{position:relative;flex:1 1 240px;min-width:0}
+.dash .tbar .tb-search .in{padding-left:38px;max-width:none}
+.dash .tbar .tb-search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--mut)}
+.dash .tbar .tb-act{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:900px){
+  .dash .tbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px}
+  .dash .tbar>*{min-width:0;max-width:none!important}
+  .dash .tbar .tb-search,.dash .tbar>form,.dash .tbar>span.mut,.dash .tbar>b,.dash .tbar>.tb-act,.dash .tbar>select.in:only-of-type{grid-column:1/-1}
+  .dash .tbar .in,.dash .tbar select.in{max-width:none;min-height:48px;padding:9px 12px;flex:none;width:100%}
+  .dash .tbar .tb-search .in{padding-left:40px}
+  .dash .tbar .tb-act{margin-left:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .dash .tbar .tb-act .btn{width:100%;white-space:normal;line-height:1.2;text-align:center;min-height:44px}
+  .dash .tbar>.btn{width:100%}
+}
+@media(max-width:420px){.dash .tbar{grid-template-columns:minmax(0,1fr)}.dash .tbar .tb-act{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Tableaux de données : cartes selon la largeur disponible ---------- */
+.dash .twrap{container-type:inline-size;container-name:dt;-webkit-overflow-scrolling:touch}
+@container dt (max-width:760px){
+  .tbl{display:block;font-size:14px}
+  .tbl thead{display:none}
+  .tbl tbody{display:grid;gap:0}
+  .tbl tr{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .tbl tr:last-child{border-bottom:0}
+  .tbl tbody tr:hover{background:transparent}
+  .tbl td{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:6px 0;border:0;text-align:right;min-width:0;width:auto;overflow-wrap:anywhere}
+  .tbl td:before{content:attr(data-label);flex:none;max-width:42%;color:var(--mut);font-size:12px;font-weight:600;text-align:left;text-transform:none;letter-spacing:0}
+  .tbl td>*{min-width:0}
+  .tbl .r{text-align:right}
+  /* première colonne = titre de la carte */
+  .tbl td:first-child{display:block;text-align:left;padding:0 0 8px;margin-bottom:4px;border-bottom:1px dashed var(--line);font-size:15px;font-weight:600;color:var(--ink)}
+  .tbl td:first-child:before{display:none}
+  /* case de sélection (suppression en masse) : en haut à droite de la carte */
+  .tbl td[data-label="Sélection"]{position:absolute;top:12px;right:14px;padding:0;margin:0;border:0;display:block;width:auto}
+  .tbl td[data-label="Sélection"]:before{display:none}
+  .tbl tr:has(td[data-label="Sélection"]) td:nth-child(2){display:block;text-align:left;padding:0 34px 8px 0;margin-bottom:4px;border-bottom:1px dashed var(--line);font-size:15px;font-weight:600;color:var(--ink)}
+  .tbl tr:has(td[data-label="Sélection"]) td:nth-child(2):before{display:none}
+  /* colonne d'actions (libellé vide) : rangée de boutons pleine largeur */
+  .tbl td[data-label=""]:not(:first-child){display:flex;flex-wrap:wrap;justify-content:stretch;gap:8px;padding:10px 0 0;margin-top:6px;border-top:1px solid var(--line)}
+  .tbl td[data-label=""]:not(:first-child):before{display:none}
+  .tbl td[data-label=""]:not(:first-child)>*{flex:1 1 auto}
+  .tbl td[data-label=""]:not(:first-child) .btn{width:100%;min-height:42px}
+  .tbl td[data-label=""]:not(:first-child)>div{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px!important;width:100%}
+  .tbl td[data-label=""]:not(:first-child):empty{display:none}
+  .tbl td:empty{display:none}
+  /* tableau détail clé / valeur (2 colonnes sans libellé) */
+  .tbl tr:has(> td[data-label=""]:first-child:nth-last-child(2)){display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:12px 16px}
+  .tbl tr:has(> td[data-label=""]:first-child:nth-last-child(2)) td{display:block;padding:0;margin:0;border:0;font-weight:500;font-size:14.5px}
+  .tbl tr:has(> td[data-label=""]:first-child:nth-last-child(2)) td:last-child{text-align:right;font-weight:700}
+  .tbl td .badge{flex:none}
+  .tbl td code,.tbl td .mono{font-size:12.5px;word-break:break-all;text-align:right}
+}
+@container dt (min-width:761px){.tbl td{overflow-wrap:break-word}}
+/* repli si les container queries manquent : même bascule par media query */
+@supports not (container-type:inline-size){
+  @media(max-width:760px){
+    .dash .tbl td:before{max-width:42%}
+  }
+}
+/* défilement horizontal propre au-dessus du seuil */
+.dash .twrap{scrollbar-width:thin}
+
+/* ---------- Tableaux « pc-t » (cartes pro, eSIM) : container query sur la boîte ---------- */
+.dash .pc-box{container-type:inline-size;container-name:pcb}
+@container pcb (max-width:900px){
+  .pc-scroll{overflow:visible}
+  .pc-t,.pc-t.es-t{min-width:0;display:block}
+  .pc-t thead{display:none}
+  .pc-t tbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px}
+  .pc-t tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;position:relative;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
+  .pc-t td{display:block;padding:0;border:0;white-space:normal;font-size:15px;min-width:0;overflow-wrap:anywhere}
+  .pc-t td[data-label]::before{content:attr(data-label);display:block;margin-bottom:3px;font-size:12px;color:var(--mut)}
+  .pc-t td:first-child{grid-column:1/-1;padding-right:44px}
+  .pc-t td:last-child{position:absolute;top:12px;right:10px}
+  .pc-t.es-t td:first-child{padding-right:0}
+  .pc-t.es-t td:last-child{position:static;grid-column:1/-1}
+  .pc-t.es-t td:last-child .btn{width:100%}
+  .pc-foot{padding:14px 16px}
+  .pc-bar{padding:16px}
+  .pc-tools{width:100%}
+  .pc-search{flex:1 1 100%}
+  .pc-sel{flex:1 1 calc(50% - 6px)}
+  .pc-sel select{max-width:none;width:100%}
+}
+@container pcb (max-width:620px){
+  .pc-t tbody{grid-template-columns:minmax(0,1fr);padding:12px}
+  .pc-count{width:100%;text-align:center}
+  .pc-sel{flex:1 1 100%}
+}
+@media(max-width:560px){
+  .dash .pc-bar,.dash .es-fb{padding:14px}
+  .dash .es-sels{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dash .es-sels .pc-sel{padding:0 10px;min-height:48px;gap:6px}
+  .dash .es-meta{flex-direction:row}
+  .dash .es-chips{margin-inline:-14px;padding-inline:14px;scroll-snap-type:x proximity}
+  .dash .es-chips .chip{scroll-snap-align:start;min-height:40px}
+  .dash .es-dg{gap:10px}
+}
+@media(max-width:380px){.dash .es-sels{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Fenêtres modales : feuille ancrée en bas sur mobile ---------- */
+@media(max-width:640px){
+  .dash .modal{align-items:flex-end;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .dash .mbox,.dash .mbox.wide{max-width:100%;width:100%;margin:0;border-radius:22px 22px 0 0;border-bottom:0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:94dvh;animation:cvsheet .26s cubic-bezier(.2,.8,.2,1)}
+  .dash .mbox:before{content:"";display:block;width:40px;height:4px;border-radius:4px;background:var(--line2);margin:-6px auto 12px}
+  .dash .mh{top:-18px;margin:-18px -16px 14px;padding:16px 16px 12px;border-radius:22px 22px 0 0}
+  .dash .mh h2{font-size:19px;line-height:1.2;overflow-wrap:anywhere}
+  .dash .mx{width:42px;height:42px}
+  .dash .mbox .stack{gap:12px}
+  .dash .mbox .kv>div{flex-wrap:wrap;gap:4px 12px}
+  .dash .mbox .kv>div b{white-space:normal;overflow-wrap:anywhere;text-align:right}
+  .dash .mbox .cprow{padding:12px}
+  .dash .mbox .qr{margin-inline:auto}
+}
+@keyframes cvsheet{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.dash .mbox{animation:none!important}}
+
+/* assistant par étapes */
+@media(max-width:640px){
+  .dash .stp{margin-bottom:18px}
+  .dash .stp li{font-size:11.5px;min-width:0}
+  .dash .stp .dot{width:28px;height:28px;font-size:12px}
+  .dash .stp li:not(:first-child):before{top:13px}
+  .dash .sbody{min-height:0;gap:12px}
+  .dash .sfoot{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));margin:18px -16px calc(-18px - env(safe-area-inset-bottom));padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);gap:10px;z-index:3}
+  .dash .sfoot .btn{flex:1 1 0;min-width:0;min-height:50px}
+  .dash .sfoot>span:empty{display:none}
+}
+@media(max-width:360px){.dash .stp li:not(.on) .lbl{display:none}}
+
+/* actions en bas de fenêtre (boutons alignés à droite) → pleine largeur */
+@media(max-width:640px){
+  .dash .mbox [style*="justify-content: flex-end"]{flex-direction:column-reverse;align-items:stretch}
+  .dash .mbox [style*="justify-content: flex-end"] .btn{width:100%}
+  .dash .mbox [style*="text-align: right"] .btn{width:100%}
+  .dash .mbox .btns .btn,.dash .mbox .stack>.btn,.dash .mbox form>.btn{width:100%}
+}
+
+/* liste déroulante avec recherche : feuille plein écran sur mobile */
+@media(max-width:640px){
+  .cb-pan.sheet{border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  .cb-pan.sheet .cb-s{padding:14px 16px}
+  .cb-pan.sheet .cb-s input{font-size:16px}
+  .cb-pan.sheet .cb-o{padding:14px 12px;min-height:52px;flex-wrap:wrap;gap:2px 12px}
+  .cb-pan.sheet .cb-o small{white-space:normal}
+}
+
+/* ---------- Lignes copiables ---------- */
+@media(max-width:560px){
+  .dash .cpv{flex-direction:column;align-items:stretch;gap:10px}
+  .dash .cpv>span{font-size:15px}
+  .dash .cpv .cpy{justify-content:center;min-height:44px}
+}
+
+/* ---------- Soldes, portefeuille, retrait ---------- */
+@media(max-width:700px){
+  .dash .nets{gap:10px}
+  .dash .net{padding:12px 14px;min-height:64px}
+  .dash .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .dash .chip{padding:12px 6px;text-align:center;min-height:46px}
+  .dash .tg{align-items:flex-start}
+  .dash .tg>div{min-width:0}
+}
+@media(max-width:560px){
+  .dash .card[style*="justify-content: space-between"]>.btn.lg{width:100%}
+  .dash .kv{flex-wrap:wrap}
+  .dash .kv b{overflow-wrap:anywhere}
+}
+
+/* ---------- Activation du compte (paiement crypto) ---------- */
+.dash .act-pay{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(16px,2vw,24px);align-items:start;margin:16px 0}
+@media(max-width:720px){
+  .dash .act-pay{grid-template-columns:minmax(0,1fr)}
+  .dash .act-pay>div:first-child{justify-self:center}
+  .dash .act-pay .mono{font-size:13px}
+  .dash .act .kv{padding:12px}
+  .dash .act .ccg{grid-template-columns:minmax(0,1fr)}
+  .dash .act details input.in{flex:1 1 100%!important}
+  .dash .act details .btn{width:100%}
+}
+@media(max-width:560px){
+  .dash .cc{padding:12px 14px;min-height:62px}
+}
+
+/* ---------- Pages d'achat (ProxNum, numéros, eSIM) : récapitulatif sous les choix ---------- */
+@media(max-width:860px){
+  .dash .pxg{gap:14px}
+  .dash .pxs{position:static}
+}
+@media(max-width:560px){
+  .dash .pxg .btn.full{min-height:54px}
+  .dash .es-opt{flex-direction:column;align-items:stretch}
+  .dash .es-optp{justify-content:space-between}
+  .dash .es-inst{gap:16px}
+  .dash .es-qr img,.dash .es-qr .skel{width:min(220px,64vw)!important;height:auto!important;aspect-ratio:1}
+}
+
+/* ---------- Cartes : solde, opérations, grille « Mes cartes » ---------- */
+@media(max-width:700px){
+  .dash .cp-sum{padding:20px;border-radius:18px;gap:16px}
+  .dash .cp-amt{font-size:clamp(32px,10vw,42px)}
+  .dash .cp-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  .dash .cp-btns .btn{width:100%}
+  .dash .cp-split{gap:6px 18px}
+}
+@media(max-width:560px){
+  .dash .cp-op{grid-template-columns:auto minmax(0,1fr);gap:10px 12px}
+  .dash .cp-op .cp-oa{grid-column:2;justify-items:start;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .dash .mc-g{grid-template-columns:minmax(0,1fr);gap:14px}
+  .dash .mc-t{padding:14px;border-radius:18px}
+  .dash .mc-act{gap:8px}
+  .dash .mc-act .btn{min-height:48px;white-space:normal;line-height:1.15}
+  .dash .mc-cp .btn{flex:1 1 calc(33% - 8px);justify-content:center}
+  .dash .mc-h{margin:4px 0 12px}
+  .dash .mc-l{margin-left:0;flex:1 1 100%}
+  .dash .pick{grid-template-columns:minmax(0,1fr)!important;justify-items:center;text-align:center;gap:12px}
+  .dash .pick .pk-t{justify-content:center}
+  .dash .cart{margin-inline:auto}
+}
+@media(max-width:360px){.dash .mc-act{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Panneau latéral d'une carte (drawer) ---------- */
+@media(max-width:700px){
+  .dash .dw{width:100%;padding:16px 14px calc(28px + env(safe-area-inset-bottom));gap:16px;border-radius:0}
+  .dash .dw-top{position:sticky;top:-16px;z-index:4;margin:-16px -14px 0;padding:12px 14px;background:var(--bg);border-bottom:1px solid var(--line)}
+  .dash .dw-stats{gap:10px}
+  .dash .dw-stats>div{padding:14px 8px}
+  .dash .dw-stats b{font-size:clamp(15px,5vw,19px);overflow-wrap:anywhere}
+  .dash .dw-act{gap:8px}
+  .dash .dw-act .btn:not(.dw-ic){min-height:48px}
+  .dash .dw-row{gap:12px;padding:12px 0}
+  .dash .dw-row>span:first-child{flex:none;max-width:45%}
+  .dash .dw-addr{flex-wrap:wrap}
+  .dash .dw-menu{right:0;left:auto;max-width:calc(100vw - 28px)}
+  .dash .dw-mi{min-height:50px}
+  .dash .dw-ops>div{flex-wrap:wrap}
+}
+@media(max-width:560px){.dash .dw-two{grid-template-columns:minmax(0,1fr)}.dash .dw-two .btn{white-space:normal}}
+
+/* ---------- Profil et sécurité ---------- */
+@media(max-width:700px){
+  .dash .pcard{gap:14px;align-items:flex-start}
+  .dash .pcard h2{font-size:20px!important;overflow-wrap:anywhere}
+  .dash .pav{width:56px;height:56px;border-radius:14px;font-size:24px}
+  .dash .qr{margin-inline:auto}
+  .dash .theme-sw{width:100%}
+  .dash .theme-sw button{flex:1 1 0;justify-content:center;padding:10px 6px;font-size:13.5px}
+  .dash .otp{max-width:100%}
+}
+
+/* ---------- Webhooks, clés API, support ---------- */
+@media(max-width:560px){
+  .dash .code{padding:14px;font-size:12px}
+  .dash form [style*="display: flex"][style*="gap: 8px"]>.btn{flex:none}
+  .dash .dismissible .decl-note,.dash .dismissible .rsv-note{padding-right:38px}
+  .dash .rsv-note,.dash .decl-note{padding:12px}
+  .dash .rsv-note .btn{width:100%}
+}
+
+/* ---------- Écrans très larges tactiles / paysage ---------- */
+@media(max-height:500px) and (orientation:landscape){
+  .dash .mbox{max-height:100dvh;border-radius:0}
+  .dash .top{height:52px}
+  .dash .bnav a,.dash .bnav button{min-height:42px}
+}
+
+/* ---------- Tablette (700–1100) : grilles plus aérées ---------- */
+@media(min-width:561px) and (max-width:1100px){
+  .dash .g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dash .mc-g{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.dash .tbar .tb-date{max-width:170px}
+@media(max-width:560px){.dash .chart-h{height:210px!important}}
+
+/* ---------- Vérification d'identité (carte pro) : fichiers, indicatif + téléphone ---------- */
+.dash input[type=file]{display:block;width:100%;max-width:100%;padding:12px;font:500 14px Inter,sans-serif;color:var(--ink2);background:var(--soft);border:1px dashed var(--line2);border-radius:12px;cursor:pointer}
+.dash input[type=file]::file-selector-button{margin-right:12px;padding:9px 14px;border:0;border-radius:9px;background:var(--brand);color:#fff;font:600 14px Inter,sans-serif;cursor:pointer}
+@media(max-width:560px){
+  .dash .mbox [style*="grid-template-columns: 110px"]{grid-template-columns:92px minmax(0,1fr)!important}
+  .dash .mbox .g2{gap:0}
+  .dash .mbox .g2>div+div{margin-top:0}
+  .dash .mbox label[style*="display: flex"]{font-size:14px;line-height:1.45}
+}

@@ -1,4 +1,5 @@
 import Shell from '@/components/Shell';
+import './responsive.css';
 export const metadata = { robots: { index: false, follow: false } };
 const g = (title: string, items: [string, string, string][]) => ({ title, items: items.map(([h, label, icon]) => ({ href: '/dashboard' + h, label, icon })) });
 const groups = [g('Vue d’ensemble', [['', 'Overview', 'dash'], ['/transactions', 'Transactions', 'tx'], ['/payments', 'Payment Links', 'link']]),

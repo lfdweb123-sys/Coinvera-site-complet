@@ -15,7 +15,7 @@ export default function HeroSlider({ index: i, onIndex: setI }: { index: number;
   const [hold, setHold] = useState(false), [s, setS] = useState(1), [calm, setCalm] = useState(false);
   const box = useRef<HTMLDivElement>(null), x0 = useRef<number | null>(null);
   useEffect(() => { const q = window.matchMedia('(prefers-reduced-motion: reduce)'); setCalm(q.matches); const f = () => setCalm(q.matches); q.addEventListener('change', f); return () => q.removeEventListener('change', f); }, []);
-  useEffect(() => { const el = box.current; if (!el) return; const ro = new ResizeObserver(() => setS(Math.min(1, el.clientWidth / SIZE))); ro.observe(el); return () => ro.disconnect(); }, []);
+  useEffect(() => { const el = box.current; if (!el) return; const ro = new ResizeObserver(() => setS(Math.min(1, el.clientWidth / (SIZE + 48)))); ro.observe(el); return () => ro.disconnect(); }, []);
   useEffect(() => { if (hold || calm) return; const t = setInterval(() => setI(n => (n + 1) % 2), GAP); return () => clearInterval(t); }, [hold, calm, i]);
   return <div className={'hs' + (calm ? ' calm' : '')} ref={box} role="group" aria-roledescription="carrousel" aria-label="Illustrations : cartes virtuelles et paiements" style={{ height: SIZE * s }}
     onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)} onFocus={() => setHold(true)} onBlur={() => setHold(false)}

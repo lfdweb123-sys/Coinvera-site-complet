@@ -462,3 +462,17 @@ body{top:0!important}.skiptranslate>iframe,iframe.skiptranslate,.goog-te-banner-
 /* Cadres de solde de la vue d'ensemble : même disposition mobile que ceux de l'admin (.g9) — 2 colonnes, icône au-dessus du libellé */
 @media(max-width:900px){.g6.gm{grid-template-columns:repeat(2,minmax(0,1fr))}.gm>:last-child:nth-child(odd){grid-column:1/-1}.gm .stat{flex-direction:column;align-items:flex-start;gap:10px}.gm .card{padding:16px}.gm .stat small{font-size:12.5px}}
 .dismissible{position:relative}.dismissible .decl-note,.dismissible .rsv-note{padding-right:40px}.dismiss-x{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--mut);cursor:pointer}.dismiss-x:hover{background:var(--line);color:var(--ink)}.dismiss-x:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+
+/* accueil mobile : schéma vertical, illustration du bandeau final adoucie, bande de paiement compacte */
+.flow-v{display:none}
+@media(max-width:640px){
+.flow-svg{display:none}
+.flow-v{display:grid;justify-items:center;gap:0;text-align:center}
+.fv-s{display:grid;justify-items:center;width:100%}
+.fv-n{width:100%;max-width:340px;padding:14px 16px;border-radius:14px;background:var(--bg);border:2px solid var(--line2);display:grid;gap:2px}.fv-n b{font-size:16px;color:var(--ink)}.fv-n span{font-size:14px;color:var(--mut)}
+.fv-n.b{border-color:var(--brand)}.fv-n.g{border-color:#0E9F6E}
+.fv-a{display:block;width:2px;height:22px;margin:4px 0;background:repeating-linear-gradient(to bottom,var(--brand) 0 5px,transparent 5px 9px);position:relative}.fv-a:after{content:"";position:absolute;left:50%;bottom:-3px;width:9px;height:9px;border-right:2px solid var(--brand);border-bottom:2px solid var(--brand);transform:translateX(-50%) rotate(45deg)}
+.flow-v small{margin-top:14px;color:var(--mut);font-size:13px;line-height:1.45}
+.cta .art{opacity:.28}
+.momo-band .wrap{gap:12px;padding-block:14px}.momo-band .mb-ic{width:38px;height:38px}.momo-band ul{width:100%}.momo-band li{padding:5px 11px;font-size:13px}
+}

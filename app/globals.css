@@ -484,3 +484,4 @@ body{top:0!important}.skiptranslate>iframe,iframe.skiptranslate,.goog-te-banner-
 
 /* connexion / inscription : logo et en-tête fixés en haut pendant le défilement */
 .auth-hd{position:sticky;top:0;z-index:30;display:flex;align-items:center;background:var(--bg);border-bottom:1px solid var(--line);margin:calc(-1*clamp(20px,3vw,36px)) calc(-1*clamp(20px,5vw,72px)) 0;padding:12px clamp(20px,5vw,72px)}
+.lnk{background:none;border:0;padding:0;font:inherit;color:var(--brand);text-decoration:underline;cursor:pointer}

@@ -1,4 +1,5 @@
 'use client';
+import { clearAllDrafts } from '@/lib/draft';
 import { CARD_ERR } from './cards/errors';
 import { SCARAB_ERR } from './scarab/errors';
 import { PX_ERR } from './proxnum/errors';
@@ -65,6 +66,7 @@ export const touchSession = () => { try { localStorage.setItem(IDLE_KEY, String(
 export async function logout() {
   try { const t = await auth.currentUser?.getIdToken(); if (t) await fetch('/api/auth/logout', { method: 'POST', headers: { Authorization: `Bearer ${t}` }, keepalive: true }); } catch {}
   try { await signOut(auth); } catch {}
+  try { clearAllDrafts(); } catch {}
   try { localStorage.removeItem(IDLE_KEY); Object.keys(localStorage).filter(k => k.startsWith('firebase:')).forEach(k => localStorage.removeItem(k)); } catch {}
   try { indexedDB.deleteDatabase('firebaseLocalStorageDb'); } catch {}
 }

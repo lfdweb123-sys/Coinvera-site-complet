@@ -4,6 +4,7 @@ import QRCode from 'qrcode';
 import { CopyRow } from '@/components/CopyBtn';
 import { ArrowUpRight, CreditCard, Plus, ShieldCheck } from 'lucide-react';
 import { api, auth, msg, useData } from '@/lib/client';
+import { clearDraft, loadDraft, saveDraft } from '@/lib/draft';
 import CardArt, { KIND_LABEL, kindOf } from '@/components/CardArt';
 import { byId, networkWarning } from '@/lib/cryptos';
 import { PageHead, usd, day, Empty } from '@/components/Bits';
@@ -45,7 +46,10 @@ function usePoll(url: string | null, done: (d: any) => boolean, every = 5000) {
 // ---- Vérification d'identité (mode « merchant ») --------------------------------------------------------------------------------
 const EMPTY = { first_name: '', last_name: '', email: '', dial_code: '+229', phone_number: '', date_of_birth: '', id_type: 'passport', id_number: '', line1: '', city: '', state: '', postal_code: '', country: 'BEN', place_of_birth: '', occupation: '', employment_status: 'employed', account_purpose: 'personal_spending', annual_salary: '', expected_monthly_volume: '' };
 function IdentityForm({ email, fix, onClose, onDone }: { email?: string; fix?: boolean; onClose: () => void; onDone: () => void }) {
-  const [v, setV] = useState<any>({ ...EMPTY, email: email ?? '' }), [front, setFront] = useState(''), [back, setBack] = useState(''), [terms, setTerms] = useState(false), [e, setE] = useState(''), [busy, setBusy] = useState(false), [st, setSt] = useState(0);
+  // Brouillon : les champs texte (jamais les photos ni l'acceptation des conditions) sont gardés 24 h dans CE navigateur, pour survivre à une actualisation ou à un départ de la page.
+  const dk = `kyc:${auth.currentUser?.uid ?? 'anon'}:${fix ? 'fix' : 'new'}`, DK = Object.keys(EMPTY), [d0] = useState(() => loadDraft(dk, DK)), recovered = !!d0 && (d0.step > 0 || Object.entries(d0.values).some(([k, x]) => x !== (EMPTY as any)[k] && !(k === 'email' && x === (email ?? ''))));
+  const [v, setV] = useState<any>({ ...EMPTY, email: email ?? '', ...(d0?.values ?? {}) }), [front, setFront] = useState(''), [back, setBack] = useState(''), [terms, setTerms] = useState(false), [e, setE] = useState(''), [busy, setBusy] = useState(false), [st, setSt] = useState(Math.min(d0?.step ?? 0, 4));
+  useEffect(() => { saveDraft(dk, DK, v, st); }, [v, st]);   // eslint-disable-line react-hooks/exhaustive-deps
   const set = (k: string) => (x: any) => setV({ ...v, [k]: x.target.value }); const needFront = !NO_PHOTO.includes(v.id_type), needBack = TWO_SIDES.includes(v.id_type);
   const pick = (set_: (s: string) => void) => async (x: React.ChangeEvent<HTMLInputElement>) => { setE(''); const f = x.target.files?.[0]; if (!f) return; try { set_(await shrink(f)); } catch { setE('Utilisez une photo JPEG, PNG ou WebP (pas de PDF).'); } };
   const submit = async () => {
@@ -54,7 +58,7 @@ function IdentityForm({ email, fix, onClose, onDone }: { email?: string; fix?: b
       const body: any = Object.fromEntries(Object.entries(v).filter(([, x]) => x !== ''));
       if (needFront && front) body.id_front_image = front; if (needBack && back) body.id_back_image = back;
       if (!fix) body.terms_of_service_accepted = true;
-      await call('/api/scarab/customer', { method: fix ? 'PUT' : 'POST', body: JSON.stringify(body) }); onDone(); onClose();
+      await call('/api/scarab/customer', { method: fix ? 'PUT' : 'POST', body: JSON.stringify(body) }); clearDraft(dk); onDone(); onClose();
     } catch (x: any) { setE(fieldsMsg(x) || msg(x)); } setBusy(false);
   };
   const T = (k: string, label: string, p: any = {}) => <div key={k}><label htmlFor={'f' + k}>{label}</label><input id={'f' + k} className="in" value={v[k]} onChange={set(k)} {...p} /></div>;
@@ -63,6 +67,7 @@ function IdentityForm({ email, fix, onClose, onDone }: { email?: string; fix?: b
   const okStep = [fix || !!(v.first_name && v.last_name && v.email && v.phone_number && v.date_of_birth), fix || !!(v.id_number && (!needFront || front) && (!needBack || back)), fix || !!(v.line1 && v.city && v.state && v.postal_code), fix || !!(v.occupation && v.annual_salary && v.expected_monthly_volume), fix || terms];
   const steps = ['Identité', 'Pièce', 'Adresse', 'Profil', 'Validation'], last = st === steps.length - 1, idLabel = ID_TYPES.find(([a]) => a === v.id_type)?.[1], country = COUNTRIES.find(([a]) => a === v.country)?.[1];
   return <Modal title={fix ? 'Corriger mes informations' : 'Vérifier mon identité'} onClose={onClose}><Stepper steps={steps} cur={st} /><div className="sbody">
+    {recovered && st === 0 && <p className="mut" role="status" style={{ margin: 0, fontSize: 13 }}>Brouillon récupéré. <button type="button" className="lnk" onClick={() => { clearDraft(dk); setV({ ...EMPTY, email: email ?? '' }); setSt(0); }}>Tout effacer</button> · Les photos de la pièce sont à rajouter.</p>}
     {st === 0 && <><p className="mut" style={{ margin: 0 }}><ShieldCheck size={15} /> Une seule vérification, pour toutes vos cartes. Saisissez vos informations <b>exactement comme sur votre pièce d’identité</b>. {fix ? 'Ne remplissez que ce qui doit être corrigé.' : ''}</p>
       <div className="g2">{T('first_name', 'Prénom', { autoComplete: 'given-name', autoFocus: true })}{T('last_name', 'Nom', { autoComplete: 'family-name' })}</div>{T('email', 'E-mail', { type: 'email', autoComplete: 'email' })}
       <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', gap: 8 }}>{T('dial_code', 'Indicatif', { placeholder: '+229' })}{T('phone_number', 'Téléphone (sans l’indicatif)', { inputMode: 'numeric', placeholder: '97000000' })}</div>

@@ -23,7 +23,7 @@ export default async function Home() {
     { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }];
   return <><Header />{ld.map((j, i) => <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(j) }} />)}
     <section className="hero on-dark"><BannerArt v={0} bare /><HeroBody tot={tot} docs={DOCS} /></section>
-    <MomoBand />
+    <MomoBand fiat />
     <section className="sec slim"><div className="wrap" style={{ display: 'flex', justifyContent: 'space-between', gap: 18, flexWrap: 'wrap', alignItems: 'center' }}><CardLogos label="Paiements acceptés :" /><span className="mut">Retraits USDT · TRC20 · ERC20 · BEP20</span><span className="mut">Compte gratuit · Sans abonnement</span></div></section>
     <section className="sec"><div className="wrap"><SectionTitle eyebrow="Fonctionnalités" title="Tout ce qu’il faut pour" em="encaisser" sub="Une plateforme unique pour vos paiements, vos soldes, vos retraits et vos intégrations." />
       <div className="g3">{FEAT.map(([I, t, d]) => <div className="card feat" key={t}><div className="ic"><I size={22} /></div><h3>{t}</h3><p>{d}</p></div>)}</div></div></section>

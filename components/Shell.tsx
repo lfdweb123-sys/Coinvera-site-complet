@@ -14,7 +14,6 @@ import { PageLoader } from '@/components/Loader';
 import AuthShell from '@/components/AuthShell';
 import IdleLogout from '@/components/IdleLogout';
 import AppLock from '@/components/AppLock';
-import PasskeyPrompt from '@/components/PasskeyPrompt';
 import OtpInput from '@/components/OtpInput';
 import { HELP } from '@/lib/site';
 const ICONS: Record<string, any> = { dash: LayoutDashboard, tx: ArrowLeftRight, pay: CreditCard, link: Link2, wd: Landmark, bal: Wallet, key: KeyRound, shop: Store, hook: Webhook, rep: FileBarChart, help: LifeBuoy, set: UserCog, users: Users, shield: ShieldCheck, log: ScrollText, bell: Bell, tag: Tag, badge: BadgeCheck, coin: Coins, phone: Smartphone, esim: Cpu };
@@ -77,7 +76,7 @@ export default function Shell({ groups, admin, quick, children }: { groups: NavG
               <button onClick={out}><LogOut size={15} style={{ verticalAlign: -3, marginRight: 8 }} />Déconnexion</button></div>}</div>
         </div>
       </header>
-      <div className="page">{!admin && (!me.twoFactor || me.mfa) && <PasskeyPrompt />}{(settled !== path || pending > 0) && <PageLoader />}<div style={{ display: settled !== path || pending > 0 ? 'none' : 'block' }}>{children}</div></div>
+      <div className="page">{(settled !== path || pending > 0) && <PageLoader />}<div style={{ display: settled !== path || pending > 0 ? 'none' : 'block' }}>{children}</div></div>
     </div>
     <nav className="bnav" aria-label="Menu rapide">{quick.map(h => { const n = all.find(x => x.href === h)!; const I = ICONS[n.icon] ?? LayoutDashboard; return <Link key={h} href={h} className={on(h) ? 'on' : ''}><I size={20} />{n.label.split(' ')[0]}</Link>; })}<button onClick={() => setMob(true)}><Ellipsis size={20} />Menu</button></nav>
   </div>;

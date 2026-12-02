@@ -1,3 +1,4 @@
+import { requirePasskeyConfirm } from '@/lib/passkey';
 import { z } from 'zod';
 import { rateLimit } from '@/lib/ratelimit';
 import { guard, idOf } from '@/lib/scarab/http';
@@ -15,6 +16,7 @@ export const POST = guard(async (req, ctx, u) => {
     await freezeCard(u.uid, id, b.action); if (b.action === 'unfreeze') { await cardRef(id).set({ frozenByDecline: false }, { merge: true }); await enforceReserve(u.uid).catch(() => {}); } return Response.json({ ok: true }); }
   if (b.action === 'withdraw') { await rateLimit('scarabwd_' + u.uid, 20, 3600); if (!b.amount) throw new HttpError(400, 'invalid_amount'); return Response.json(await requestWithdrawal(u.uid, id, Math.round(Number(b.amount) * 100))); }
   if (b.action === 'terminate') { await rateLimit('scarabterm_' + u.uid, 10, 3600); await terminateCard(u.uid, id, b.reason ?? 'no_longer_needed'); return Response.json({ ok: true }); }
+  if (b.action === 'details' || b.action === 'code') await requirePasskeyConfirm(u);   // détails et code de la carte : empreinte si l'option est activée
   if (b.action === 'details') { await assertReserve(u.uid); await rateLimit('scarabreveal_' + u.uid, 30, 3600); return Response.json(await cardDetails(u.uid, id), { headers: { 'Cache-Control': 'no-store' } }); }
   await assertReserve(u.uid); await rateLimit('scarabcode_' + u.uid, 60, 3600); await ownedCard(u.uid, id); const c = await takeCode(u.uid, id);
   return Response.json(c ? { available: true, ...c } : { available: false }, { headers: { 'Cache-Control': 'no-store' } });

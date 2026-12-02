@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { db } from '@/lib/firebase-admin';
 import { fail, HttpError, requireUser } from '@/lib/auth';
+import { requirePasskeyConfirm } from '@/lib/passkey';
 import { validAddress } from '@/lib/address';
 import { notify } from '@/lib/audit';
 import { OPT } from '@/lib/payout-options';
@@ -12,7 +13,7 @@ export async function GET(req: Request) {
   } catch (e) { return fail(e); }
 }
 export async function PUT(req: Request) {
-  try { const u = await requireUser(req); if (!u.merchant.twoFactor) throw new HttpError(403, 'twofa_required'); const b = Body.parse(await req.json()); const address = b.address.trim();
+  try { const u = await requireUser(req); if (!u.merchant.twoFactor) throw new HttpError(403, 'twofa_required'); await requirePasskeyConfirm(u); const b = Body.parse(await req.json()); const address = b.address.trim();
     const before = (await db.doc(`merchant_settings/${u.uid}`).get()).data() ?? {};
     if (address && !validAddress(b.chain, address)) throw new HttpError(400, 'invalid_address');
     if (b.autoPayout && !address) throw new HttpError(400, 'address_required');

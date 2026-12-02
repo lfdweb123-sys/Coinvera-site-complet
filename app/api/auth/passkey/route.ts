@@ -16,6 +16,7 @@ export async function DELETE(req: Request) {
     const { id } = z.object({ id: z.string().min(1).max(1500) }).parse(await req.json());
     const ref = db.doc(`passkeys/${id}`), d = (await ref.get()).data(); if (!d || d.uid !== u.uid) throw new HttpError(404, 'not_found');
     await ref.delete(); info('passkey.removed', { uid: u.uid });
+    if ((await db.collection('passkeys').where('uid', '==', u.uid).limit(1).get()).empty && u.merchant.passkeyConfirm) await db.doc(`merchants/${u.uid}`).update({ passkeyConfirm: false });   // plus d'appareil : l'option ne peut plus rien exiger
     await notify(u.uid, 'Appareil retiré de la connexion par empreinte', `« ${d.name} » ne peut plus ouvrir votre compte par empreinte ou visage. Si ce n’est pas vous, changez votre mot de passe.`);
     return Response.json({ ok: true });
   } catch (e) { return e instanceof z.ZodError ? Response.json({ error: 'invalid_request' }, { status: 400 }) : fail(e); }

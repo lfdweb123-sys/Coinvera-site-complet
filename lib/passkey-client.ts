@@ -17,4 +17,13 @@ export async function loginWithPasskey() {
   const response = await startAuthentication({ optionsJSON: options });
   const { token } = await pub('/api/auth/passkey/login', { challengeId, response });
   await signInWithCustomToken(auth, token);
+  try { localStorage.setItem('cv_pk', '1'); } catch { /* indicateur facultatif */ }
 }
+
+/** Confirme avec l'empreinte d'un appareil du compte (ouvre 5 minutes pour les actions sensibles) ; lève 'passkey_confirm_cancelled' si l'utilisateur annule. */
+export async function confirmWithPasskey() {
+  const { options, challengeId } = await api('/api/auth/passkey/confirm-options', { method: 'POST' });
+  let response; try { response = await startAuthentication({ optionsJSON: options }); } catch (e: any) { if (cancelled(e)) throw new Error('passkey_confirm_cancelled'); throw e; }
+  await api('/api/auth/passkey/confirm', { method: 'POST', body: JSON.stringify({ challengeId, response }) });
+}
+export const isStandalone = () => { try { return window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true; } catch { return false; } };

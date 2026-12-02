@@ -25,6 +25,13 @@ function useGet<T = any>(path: string | null) {
   useEffect(() => { if (!path) { setD(null); setE(''); return; } let stop = false; setL(true); setE(''); api(path).then(r => !stop && setD(r)).catch(x => !stop && (setE(msg(x)), setD(null))).finally(() => !stop && setL(false)); return () => { stop = true; }; }, [path]);
   return { d, e, l };
 }
+/** Pays signalés en rupture (au premier refus « aucun numéro libre »), lus en direct hors cache et rafraîchis chaque minute. */
+function useDry() {
+  const [dry, setDry] = useState<Record<string, string[]>>({});
+  const reload = useCallback(() => { fetch('/api/numbers/dry', { cache: 'no-store' }).then(r => r.json()).then(j => setDry(j?.dry ?? {})).catch(() => {}); }, []);
+  useEffect(() => { reload(); const t = setInterval(reload, 60_000); return () => clearInterval(t); }, [reload]);
+  return [dry, reload] as const;
+}
 function Countdown({ to }: { to: number }) {
   const [now, setNow] = useState(Date.now()); useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
   const s = Math.max(0, Math.floor((to - now) / 1000)); return <span>{Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}</span>;
@@ -53,16 +60,18 @@ function Order({ first, onChange, onNew }: { first: any; onChange?: () => void; 
     {o.status === 'failed' && <><p className="okm" role="status">{REASON[o.error ?? ''] ?? 'La commande n’a pas abouti.'} {usd(o.priceUsd)} ont été remis sur votre solde.</p></>}
     <Err m={e} /></div>;
 }
-function Buy({ avail, onOrder, onTopup }: { avail: number; onOrder: (o: any) => void; onTopup: () => void }) {
+function Buy({ avail, onOrder, onTopup, dry, onDry }: { avail: number; onOrder: (o: any) => void; onTopup: () => void; dry: Record<string, string[]>; onDry: () => void }) {
   const cat = useGet<any>('/api/numbers/catalog');
   const [service, setService] = useState('whatsapp'), [country, setCountry] = useState(''), [operator, setOperator] = useState('any'), [reuse, setReuse] = useState(false), [voice, setVoice] = useState(false), [fwd, setFwd] = useState(false), [fIso, setFIso] = useState(defaultIso), [num, setNum] = useState('');
-  const [e, setE] = useState(''), [busy, setBusy] = useState(false), [ref, setRef] = useState(newRef);
-  const list: any[] = cat.d?.countries?.[service] ?? [], price = cat.d?.price, c = list.find(x => x.slug === country);
-  const cOpts = useMemo(() => [{ value: 'any', label: 'N’importe quel pays (le moins cher disponible)', hint: 'Le pays est choisi automatiquement' }, ...[...list].sort((a, b) => Number(b.available) - Number(a.available) || a.name.localeCompare(b.name, 'fr')).map(x => ({ value: x.slug, label: x.name, hint: x.available ? `${x.count.toLocaleString('fr-FR')} numéros${x.rate != null ? ` · ${Math.round(x.rate)} % de codes reçus` : ''}` : 'Épuisé pour le moment' }))], [cat.d, service]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [e, setE] = useState(''), [busy, setBusy] = useState(false), [ref, setRef] = useState(newRef), [seen, setSeen] = useState<Record<string, string[]>>({});
+  const out = new Set([...(dry[service] ?? []), ...(seen[service] ?? [])]);   // en rupture : signalé par le serveur ou constaté à l'instant
+  const list: any[] = (cat.d?.countries?.[service] ?? []).map((x: any) => out.has(x.slug) ? { ...x, available: false, count: 0, operators: [] } : x), price = cat.d?.price, c = list.find(x => x.slug === country);
+  const cOpts = useMemo(() => [{ value: 'any', label: 'N’importe quel pays (le moins cher disponible)', hint: 'Le pays est choisi automatiquement' }, ...[...list].sort((a, b) => Number(b.available) - Number(a.available) || a.name.localeCompare(b.name, 'fr')).map(x => ({ value: x.slug, label: x.name, hint: x.available ? `${x.count.toLocaleString('fr-FR')} numéros${x.rate != null ? ` · ${Math.round(x.rate)} % de codes reçus` : ''}` : 'Épuisé pour le moment', disabled: !x.available }))], [cat.d, service, dry, seen]); // eslint-disable-line react-hooks/exhaustive-deps
   const oOpts = useMemo(() => [{ value: 'any', label: 'Tous les opérateurs (recommandé)' }, ...(c?.operators ?? []).map((o: any) => ({ value: o.name, label: o.name, hint: `${o.count.toLocaleString('fr-FR')} numéros${o.rate != null ? ` · ${Math.round(o.rate)} % de codes reçus` : ''}` }))], [c]);
   const anyC = country === 'any', digits = fwd ? toForwardingDigits(fIso, num) : null, soldOut = !!c && !c.available;
   const enough = price?.usd != null && avail >= price.usd, fwdOk = !fwd || !!digits, ready = !!country && !soldOut && !!price && fwdOk;
-  const buy = async () => { setE(''); setBusy(true); try { const o = await api('/api/numbers/orders', { method: 'POST', body: JSON.stringify({ ref, service, country, ...(operator !== 'any' ? { operator } : {}), ...(reuse ? { reuse: true } : {}), ...(voice ? { voice: true } : {}), ...(fwd && digits ? { forwardingNumber: digits } : {}) }) }); setRef(newRef()); onOrder(o); } catch (x) { setE(msg(x)); } setBusy(false); };
+  const flag = (svc: string, slug: string) => { if (!slug || slug === 'any') return; setSeen(m => (m[svc] ?? []).includes(slug) ? m : { ...m, [svc]: [...(m[svc] ?? []), slug] }); onDry(); };
+  const buy = async () => { setE(''); setBusy(true); try { const o = await api('/api/numbers/orders', { method: 'POST', body: JSON.stringify({ ref, service, country, ...(operator !== 'any' ? { operator } : {}), ...(reuse ? { reuse: true } : {}), ...(voice ? { voice: true } : {}), ...(fwd && digits ? { forwardingNumber: digits } : {}) }) }); setRef(newRef()); if (o?.status === 'failed' && o?.error === 'no_free_phones') flag(service, country); onOrder(o); } catch (x) { if ((x as any)?.message === 'no_free_phones') flag(service, country); setE(msg(x)); } setBusy(false); };
   return <div className="pxg"><div className="card stack" style={{ gap: 16 }}>
     {cat.d?.notice && <div className="card" role="status" style={{ display: 'flex', gap: 10 }}><Info size={18} style={{ flex: 'none', marginTop: 2 }} /><span>{cat.d.notice}</span></div>}
     <p className="mut" style={{ margin: 0 }}>C’est une <b>vérification</b> : un numéro temporaire qui reçoit le code de vérification demandé. Ce n’est pas un numéro à conserver. Temps d’attente maximal : 15 minutes ; si aucun SMS n’arrive au bout de 5 minutes, la commande peut expirer. Si aucun code n’arrive ou si vous annulez, vous êtes remboursé aussitôt.</p>
@@ -89,7 +98,8 @@ export default function Numeros() {
   const me = useData('/api/numbers/me');
   const [tab, setTab] = useState<'buy' | 'history'>('buy'), [page, setPage] = useState(1), [cur, setCur] = useState<any>(null), [open, setOpen] = useState<any>(null), [top, setTop] = useState(false);
   const curRef = useRef<HTMLDivElement>(null), bal = useData('/api/balance'), h = useData(`/api/numbers/orders?page=${page}&size=10`); const avail = Number(bal.data?.available ?? 0);
-  const refresh = useCallback(() => { bal.reload(); h.reload(); me.reload(); }, [bal.reload, h.reload, me.reload]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [dry, reloadDry] = useDry();
+  const refresh = useCallback(() => { bal.reload(); h.reload(); me.reload(); reloadDry(); }, [bal.reload, h.reload, me.reload, reloadDry]); // eslint-disable-line react-hooks/exhaustive-deps
   const done = (o: any) => { setCur(o); refresh(); setTimeout(() => curRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100); };
   if (h.error === msg({ message: 'numbers_disabled' })) return <div className="stack"><PageHead title="Numéros WhatsApp et Telegram" sub="Numéros temporaires pour recevoir vos codes de vérification." /><Empty title="Service bientôt disponible" hint="Les numéros ne sont pas encore activés sur ce compte." /></div>;
   return <div className="stack"><PageHead title="Numéros WhatsApp et Telegram" sub="Recevez le code de vérification de WhatsApp ou Telegram sur un numéro temporaire, payé avec votre solde disponible." />
@@ -98,7 +108,7 @@ export default function Numeros() {
     <div><button className="btn btn-ctr" onClick={() => setTop(true)}><Wallet size={15} style={{ verticalAlign: -2, marginRight: 6 }} />Recharger mon solde</button></div>
     {top && <TopupModal onClose={() => setTop(false)} onDone={() => { bal.reload(); }} />}
     <div className="tabs" role="tablist">{([['buy', 'Obtenir un numéro', Phone], ['history', 'Mes numéros', MessageCircle]] as const).map(([k, l, I]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><I size={15} style={{ verticalAlign: -2, marginRight: 6 }} />{l}</button>)}</div>
-    {tab === 'buy' && <Buy avail={avail} onOrder={done} onTopup={() => setTop(true)} />}
+    {tab === 'buy' && <Buy avail={avail} onOrder={done} onTopup={() => setTop(true)} dry={dry} onDry={reloadDry} />}
     {cur && tab === 'buy' && <div ref={curRef}><Order key={cur.id} first={cur} onChange={refresh} onNew={done} /></div>}
     {tab === 'history' && <>{open && <Order key={open.id} first={open} onChange={refresh} onNew={o => { setOpen(o); refresh(); }} />}
       <DataTable loading={h.loading} rows={h.data?.items ?? []} empty="Aucun numéro pour le moment" server={{ total: h.data?.total ?? 0, page, size: 10, onPage: setPage }} cols={[

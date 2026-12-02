@@ -7,3 +7,9 @@ export async function dryCountries(service: string): Promise<Set<string>> {
   const s = await db.collection(col).where('service', '==', service).get(); const now = Date.now();
   return new Set(s.docs.map(d => d.data()).filter(d => Number(d.until) > now).map(d => String(d.country)));
 }
+/** Tous les pays en rupture (tous services), lus en direct : le catalogue public est mis en cache 5 min côté CDN, cette liste non. */
+export async function dryAll(): Promise<Record<string, string[]>> {
+  const s = await db.collection(col).where('until', '>', Date.now()).get(); const out: Record<string, string[]> = {};
+  for (const d of s.docs) { const x = d.data(); (out[String(x.service)] ??= []).push(String(x.country)); }
+  return out;
+}

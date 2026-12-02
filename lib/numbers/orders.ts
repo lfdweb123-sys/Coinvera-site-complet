@@ -68,7 +68,7 @@ export const createOrder = (uid: string, i: NewOrder) => create(uid, i, 'buy');
 async function assertStock(service: Service, country: string, operator: string) {
   if (operator === 'any' && (await dryCountries(service).catch(() => new Set<string>())).has(country)) throw new HttpError(409, 'no_free_phones');
   let live: Awaited<ReturnType<typeof p5.availabilityFor>>; try { live = await p5.availabilityFor(service, country); } catch { return; }
-  const n = operator !== 'any' ? live?.operators[operator]?.count ?? 0 : live?.count ?? 0; if (n < 1) { warn('numbers.precheck_empty', { service, country, operator, liveCount: live?.count ?? null, found: !!live }); throw new HttpError(409, 'no_free_phones'); }
+  const n = operator !== 'any' ? live?.operators[operator]?.count ?? 0 : live?.count ?? 0; if (n < 1) { warn('numbers.precheck_empty', { service, country, operator, liveCount: live?.count ?? null, found: !!live }); if (operator === 'any') await markDry(service, country).catch(() => {}); throw new HttpError(409, 'no_free_phones'); }
 }
 
 /** Rachat d'un numéro déjà utilisé (acheté avec « reuse »), au même prix : nouvelle commande, nouveau code. */

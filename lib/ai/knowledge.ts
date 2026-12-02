@@ -1,6 +1,6 @@
 import { db } from '../firebase-admin';
 import { getSettings } from '../settings';
-import { ARTICLES } from '../help';
+import { ARTICLES, fillHelp, helpVars } from '../help';
 import { SITE, DOCS, STATUS, HELP } from '../site';
 import { updatesBlock } from './updates';
 const pct = (b: number) => String(b / 100).replace('.', ',') + ' %';
@@ -52,5 +52,5 @@ CARTES VIRTUELLES (deux modules séparés)
 ${news}
 
 BASE D'AIDE OFFICIELLE
-${ARTICLES.map(a => `[${a.cat}] ${a.q} → ${a.a}`).join('\n')}`;
+${fillHelp(ARTICLES, helpVars(s)).map(a => `[${a.cat}] ${a.q} → ${a.a}`).join('\n')}`;
 }

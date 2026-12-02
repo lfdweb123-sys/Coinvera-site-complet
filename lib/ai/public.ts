@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ARTICLES } from '../help';
+import { ARTICLES, fillHelp, helpVars } from '../help';
 import { LISTED } from '../plugins';
 import { SITE, DOCS, STATUS, HELP } from '../site';
 import type { Msg } from './claude';
@@ -46,5 +46,5 @@ LIENS UTILES : fonctionnalités ${SITE}/features · tarifs ${SITE}/pricing · ca
 ${news}
 
 BASE D'AIDE OFFICIELLE
-${ARTICLES.map(a => `[${a.cat}] ${a.q} → ${a.a}`).join('\n')}`;
+${fillHelp(ARTICLES, helpVars(s)).map(a => `[${a.cat}] ${a.q} → ${a.a}`).join('\n')}`;
 }

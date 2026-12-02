@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { afterLogin, readNext } from '@/lib/return-to';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { loginWithPasskey, passkeyCancelled, passkeySupported } from '@/lib/passkey-client';
 import { GithubAuthProvider, GoogleAuthProvider, signInWithEmailAndPassword, signInWithPopup, updateProfile } from 'firebase/auth';
-import { Eye, EyeOff, Github } from 'lucide-react';
+import { Eye, EyeOff, Github, Fingerprint } from 'lucide-react';
 import { api, auth, msg, pub, touchSession, useAuthUser } from '@/lib/client';
 import { GoogleG } from '@/components/Logos';
 import AuthShell from '@/components/AuthShell';
@@ -24,6 +25,8 @@ export default function AuthForm({ mode }: { mode: 'login' | 'register' | 'forgo
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
   const go = async (fn: () => Promise<void>) => { setErr(''); setOk(''); setBusy(true); try { await fn(); } catch (x: any) { fresh(); setErr(E[x?.code] ?? (x?.message && !String(x.message).includes('Firebase') ? msg(x) : 'Une erreur est survenue. Vérifiez les champs.')); } setBusy(false); };
   const social = (P: any) => go(async () => { const c = await signInWithPopup(auth, new P()); touchSession(); await api('/api/auth/init', { method: 'POST', body: JSON.stringify({ fullName: c.user.displayName || c.user.email!.split('@')[0], company: '', turnstileToken: tok }) }); r.push(afterLogin(false)); });
+  const [pk, setPk] = useState(false); useEffect(() => { if (mode === 'login') passkeySupported().then(setPk); }, [mode]);
+  const bio = () => go(async () => { try { await loginWithPasskey(); } catch (x: any) { if (passkeyCancelled(x)) return; throw x; } touchSession(); r.push(afterLogin(false)); });
   const submit = (e: React.FormEvent) => { e.preventDefault(); go(async () => {
     if (mode === 'forgot') {
       if (step === 'email') { await pub('/api/auth/reset-request', { email: f.email }); setStep('reset'); setOk('Si un compte existe pour cette adresse, un code à 6 chiffres vient d’être envoyé.'); return; }
@@ -46,6 +49,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'register' | 'forgo
   const pwField = (ph: string, ac: string) => <div className="pw" style={{ marginTop: 14 }}><input className="in fill" type={show ? 'text' : 'password'} required minLength={8} value={f.pw} onChange={set('pw')} autoComplete={ac} placeholder={ph} aria-label={ph} style={{ paddingRight: 52 }} /><button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}>{show ? <EyeOff size={20} /> : <Eye size={20} />}</button></div>;
   return <AuthShell title={title} sub={sub} foot={<p style={{ textAlign: 'center', marginTop: 22 }}>{mode === 'login' ? <Link href="/register" style={{ fontWeight: 600 }}>Créer un compte</Link> : <>{mode === 'register' ? 'Vous avez déjà un compte ? ' : ''}<Link href="/login" style={{ fontWeight: 600 }}>Connexion</Link></>}</p>}>
     {expired && <div className="note" role="status">Vous avez été déconnecté après 30 minutes d’inactivité. Reconnectez-vous pour continuer.</div>}
+    {mode === 'login' && pk && <button type="button" className="btn p lg full" onClick={bio} disabled={busy} style={{ minHeight: 54, marginBottom: 12 }}><Fingerprint size={20} aria-hidden /> Se connecter avec l’empreinte</button>}
     {mode !== 'forgot' && !codeStep && <><div className="g2" style={{ gap: 10 }}><button className="btn lg" onClick={() => social(GoogleAuthProvider)} disabled={busy || capWait} style={{ minHeight: 54 }}><GoogleG />Google</button><button className="btn lg" onClick={() => social(GithubAuthProvider)} disabled={busy || capWait} style={{ minHeight: 54 }}><Github size={20} />GitHub</button></div>
       <div className="sep">{mode === 'login' ? 'Ou connexion par email' : 'Ou inscription par email'}</div></>}
     <form onSubmit={submit}>

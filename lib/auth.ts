@@ -1,3 +1,4 @@
+import { isBlocked } from '@/lib/login-methods';
 import { FieldValue } from 'firebase-admin/firestore';
 import { adminAuth, db } from './firebase-admin';
 import { info, warn, error } from './log';
@@ -21,6 +22,7 @@ async function verify(req: Request, o: { mfa: boolean; verified: boolean }) {
   const role = (dec.role as string) ?? 'merchant';
   const prof: Record<string, any> | null = role === 'admin' ? await loadAdmin(dec) : (await db.doc(`merchants/${dec.uid}`).get()).data() ?? null;
   if (!prof || prof.status !== 'active') { warn('auth.account_unavailable', { uid: dec.uid, role }); throw new HttpError(403, 'account_disabled'); }
+  if (isBlocked(prof, (dec.firebase as any)?.sign_in_provider)) { warn('auth.method_disabled', { uid: dec.uid, provider: (dec.firebase as any)?.sign_in_provider }); throw new HttpError(401, 'login_method_disabled'); }   // méthode désactivée par le titulaire du compte
   let mfaOk = true;
   if (prof.twoFactor) mfaOk = (await db.doc(`mfa_sessions/${dec.uid}`).get()).data()?.authTime === dec.auth_time;
   if (o.mfa && !mfaOk) { warn('auth.mfa_required', { uid: dec.uid }); throw new HttpError(403, 'mfa_required'); }

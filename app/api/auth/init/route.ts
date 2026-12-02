@@ -1,3 +1,4 @@
+import { isBlocked } from '@/lib/login-methods';
 import { z } from 'zod';
 import { adminAuth, db } from '@/lib/firebase-admin';
 import { createMerchantProfile } from '@/lib/merchant-profile';
@@ -14,7 +15,8 @@ export async function POST(req: Request) {
     const dec = await adminAuth.verifyIdToken(t).catch(() => { throw new HttpError(401, 'invalid_token'); });
     const b = Body.parse(await req.json());
     // Création de profil réservée aux connexions Google / GitHub dont l'adresse est vérifiée par le fournisseur : l'inscription par e-mail passe par /api/auth/signup-start puis /signup-complete.
-    if ((await db.doc(`merchants/${dec.uid}`).get()).exists) return Response.json({ ok: true });
+    const ex = await db.doc(`merchants/${dec.uid}`).get();
+    if (ex.exists) { if (isBlocked(ex.data(), (dec.firebase as any)?.sign_in_provider)) throw new HttpError(401, 'login_method_disabled'); return Response.json({ ok: true }); }
     if (!dec.email_verified) throw new HttpError(403, 'email_not_verified');
     await requireHuman({ token: b.turnstileToken, ticket: b.captchaTicket }, ipOf(req), HttpError);   // vérification anti-robot (quand Turnstile est configuré)
     await createMerchantProfile(dec.uid, dec.email as string, b.fullName, b.company, { emailVerified: true }); info('auth.merchant_created', { uid: dec.uid, email: dec.email });

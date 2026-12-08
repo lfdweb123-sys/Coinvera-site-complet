@@ -1,7 +1,7 @@
 import { cronAllowed } from '@/lib/cron';
 import { FieldValue } from 'firebase-admin/firestore';
 import { db } from '@/lib/firebase-admin';
-import { getCharge } from '@/lib/processor';
+import { readCollection } from '@/lib/collect';
 import { settlePayment } from '@/lib/settle';
 import { notifyMerchant } from '@/lib/webhooks';
 import { notify } from '@/lib/audit';
@@ -15,7 +15,7 @@ export async function GET(req: Request) {
     const x = d.data(); if (x.purpose) continue; const created = x.createdAt?.toMillis?.() ?? 0; const old = now - created > 24 * 3600_000;
     if (!x.processorChargeId) { if (now - created > 3600_000) { await d.ref.update({ status: 'expired', updatedAt: FieldValue.serverTimestamp() }); expired++; } continue; }
     if (now - created < 90_000) continue;
-    try { const ch = await getCharge(x.mode, x.processorChargeId); checked++;
+    try { const ch = await readCollection(x.mode, x.processorChargeId, d.id); checked++;
       if (ch.status === 'paid') { await settlePayment(d.id, ch); settled++; if (x.mode === 'live') { await notify(x.merchantId, 'Paiement confirmé', `Transaction ${d.id}`); await receiptPayment(d.id); await notifyMerchant(x.merchantId, 'payment.confirmed', { id: d.id, orderRef: x.orderRef ?? null }); } }
       else if (old) { await d.ref.update({ status: 'expired', updatedAt: FieldValue.serverTimestamp() }); expired++; }
     } catch (e) { warn('cron.payment_check_failed', { transactionId: d.id, message: (e as Error).message }); }

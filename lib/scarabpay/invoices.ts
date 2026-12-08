@@ -13,7 +13,7 @@ export async function handleInvoiceEvent(name: string, ev: any): Promise<Respons
   if (!/^inv_[A-Za-z0-9]+$/.test(invoiceId) || !txId || txId.includes('/')) { warn('scarabpay.webhook_bad_invoice', { event: name }); return new Response('OK'); }
   const p = await db.doc(`transactions/${txId}`).get(); const d = p.data();
   if (!d || d.processorChargeId !== invoiceId) { warn('scarabpay.webhook_unknown_invoice', { invoiceId, txId }); return new Response('OK'); }   // jamais créditer une transaction qui ne porte pas CETTE facture
-  if ((ev.sandbox === true) !== (d.mode === 'test')) { warn('scarabpay.webhook_mode_mismatch', { invoiceId, txId }); return new Response('OK'); }
+  if (ev.sandbox === true || d.mode !== 'live') { warn('scarabpay.webhook_mode_mismatch', { invoiceId, txId }); return new Response('OK'); }
   if (!['invoice.paid', 'invoice.late', 'invoice.underpaid', 'invoice.expired', 'invoice.updated'].includes(name)) return new Response('OK');
   let partial = false;
   try {

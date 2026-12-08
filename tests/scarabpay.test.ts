@@ -20,7 +20,7 @@ const INV = (o: any = {}) => ({ id: 'inv_8f2k1m0q7x3c9v5b4n6z', order_id: 'tx1',
 let handler: (method: string, path: string, body: any, auth: string) => [number, any]; const calls: { method: string; path: string; body: any; auth: string }[] = [];
 beforeEach(() => {
   for (const k of Object.keys(store)) delete store[k]; calls.length = 0; alerts.length = 0; notifs.length = 0; settle.mockClear(); settle.mockImplementation(async () => {});
-  process.env.SCARABPAY_API_KEY = 'sk_live_' + 'a'.repeat(30); process.env.SCARABPAY_TEST_API_KEY = 'sk_test_' + 'b'.repeat(30); process.env.SCARABPAY_PAY_WEBHOOK_SECRET = SECRET; process.env.SCARABPAY_WEBHOOK_SECRET = 'secret-des-cartes'; delete process.env.COLLECTION_PROVIDER;
+  process.env.SCARABPAY_API_KEY = 'sk_live_' + 'a'.repeat(30); process.env.SCARABPAY_PAY_WEBHOOK_SECRET = SECRET; process.env.SCARABPAY_WEBHOOK_SECRET = 'secret-des-cartes'; delete process.env.COLLECTION_PROVIDER;
   vi.stubGlobal('fetch', async (u: URL, init: any) => { const url = new URL(String(u)); const c = { method: init.method, path: url.pathname.replace('/pay/api/v1', '') + url.search, body: init.body ? JSON.parse(init.body) : undefined, auth: init.headers.Authorization }; calls.push(c); const [s, j] = handler(c.method, c.path, c.body, c.auth); return new Response(JSON.stringify(j), { status: s }); });
   handler = () => [404, { error: { code: 'not_found' } }];
 });
@@ -54,7 +54,10 @@ describe('aiguillage des prestataires', () => {
   it('ScarabPay actif dès que la clé est là ; COLLECTION_PROVIDER=processor force l’ancien ; sans clé, ancien prestataire', async () => {
     expect(wantedProvider()).toBe('scarabpay'); process.env.COLLECTION_PROVIDER = 'processor'; expect(wantedProvider()).toBe('processor');
     expect(await createCollection('live', { txId: 't', amount: 5, title: 'x' })).toEqual({ id: '999', checkoutUrl: 'https://proc/pay' }); expect(calls.length).toBe(0);
-    delete process.env.COLLECTION_PROVIDER; delete process.env.SCARABPAY_API_KEY; delete process.env.SCARABPAY_TEST_API_KEY; expect(wantedProvider()).toBe('processor');
+    delete process.env.COLLECTION_PROVIDER; delete process.env.SCARABPAY_API_KEY; expect(wantedProvider()).toBe('processor');
+  });
+  it('essais gratuits des marchands (mode test) : toujours le prestataire historique, jamais ScarabPay', async () => {
+    expect(wantedProvider('test')).toBe('processor'); expect(await createCollection('test', { txId: 't', amount: 5, title: 'x' })).toEqual({ id: '999', checkoutUrl: 'https://proc/pay' }); expect(calls.length).toBe(0);
   });
   it('crée une facture avec order_id = transaction et montant à 2 décimales', async () => {
     process.env.COLLECTION_PROVIDER = 'scarabpay'; handler = () => [201, { data: INV({ status: 'pending' }) }];

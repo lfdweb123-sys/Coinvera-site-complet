@@ -12,7 +12,6 @@ export default function AdminScarabPay() {
     <div className="card stack"><h3 style={{ margin: 0 }}>Configuration</h3>
       {loading ? <p className="mut">Chargement…</p> : c && <div className="kv">
         <div><Ok v={c.liveKey} yes="Clé de production renseignée" no="Clé de production absente (SCARABPAY_API_KEY)" /></div>
-        <div><Ok v={c.testKey} yes="Clé de test renseignée" no="Clé de test absente (SCARABPAY_TEST_API_KEY)" /></div>
         <div><Ok v={c.webhookSecret} yes="Secret du webhook renseigné" no="Secret du webhook absent (SCARABPAY_PAY_WEBHOOK_SECRET)" /></div>
         <div>Prestataire des nouveaux paiements : <b>{c.provider === 'scarabpay' ? 'ScarabPay' : 'Prestataire historique'}</b></div>
         <div className="mut">Webhook à déclarer dans le projet de paiement : {c.webhookUrl}</div>
@@ -25,6 +24,6 @@ export default function AdminScarabPay() {
     <div className="card stack"><h3 style={{ margin: 0 }}>Activité (500 dernières transactions)</h3>
       {s && <div className="kv"><div>Factures ScarabPay <b>{s.total}</b></div><div>Payées <b>{s.confirmed}</b></div><div>En attente <b>{s.pending}</b></div><div>Expirées <b>{s.expired}</b></div><div>Paiements incomplets crédités <b>{s.partial}</b></div><div>Encaissé (production) <b>{usd(s.receivedUsd)}</b></div><div>Frais totaux <b>{usd(s.feesUsd)}</b></div></div>}</div>
     <div className="card"><h3 style={{ marginTop: 0 }}>Factures récentes</h3><div style={{ overflowX: 'auto' }}><table className="tbl"><thead><tr><th>Date</th><th>Transaction</th><th>Facture</th><th>Mode</th><th>Statut</th><th>Montant</th><th>Frais</th><th>Détail</th></tr></thead><tbody>
-      {(data?.items ?? []).map((r: any) => <tr key={r.id}><td>{r.at ? day(new Date(r.at).toISOString()) : '—'}</td><td>{r.id.slice(0, 10)}…</td><td>{r.invoice}</td><td>{r.mode === 'live' ? 'Production' : 'Test'}</td><td>{ST[r.status] ?? r.status}</td><td>{usd(r.amount)}</td><td>{usd(r.fees)}</td><td>{r.partial ? `Incomplet : ${usd(r.amount)} reçus sur ${usd(r.expected)}` : r.title}</td></tr>)}
+      {(data?.items ?? []).map((r: any) => <tr key={r.id}><td>{r.at ? day(new Date(r.at).toISOString()) : '—'}</td><td>{r.id.slice(0, 10)}…</td><td>{r.invoice}</td><td>Production</td><td>{ST[r.status] ?? r.status}</td><td>{usd(r.amount)}</td><td>{usd(r.fees)}</td><td>{r.partial ? `Incomplet : ${usd(r.amount)} reçus sur ${usd(r.expected)}` : r.title}</td></tr>)}
       {!data?.items?.length && !loading && <tr><td colSpan={8} className="mut">Aucun paiement ScarabPay pour le moment.</td></tr>}</tbody></table></div></div></div>;
 }

@@ -8,9 +8,11 @@ import { toUnits } from './money';
 // une transaction existante reste lue auprès de SON prestataire, déduit de l'identifiant stocké dans processorChargeId (les factures ScarabPay commencent par « inv_ »).
 // Les deux cohabitent donc sans migration : changer la variable n'affecte jamais les paiements déjà créés.
 export type Provider = 'processor' | 'scarabpay';
-export const wantedProvider = (): Provider => {
+// Les paiements d'essai (mode « test » des marchands) restent chez le prestataire historique : ScarabPay n'encaisse qu'en production.
+export const wantedProvider = (mode: 'test' | 'live' = 'live'): Provider => {
+  if (mode === 'test') return 'processor';
   const v = process.env.COLLECTION_PROVIDER?.trim().toLowerCase(); if (v === 'processor' || v === 'scarabpay') return v;
-  return process.env.SCARABPAY_API_KEY?.trim() || process.env.SCARABPAY_TEST_API_KEY?.trim() ? 'scarabpay' : 'processor';
+  return process.env.SCARABPAY_API_KEY?.trim() ? 'scarabpay' : 'processor';
 };
 export const providerOf = (chargeId: string): Provider => (String(chargeId).startsWith('inv_') ? 'scarabpay' : 'processor');
 export type Created = { id: string; checkoutUrl: string };
@@ -20,16 +22,16 @@ const isCents = (n: number) => Number.isFinite(n) && Math.abs(n * 100 - Math.rou
 
 /** Crée l'encaissement chez le prestataire. `txId` = identifiant de notre transaction (renvoyé par le prestataire pour retrouver le paiement). `amount` en USD. */
 export async function createCollection(mode: 'test' | 'live', b: { txId: string; amount: number; title: string; customerEmail?: string }): Promise<Created> {
-  if (wantedProvider() === 'processor') { const ch = await createCharge(mode, { amount: b.amount, title: b.title, customer_email: b.customerEmail, description: b.txId }); return { id: String(ch.id), checkoutUrl: ch.checkout_url }; }
+  if (wantedProvider(mode) === 'processor') { const ch = await createCharge(mode, { amount: b.amount, title: b.title, customer_email: b.customerEmail, description: b.txId }); return { id: String(ch.id), checkoutUrl: ch.checkout_url }; }
   if (!isCents(b.amount)) throw new ScarabPayError('invalid_amount');   // le montant crédité doit être égal, au centime, à celui de la transaction
   const body = { amount: (Math.round(b.amount * 100) / 100).toFixed(2), order_id: b.txId, description: b.title.slice(0, 200), customer_ref: b.txId, customer_email: b.customerEmail };
-  let inv; try { inv = await createInvoice(mode, body); } catch (e) { if (e instanceof ScarabPayError && (e.status === 0 || e.status === 502)) inv = await createInvoice(mode, body); else throw e; }   // même order_id : la nouvelle tentative ne crée jamais une seconde facture
+  let inv; try { inv = await createInvoice('live', body); } catch (e) { if (e instanceof ScarabPayError && (e.status === 0 || e.status === 502)) inv = await createInvoice('live', body); else throw e; }   // même order_id : la nouvelle tentative ne crée jamais une seconde facture
   return { id: inv.id, checkoutUrl: inv.checkout_url };
 }
 /** Relit l'état réel d'un encaissement auprès de son prestataire. Pour ScarabPay « paid » : montant de la facture et frais exacts relevés sur le paiement on-chain (jamais estimés quand ils sont connus). */
 export async function readCollection(mode: 'test' | 'live', chargeId: string, txId: string): Promise<Read> {
   if (providerOf(chargeId) === 'processor') { const ch = await getCharge(mode, chargeId); return { status: ch.status, amount: ch.amount, fee: ch.fee }; }
-  const inv = await getInvoice(mode, chargeId);
+  const inv = await getInvoice('live', chargeId);
   const due = Number(inv.amount), got = Number(inv.paid_amount) || 0;
   // « paid » = payé en totalité. « late » (reçu après expiration) avec le montant complet = argent bien reçu : crédité sans intervention. « underpaid » ou « late » incomplet : crédité du montant réellement reçu
   // seulement une fois la facture expirée (jusque-là le client peut encore compléter), jamais au-delà de ce qui est reçu.
@@ -40,8 +42,8 @@ export async function readCollection(mode: 'test' | 'live', chargeId: string, tx
   if (inv.order_id !== txId) throw new ScarabPayError('order_mismatch');
   const amount = full ? due : got;
   let fee: number | null = null;
-  try { const ps = await listPayments(mode, { customer_ref: txId, per_page: 100 }); const mine = ps.data.filter(p => p.invoice_id === inv.id && Number(p.fee) >= 0 && /credit/i.test(p.status)); if (mine.length) fee = mine.reduce((a, p) => a + Math.round(Number(p.fee) * 1e6), 0) / 1e6; } catch { /* repli ci-dessous */ }
-  if (fee === null) { const pct = (await getProject(mode)).fee_percent; fee = Math.ceil((amount * 1e6 * pct) / 100) / 1e6; }   // repli : taux du projet, arrondi au-dessus
+  try { const ps = await listPayments('live', { customer_ref: txId, per_page: 100 }); const mine = ps.data.filter(p => p.invoice_id === inv.id && Number(p.fee) >= 0 && /credit/i.test(p.status)); if (mine.length) fee = mine.reduce((a, p) => a + Math.round(Number(p.fee) * 1e6), 0) / 1e6; } catch { /* repli ci-dessous */ }
+  if (fee === null) { const pct = (await getProject('live')).fee_percent; fee = Math.ceil((amount * 1e6 * pct) / 100) / 1e6; }   // repli : taux du projet, arrondi au-dessus
   return partial ? { status: 'paid', amount, fee, expected: due } : { status: 'paid', amount, fee };
 }
 /** Crédite le marchand à partir d'une lecture `readCollection`. Paiement incomplet : le montant de la transaction est abaissé à ce qui a été reçu (jamais relevé) avant le crédit, qui reste idempotent. */

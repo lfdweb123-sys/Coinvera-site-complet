@@ -1,19 +1,19 @@
 import crypto from 'node:crypto';
 import { error, info } from '../log';
 // API d'encaissement crypto ScarabPay (https://scarabpay.com/pay/api/v1) : factures, adresses statiques, paiements, compte, webhooks signés. Serveur uniquement.
-// Distinct de lib/scarab (API cartes). Clés : SCARABPAY_API_KEY (sk_live_…, vrais paiements) et SCARABPAY_TEST_API_KEY (sk_test_…, sandbox : rien n'est débité ni crédité). Webhooks : SCARABPAY_WEBHOOK_SECRET.
+// Distinct de lib/scarab (API cartes). Clé : SCARABPAY_API_KEY (sk_live_…, vrais paiements uniquement : aucun mode test ici). Webhook : SCARABPAY_PAY_WEBHOOK_SECRET.
 // Montants : chaînes USD à deux décimales ("20.00"). Réponses : { data } (+ meta pour les listes). Limite : 60 requêtes / minute / clé : on s'appuie sur les webhooks, jamais sur des interrogations en boucle.
 export const BASE = 'https://scarabpay.com/pay/api/v1';
-export type Mode = 'test' | 'live';
+export type Mode = 'live';
 export class ScarabPayError extends Error {
   constructor(public code: string, public status = 0, public fields?: Record<string, string[]>) { super(code); }
   /** Échec avant toute exécution par ScarabPay (clé, validation, limites…) ou sûr à rejouer (502 : « réessayez avec le même order_id »). */
   get retryable() { return this.status === 0 || this.status === 429 || this.status === 502 || this.status === 503; }
 }
-const key = (mode: Mode) => {
-  const k = (mode === 'live' ? process.env.SCARABPAY_API_KEY : process.env.SCARABPAY_TEST_API_KEY)?.trim().replace(/^["']|["']$/g, '').trim();
+const key = (_mode: Mode) => {
+  const k = process.env.SCARABPAY_API_KEY?.trim().replace(/^["']|["']$/g, '').trim();
   if (!k) throw new ScarabPayError('scarabpay_not_configured');
-  if (!k.startsWith(mode === 'live' ? 'sk_live_' : 'sk_test_')) throw new ScarabPayError('scarabpay_key_mode_mismatch');   // une clé de test ne doit jamais encaisser en live, ni l'inverse
+  if (!k.startsWith('sk_live_')) throw new ScarabPayError('scarabpay_key_mode_mismatch');   // seule une clé de production est acceptée
   return k;
 };
 export const scarabpayConfigured = (mode: Mode = 'live') => { try { key(mode); return true; } catch { return false; } };
@@ -44,8 +44,6 @@ export const getInvoice = (mode: Mode, idOrOrderId: string) => call<Invoice>(mod
 export const listInvoices = (mode: Mode, q: { status?: InvoiceStatus; order_id?: string; page?: number; per_page?: number } = {}) => call<any>(mode, 'GET', '/invoices', { query: q }) as Promise<Page<Invoice>>;
 /** Arrête une facture en attente. Les paiements déjà reçus sont tout de même traités. */
 export const cancelInvoice = (mode: Mode, id: string) => call<Invoice>(mode, 'POST', `/invoices/${enc(id)}/cancel`);
-/** Sandbox uniquement : « full » règle la facture, « partial » la rend sous-payée. */
-export const simulatePayment = (id: string, mode: 'full' | 'partial' = 'full') => call<Invoice>('test', 'POST', `/invoices/${enc(id)}/simulate`, { body: { mode } });
 // ---- Adresses statiques (live uniquement)
 export const getOrCreateStaticAddress = (b: { customer_ref: string; method: string }) => call<StaticAddress>('live', 'POST', '/static-addresses', { body: b });
 export const listStaticAddresses = (q: { customer_ref?: string; page?: number; per_page?: number } = {}) => call<any>('live', 'GET', '/static-addresses', { query: q }) as Promise<Page<StaticAddress>>;

@@ -5,7 +5,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { db } from '@/lib/firebase-admin';
 import { verifyApiRequest } from '@/lib/apikey';
 import { fail, HttpError } from '@/lib/auth';
-import { createCollection } from '@/lib/collect';
+import { SITE } from '@/lib/site';
 import { getSettings } from '@/lib/settings';
 import { toUnits } from '@/lib/money';
 const Body = z.object({ amount: z.number().min(1).max(50000), title: z.string().min(1).max(120), customerEmail: z.string().email().optional(), orderRef: z.string().max(80).optional() });
@@ -35,9 +35,7 @@ export async function POST(req: Request) {
     const ref = db.collection('transactions').doc();
     await ref.set({ merchantId: a.merchantId, amount: toUnits(body.amount), currency: 'USD', title: body.title, orderRef: body.orderRef ?? null, customerEmail: body.customerEmail?.toLowerCase() ?? null,
       mode, status: 'pending', createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
-    const ch = await createCollection(mode, { txId: ref.id, amount: body.amount, title: body.title, customerEmail: body.customerEmail });
-    await ref.update({ processorChargeId: ch.id });
-    const response = { id: ref.id, status: 'pending', amount: body.amount, mode, checkoutUrl: ch.checkoutUrl,
+    const response = { id: ref.id, status: 'pending', amount: body.amount, mode, checkoutUrl: `${SITE}/pay/choose/${ref.id}`,   // page de choix carte / crypto ; le paiement est créé chez le prestataire après le choix du client
       fees: { processingBps: s.processingFeeBps, platformBps: s.platformFeeBps, totalBps: s.processingFeeBps + s.platformFeeBps } };
     if (idemRef) await idemRef.update({ response });
     return Response.json(response, { status: 201 });

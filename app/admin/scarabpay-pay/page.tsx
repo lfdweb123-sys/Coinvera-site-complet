@@ -13,11 +13,11 @@ export default function AdminScarabPay() {
       {loading ? <p className="mut">Chargement…</p> : c && <div className="kv">
         <div><Ok v={c.liveKey} yes="Clé de production renseignée" no="Clé de production absente (SCARABPAY_API_KEY)" /></div>
         <div><Ok v={c.webhookSecret} yes="Secret du webhook renseigné" no="Secret du webhook absent (SCARABPAY_PAY_WEBHOOK_SECRET)" /></div>
-        <div>Prestataire des nouveaux paiements : <b>{c.provider === 'scarabpay' ? 'ScarabPay' : 'Prestataire historique'}</b></div>
+        <div>Moyens proposés au client : <b>{c.methods?.length ? c.methods.map((m: string) => m === 'card' ? 'Carte' : 'Crypto').join(' + ') : 'aucun'}</b> <span className="mut">(le client choisit)</span></div>
         <div className="mut">Webhook à déclarer dans le projet de paiement : {c.webhookUrl}</div>
         <div>Dernier événement reçu : <b>{data.lastWebhook?.lastAt ? `${day(new Date(data.lastWebhook.lastAt).toISOString())} (${data.lastWebhook.lastEvent})` : 'aucun'}</b></div>
         <div>Dernière relecture planifiée : <b>{data.lastRead ? day(new Date(data.lastRead).toISOString()) : 'aucune'}</b></div></div>}
-      {data && !c?.liveKey && <p className="err" role="alert">Sans clé de production, les nouveaux paiements passent par le prestataire historique.</p>}</div>
+      {data && !c?.liveKey && <p className="err" role="alert">Sans clé de production, le paiement par crypto n’est pas proposé : seule la carte reste disponible.</p>}</div>
     <div className="card stack"><h3 style={{ margin: 0 }}>Projet ScarabPay</h3>
       {data?.project ? <div className="kv"><div>Projet <b>{data.project.name}</b> ({data.project.status})</div><div>Frais ScarabPay <b>{data.project.fee_percent} %</b></div><div>Solde disponible <b>{data.balance ? `${data.balance.available} ${data.balance.currency}` : '—'}</b></div></div>
         : <p className="mut">{c?.liveKey ? 'Projet injoignable pour le moment.' : 'Non configuré.'}</p>}</div>

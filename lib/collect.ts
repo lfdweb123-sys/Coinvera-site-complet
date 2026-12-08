@@ -15,14 +15,25 @@ export const wantedProvider = (mode: 'test' | 'live' = 'live'): Provider => {
   return process.env.SCARABPAY_API_KEY?.trim() ? 'scarabpay' : 'processor';
 };
 export const providerOf = (chargeId: string): Provider => (String(chargeId).startsWith('inv_') ? 'scarabpay' : 'processor');
+/** Moyens de paiement offerts au client : « card » (prestataire historique) et « crypto » (ScarabPay). Les deux sont proposés dès qu'ils sont configurés ; c'est le client qui choisit.
+ *  Essais gratuits (mode test) : carte seulement. COLLECTION_PROVIDER=processor / scarabpay masque l'autre moyen (interrupteur d'urgence facultatif). Crypto : montant de 1 $ minimum, au centime près. */
+export type Method = 'card' | 'crypto';
+export const methodProvider = (m: Method): Provider => (m === 'crypto' ? 'scarabpay' : 'processor');
+export function methodsFor(mode: 'test' | 'live', amountUsd: number): Method[] {
+  const only = process.env.COLLECTION_PROVIDER?.trim().toLowerCase(), out: Method[] = [];
+  const cardOk = !!process.env.PROCESSOR_BASE_URL?.trim() && !!(mode === 'live' ? process.env.PROCESSOR_API_KEY : process.env.PROCESSOR_TEST_API_KEY)?.trim();
+  if (cardOk && only !== 'scarabpay') out.push('card');
+  if (mode === 'live' && !!process.env.SCARABPAY_API_KEY?.trim() && only !== 'processor' && amountUsd >= 1 && isCents(amountUsd)) out.push('crypto');
+  return out;
+}
 export type Created = { id: string; checkoutUrl: string };
 /** `expected` : présent quand le client a payé MOINS que prévu (paiement incomplet figé) ; `amount` est alors ce qui a réellement été reçu. */
 export type Read = { status: string; amount: number; fee: number; expected?: number };
 const isCents = (n: number) => Number.isFinite(n) && Math.abs(n * 100 - Math.round(n * 100)) < 1e-6;
 
 /** Crée l'encaissement chez le prestataire. `txId` = identifiant de notre transaction (renvoyé par le prestataire pour retrouver le paiement). `amount` en USD. */
-export async function createCollection(mode: 'test' | 'live', b: { txId: string; amount: number; title: string; customerEmail?: string }): Promise<Created> {
-  if (wantedProvider(mode) === 'processor') { const ch = await createCharge(mode, { amount: b.amount, title: b.title, customer_email: b.customerEmail, description: b.txId }); return { id: String(ch.id), checkoutUrl: ch.checkout_url }; }
+export async function createCollection(mode: 'test' | 'live', b: { txId: string; amount: number; title: string; customerEmail?: string; method?: Method }): Promise<Created> {
+  if ((b.method ? methodProvider(b.method) : wantedProvider(mode)) === 'processor') { const ch = await createCharge(mode, { amount: b.amount, title: b.title, customer_email: b.customerEmail, description: b.txId }); return { id: String(ch.id), checkoutUrl: ch.checkout_url }; }
   if (!isCents(b.amount)) throw new ScarabPayError('invalid_amount');   // le montant crédité doit être égal, au centime, à celui de la transaction
   const body = { amount: (Math.round(b.amount * 100) / 100).toFixed(2), order_id: b.txId, description: b.title.slice(0, 200), customer_ref: b.txId, customer_email: b.customerEmail };
   let inv; try { inv = await createInvoice('live', body); } catch (e) { if (e instanceof ScarabPayError && (e.status === 0 || e.status === 502)) inv = await createInvoice('live', body); else throw e; }   // même order_id : la nouvelle tentative ne crée jamais une seconde facture

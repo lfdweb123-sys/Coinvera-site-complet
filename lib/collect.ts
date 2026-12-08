@@ -1,13 +1,21 @@
 import { createInvoice, getInvoice, getProject, listPayments, ScarabPayError } from './scarabpay/client';
 import { createCharge, getCharge } from './processor';
-// Aiguillage des encaissements entre les prestataires. Le prestataire d'une NOUVELLE transaction est choisi par COLLECTION_PROVIDER (« processor » par défaut, « scarabpay » pour ScarabPay) ;
+import { db } from './firebase-admin';
+import { settlePayment } from './settle';
+import { toUnits } from './money';
+// Aiguillage des encaissements entre les prestataires. Le prestataire d'une NOUVELLE transaction : ScarabPay dès que sa clé API est renseignée (rien à activer), sinon le prestataire historique ;
+// COLLECTION_PROVIDER=processor force l'ancien prestataire, COLLECTION_PROVIDER=scarabpay force ScarabPay ;
 // une transaction existante reste lue auprès de SON prestataire, déduit de l'identifiant stocké dans processorChargeId (les factures ScarabPay commencent par « inv_ »).
 // Les deux cohabitent donc sans migration : changer la variable n'affecte jamais les paiements déjà créés.
 export type Provider = 'processor' | 'scarabpay';
-export const wantedProvider = (): Provider => (process.env.COLLECTION_PROVIDER?.trim().toLowerCase() === 'scarabpay' ? 'scarabpay' : 'processor');
+export const wantedProvider = (): Provider => {
+  const v = process.env.COLLECTION_PROVIDER?.trim().toLowerCase(); if (v === 'processor' || v === 'scarabpay') return v;
+  return process.env.SCARABPAY_API_KEY?.trim() || process.env.SCARABPAY_TEST_API_KEY?.trim() ? 'scarabpay' : 'processor';
+};
 export const providerOf = (chargeId: string): Provider => (String(chargeId).startsWith('inv_') ? 'scarabpay' : 'processor');
 export type Created = { id: string; checkoutUrl: string };
-export type Read = { status: string; amount: number; fee: number };
+/** `expected` : présent quand le client a payé MOINS que prévu (paiement incomplet figé) ; `amount` est alors ce qui a réellement été reçu. */
+export type Read = { status: string; amount: number; fee: number; expected?: number };
 const isCents = (n: number) => Number.isFinite(n) && Math.abs(n * 100 - Math.round(n * 100)) < 1e-6;
 
 /** Crée l'encaissement chez le prestataire. `txId` = identifiant de notre transaction (renvoyé par le prestataire pour retrouver le paiement). `amount` en USD. */
@@ -22,10 +30,26 @@ export async function createCollection(mode: 'test' | 'live', b: { txId: string;
 export async function readCollection(mode: 'test' | 'live', chargeId: string, txId: string): Promise<Read> {
   if (providerOf(chargeId) === 'processor') { const ch = await getCharge(mode, chargeId); return { status: ch.status, amount: ch.amount, fee: ch.fee }; }
   const inv = await getInvoice(mode, chargeId);
-  if (inv.status !== 'paid') return { status: inv.status, amount: Number(inv.amount), fee: 0 };
+  const due = Number(inv.amount), got = Number(inv.paid_amount) || 0;
+  // « paid » = payé en totalité. « late » (reçu après expiration) avec le montant complet = argent bien reçu : crédité sans intervention. « underpaid » ou « late » incomplet : crédité du montant réellement reçu
+  // seulement une fois la facture expirée (jusque-là le client peut encore compléter), jamais au-delà de ce qui est reçu.
+  const expired = Date.parse(inv.expires_at) < Date.now();
+  const full = inv.status === 'paid' || (inv.status === 'late' && got >= due);
+  const partial = !full && (inv.status === 'underpaid' || inv.status === 'late') && got > 0 && got < due && expired;
+  if (!full && !partial) return { status: inv.status, amount: due, fee: 0 };
   if (inv.order_id !== txId) throw new ScarabPayError('order_mismatch');
+  const amount = full ? due : got;
   let fee: number | null = null;
   try { const ps = await listPayments(mode, { customer_ref: txId, per_page: 100 }); const mine = ps.data.filter(p => p.invoice_id === inv.id && Number(p.fee) >= 0 && /credit/i.test(p.status)); if (mine.length) fee = mine.reduce((a, p) => a + Math.round(Number(p.fee) * 1e6), 0) / 1e6; } catch { /* repli ci-dessous */ }
-  if (fee === null) { const pct = (await getProject(mode)).fee_percent; fee = Math.ceil((Number(inv.amount) * 1e6 * pct) / 100) / 1e6; }   // repli : taux du projet, arrondi au-dessus
-  return { status: 'paid', amount: Number(inv.amount), fee };
+  if (fee === null) { const pct = (await getProject(mode)).fee_percent; fee = Math.ceil((amount * 1e6 * pct) / 100) / 1e6; }   // repli : taux du projet, arrondi au-dessus
+  return partial ? { status: 'paid', amount, fee, expected: due } : { status: 'paid', amount, fee };
+}
+/** Crédite le marchand à partir d'une lecture `readCollection`. Paiement incomplet : le montant de la transaction est abaissé à ce qui a été reçu (jamais relevé) avant le crédit, qui reste idempotent. */
+export async function settleCollection(txId: string, ch: Read): Promise<{ partial: boolean }> {
+  const partial = ch.expected !== undefined && ch.amount < ch.expected;
+  if (partial) {
+    const ref = db.doc(`transactions/${txId}`); const t = (await ref.get()).data(); const got = toUnits(ch.amount);
+    if (t && t.status !== 'confirmed' && got > 0 && got < t.amount) await ref.update({ amount: got, expectedAmount: t.amount, partial: true });
+  }
+  await settlePayment(txId, ch); return { partial };
 }

@@ -2,24 +2,25 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // Faux Firestore en mémoire + faux SMSPVA : vérifie les écritures comptables, les remboursements et les cas d'échec des numéros de vérification (Activation V2), et la classification des erreurs des trois API.
 const { store, ref, coll } = vi.hoisted(() => {
   const store: Record<string, any> = {};
-  const ref = (p: string): any => ({ path: p, id: p.split('/').pop(), get: async () => ({ exists: p in store, data: () => store[p] }), update: async (u: any) => { store[p] = { ...(store[p] ?? {}), ...u }; } });
+  const ref = (p: string): any => ({ path: p, id: p.split('/').pop(), get: async () => ({ exists: p in store, data: () => store[p] }), update: async (u: any) => { store[p] = { ...(store[p] ?? {}), ...u }; }, set: async (u: any) => { store[p] = u; } });
   const coll = (c: string): any => ({ doc: (id = 'a' + Math.random().toString(36).slice(2)) => ref(`${c}/${id}`),
-    where: (f: string, _o: string, v: any) => { const q = { limit: () => q, get: async () => { const docs = Object.entries(store).filter(([k, d]) => k.startsWith(c + '/') && d?.[f] === v).map(([k, d]) => ({ id: k.split('/').pop(), data: () => d })); return { empty: !docs.length, docs }; } }; return q; } });
+    where: (f: string, _o: string, v: any) => { const fs: [string, any][] = [[f, v]]; const q: any = { where: (f2: string, _o2: string, v2: any) => { fs.push([f2, v2]); return q; }, limit: () => q, get: async () => { const docs = Object.entries(store).filter(([k, d]) => k.startsWith(c + '/') && fs.every(([ff, vv]) => d?.[ff] === vv)).map(([k, d]) => ({ id: k.split('/').pop(), data: () => d })); return { empty: !docs.length, docs }; } }; return q; } });
   return { store, ref, coll };
 });
 vi.mock('@/lib/firebase-admin', () => ({ db: { doc: ref, collection: coll, runTransaction: async (fn: any) => fn({ get: async (r: any) => r.get(), set: (r: any, u: any, o?: any) => { store[r.path] = o?.merge ? { ...store[r.path], ...u } : u; }, update: (r: any, u: any) => { store[r.path] = { ...store[r.path], ...u }; }, create: (r: any, u: any) => { if (r.path in store) throw new Error('exists'); store[r.path] = u; } }) } }));
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: { serverTimestamp: () => 'TS' } }));
 vi.mock('@/lib/auth', () => ({ HttpError: class extends Error { constructor(public status: number, public code: string) { super(code); } } }));
-const notified: string[] = []; vi.mock('@/lib/audit', () => ({ notify: async (_u: string, t: string) => { notified.push(t); } }));
+const notified: string[] = [], audits: string[] = [], alerts: string[] = []; vi.mock('@/lib/audit', () => ({ notify: async (_u: string, t: string) => { notified.push(t); }, audit: async (_a: string, action: string) => { audits.push(action); } }));
+vi.mock('@/lib/admin-alert', () => ({ alertAdmins: async (s: string) => { alerts.push(s); } }));
 vi.mock('@/lib/log', () => ({ info: () => {}, warn: () => {}, error: () => {} }));
-import { cancelOrder, createOrder, getOrder, release, reportUsed, reuseOrder, sweep, reconcileReview } from '@/lib/smspva/orders';
+import { adminRefund, assignOrder, cancelOrder, createOrder, getOrder, release, reportUsed, reuseOrder, sweep, syncMine, reconcileReview } from '@/lib/smspva/orders';
 import { clearCache, chargeFor, toUnitsOrNull } from '@/lib/smspva/catalog';
 import { rentFailure, emailFailure, actFailure } from '@/lib/smspva/api';
 
 const CHARGE = 2_250_000;   // 0,75 $ SMSPVA + 200 % de marge (défaut de 20000 points de base) = 2,25 $
 type H = (method: string, path: string) => [number, any] | 'throw' | null; let handler: H; const calls: string[] = [];
 beforeEach(() => {
-  clearCache(); for (const k of Object.keys(store)) delete store[k]; calls.length = 0; notified.length = 0; process.env.SMSPVA_API_KEY = 'k'.repeat(32); delete process.env.SMSPVA_MARKUP_BPS;
+  clearCache(); for (const k of Object.keys(store)) delete store[k]; calls.length = 0; notified.length = 0; audits.length = 0; alerts.length = 0; process.env.SMSPVA_API_KEY = 'k'.repeat(32); delete process.env.SMSPVA_MARKUP_BPS;
   vi.stubGlobal('fetch', async (u: URL, init: any) => { const url = new URL(String(u)); const key = `${init?.method ?? 'GET'} ${url.pathname}${url.search}`; calls.push(key); const r = handler(init?.method ?? 'GET', url.pathname + url.search) ?? [404, {}]; if (r === 'throw') throw new Error('timeout'); return new Response(typeof r[1] === 'string' ? r[1] : JSON.stringify(r[1]), { status: r[0] }); });
   handler = () => [404, {}];
 });
@@ -172,5 +173,56 @@ describe('classification des erreurs des trois API', () => {
     expect(emailFailure(r(200, { status: 2 }))).toMatchObject({ code: 'no_mailbox', definitive: true });
     expect(emailFailure(r(200, { status: 0, errormsg: 'Not enough balance', errorid: 5 }))).toMatchObject({ code: 'provider_balance', definitive: true });
     expect(emailFailure(r(504, null))).toMatchObject({ definitive: false });
+  });
+});
+
+describe('solde SMSPVA, commandes abandonnées et attribution par l’administrateur', () => {
+  it('solde SMSPVA inférieur au prix : refus AVANT toute réservation, alerte à l’exploitant', async () => {
+    fund('f1'); buyOk((_m, p) => p === '/activation/balance' ? ok({ balance: '0.50' }) : null);
+    await expect(createOrder('f1', inp('ref00000f01'))).rejects.toMatchObject({ status: 503 }); expect(bal('f1')).toMatchObject({ available: 40e6, smspva_reserved: 0 }); expect(calls.some(c => c.includes('/activation/number/'))).toBe(false); expect(alerts).toEqual(['Compte SMSPVA à recharger']);
+  });
+  it('solde SMSPVA suffisant ou illisible : l’achat se fait', async () => {
+    fund('f2'); buyOk((_m, p) => p === '/activation/balance' ? ok({ balance: '10.00' }) : null); expect((await createOrder('f2', inp('ref00000f02'))).status).toBe('waiting');
+    fund('f3'); buyOk((_m, p) => p === '/activation/balance' ? [503, {}] : null); expect((await createOrder('f3', inp('ref00000f03'))).status).toBe('waiting');
+  });
+  it('commande abandonnée : l’ouverture de l’historique rembourse après expiration, sans tâche planifiée', async () => {
+    fund('f4'); buyOk(); await createOrder('f4', inp('ref00000f04')); store['smspva_orders/f4_ref00000f04'].expiresAt = Date.now() - 5 * 60_000;
+    buyOk((m, p) => p === '/activation/sms/7001' ? err(202, 'SMS_NOT_YET_RECEIVED') : p === '/activation/cancelorder/7001' ? ok({ orderId: 7001 }) : null);
+    await syncMine('f4'); expect(store['smspva_orders/f4_ref00000f04']).toMatchObject({ status: 'failed', refunded: true }); expect(bal('f4')).toMatchObject({ available: 40e6, smspva_reserved: 0 }); expect(balanced()).toBe(true);
+  });
+  it('SMS reçu mais compte SMSPVA vide (407) : l’exploitant est alerté, l’utilisateur reste en attente puis est remboursé à l’expiration', async () => {
+    fund('f5'); buyOk(); await createOrder('f5', inp('ref00000f05'));
+    buyOk((_m, p) => p === '/activation/sms/7001' ? err(407, 'LOW_BALANCE') : null); await syncMine('f5'); expect(store['smspva_orders/f5_ref00000f05'].status).toBe('waiting'); expect(alerts).toContain('SMS reçu mais compte SMSPVA à recharger');
+    store['smspva_orders/f5_ref00000f05'].expiresAt = Date.now() - 5 * 60_000; buyOk((_m, p) => p === '/activation/sms/7001' ? err(407, 'LOW_BALANCE') : p === '/activation/cancelorder/7001' ? ok({ orderId: 7001 }) : null);
+    await syncMine('f5'); expect(store['smspva_orders/f5_ref00000f05']).toMatchObject({ status: 'failed', refunded: true }); expect(bal('f5').available).toBe(40e6);
+  });
+  it('orderExpireIn absent : pas d’expiration immédiate (15 min par défaut)', async () => {
+    fund('f6'); handler = (_m, p) => base(p) ?? (p.startsWith('/activation/number/GB/opt20') ? ok({ ...NUM, orderExpireIn: undefined }) : [404, {}]); await createOrder('f6', inp('ref00000f06'));
+    expect(store['smspva_orders/f6_ref00000f06'].expiresAt - Date.now()).toBeGreaterThan(14 * 60_000);
+  });
+  it('remboursement admin d’une commande bloquée : une seule fois, annulée chez SMSPVA', async () => {
+    fund('f7'); buyOk(); await createOrder('f7', inp('ref00000f07')); buyOk((_m, p) => p === '/activation/cancelorder/7001' ? ok({ orderId: 7001 }) : null);
+    expect(await adminRefund('adm', 'f7_ref00000f07')).toBe(true); expect(await adminRefund('adm', 'f7_ref00000f07')).toBe(false); expect(bal('f7')).toMatchObject({ available: 40e6, smspva_reserved: 0 }); expect(calls).toContain('PUT /activation/cancelorder/7001'); expect(audits).toContain('smspva.refund'); expect(balanced()).toBe(true);
+  });
+  it('attribution : le numéro acheté chez SMSPVA apparaît chez l’utilisateur avec son code, sans aucun débit, et le rachat est facturé au prix du catalogue', async () => {
+    store['merchants/u9'] = { email: 'a@b.co' }; fund('u9');
+    handler = (_m, p) => base(p) ?? (p.startsWith('/activation/numberstatus/7350690992/opt20') ? ok({ number: '7350690992', orderId: 7001, countryCode: '+44' }) : p === '/activation/orders' ? ok({ orders: [] }) : p === '/activation/sms/7001' ? err(410, 'ORDER_CLOSED') : null);
+    const r = await assignOrder('adm', { merchantId: 'u9', phone: '+44 7350 690992', service: 'opt20', country: 'gb', code: '490780' });
+    expect(r).toMatchObject({ status: 'received', providerId: 7001, hasCode: true }); const o = store[`smspva_orders/${r.id}`]; expect(o).toMatchObject({ merchantId: 'u9', kind: 'assigned', code: '490780', chargeUnits: 0, national: '447350690992'.slice(2), country: 'GB', status: 'received' });
+    expect(bal('u9')).toMatchObject({ available: 40e6, smspva_reserved: 0 }); expect(entries().length).toBe(0); expect(audits).toContain('smspva.assign'); expect(notified).toContain('Numéro ajouté à votre compte');
+    expect((await assignOrder('adm', { merchantId: 'u9', phone: '7350690992', service: 'opt20', country: 'GB' })).id).toBe(r.id);   // rejouable : même commande
+    const v = await getOrder('u9', r.id); expect(v).toMatchObject({ status: 'received', code: '490780', canReuse: true, priceUsd: '0.00', reusePriceUsd: '2.25' });
+    buyOk((_m, p) => p.startsWith('/activation/repeatnumber/') ? ok({ orderId: 7002, phoneNumber: '7350690992', countryCode: '+44', orderExpireIn: 900, price: 0.75 }) : null);
+    const re = await reuseOrder('u9', r.id, 'ref00000rb1'); expect(re.status).toBe('preparing'); expect(bal('u9')).toMatchObject({ available: 40e6 - CHARGE, smspva_reserved: CHARGE });
+  });
+  it('attribution : refuse un utilisateur inconnu ; une commande attribuée ne s’annule ni ne se rembourse', async () => {
+    buyOk(); await expect(assignOrder('adm', { merchantId: 'nope', phone: '7350690992', service: 'opt20', country: 'GB' })).rejects.toMatchObject({ status: 404 });
+    store['merchants/u8'] = {}; const r = await assignOrder('adm', { merchantId: 'u8', phone: '7350690992', service: 'opt20', country: 'GB', providerId: 7001, code: '111111' });
+    await expect(adminRefund('adm', r.id)).rejects.toMatchObject({ status: 409 }); expect((await cancelOrder('u8', r.id)).status).toBe('received');
+  });
+  it('attribution sans code : en attente, le code est lu chez SMSPVA à l’ouverture de l’historique ; jamais de remboursement', async () => {
+    store['merchants/u7'] = {}; buyOk((_m, p) => p === '/activation/orders' ? ok({ orders: [{ orderId: 7001, phoneNumber: 7350690992, countryCode: '+44', orderExpireIn: 600, service: 'opt20', country: 'GB', status: 'active' }] }) : p === '/activation/sms/7001' ? err(202, 'SMS_NOT_YET_RECEIVED') : null);
+    const r = await assignOrder('adm', { merchantId: 'u7', phone: '7350690992', service: 'opt20', country: 'GB', providerId: 7001 }); expect(r.status).toBe('waiting');
+    buyOk(withSms); await syncMine('u7'); expect(store[`smspva_orders/${r.id}`]).toMatchObject({ status: 'received', code: '123456' }); expect(entries().length).toBe(0);
   });
 });

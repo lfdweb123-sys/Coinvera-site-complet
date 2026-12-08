@@ -46,7 +46,8 @@ export default function Shell({ groups, admin, quick, children }: { groups: NavG
   if (me.twoFactor && !me.mfa) return <AuthShell title="Vérification en deux étapes" sub="Saisissez le code à 6 chiffres affiché par votre application d’authentification.">
     <OtpInput value={mc} onChange={setMc} invalid={!!mErr} disabled={mBusy} onComplete={async c => { setMBusy(true); setMErr(''); try { await api('/api/2fa/verify', { method: 'POST', body: JSON.stringify({ code: c }) }); setMe({ ...me, mfa: true }); } catch (e) { setMErr(msg(e)); setMc(''); } setMBusy(false); }} />
     {mErr && <div className="err" role="alert" style={{ marginTop: 12 }}>{mErr}</div>}<p className="mut" style={{ marginTop: 18 }}><a href="#" onClick={async e => { e.preventDefault(); await logout(); r.replace('/login'); }}>Se déconnecter</a></p></AuthShell>;
-  groups = groups.map(g => ({ ...g, items: g.items.filter(n => !n.superOnly || me.superAdmin) }));
+  const off: string[] = admin ? [] : (me.disabledMenus ?? []).map((h: string) => '/dashboard' + h);   // menus désactivés par l'administrateur
+  groups = groups.map(g => ({ ...g, items: g.items.filter(n => (!n.superOnly || me.superAdmin) && !off.includes(n.href)) })).filter(g => g.items.length);
   const all = groups.flatMap(g => g.items);
   const name = u.displayName || u.email || ''; const root = admin ? '/admin' : '/dashboard'; const on = (h: string) => h === root ? path === h : path.startsWith(h);
   const out = async () => { await logout(); r.replace('/login'); };
@@ -76,8 +77,8 @@ export default function Shell({ groups, admin, quick, children }: { groups: NavG
               <button onClick={out}><LogOut size={15} style={{ verticalAlign: -3, marginRight: 8 }} />Déconnexion</button></div>}</div>
         </div>
       </header>
-      <div className="page">{(settled !== path || pending > 0) && <PageLoader />}<div style={{ display: settled !== path || pending > 0 ? 'none' : 'block' }}>{children}</div></div>
+      <div className="page">{(settled !== path || pending > 0) && <PageLoader />}<div style={{ display: settled !== path || pending > 0 ? 'none' : 'block' }}>{off.some(h => path === h || path.startsWith(h + '/')) ? <div className="card" role="status"><h2 style={{ marginTop: 0 }}>Service momentanément indisponible</h2><p className="mut">Cette section est désactivée pour le moment. Contactez le support si vous avez besoin d’aide.</p></div> : children}</div></div>
     </div>
-    <nav className="bnav" aria-label="Menu rapide">{quick.map(h => { const n = all.find(x => x.href === h)!; const I = ICONS[n.icon] ?? LayoutDashboard; return <Link key={h} href={h} className={on(h) ? 'on' : ''}><I size={20} />{n.label.split(' ')[0]}</Link>; })}<button onClick={() => setMob(true)}><Ellipsis size={20} />Menu</button></nav>
+    <nav className="bnav" aria-label="Menu rapide">{quick.map(h => { const n = all.find(x => x.href === h); if (!n) return null; const I = ICONS[n.icon] ?? LayoutDashboard; return <Link key={h} href={h} className={on(h) ? 'on' : ''}><I size={20} />{n.label.split(' ')[0]}</Link>; })}<button onClick={() => setMob(true)}><Ellipsis size={20} />Menu</button></nav>
   </div>;
 }

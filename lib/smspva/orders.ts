@@ -1,6 +1,9 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import { HttpError } from '../auth';
-import { notify } from '../audit';
+import { audit, notify } from '../audit';
+import { alertAdmins } from '../admin-alert';
+import { parsePhoneNumberFromString } from 'libphonenumber-js/min';
+import { dialCode } from '../numbers/phone';
 import { db } from '../firebase-admin';
 import { postEntry, readBal, writeBal } from '../ledger';
 import { warn } from '../log';
@@ -22,16 +25,30 @@ const col = 'smspva_orders';
 const oref = (id: string) => db.doc(`${col}/${id}`);
 const num = (v: unknown) => (typeof v === 'number' && isFinite(v) ? v : 0);
 const cc = (c: string) => (String(c).startsWith('+') ? String(c) : '+' + String(c));
+/** Alerte e-mail à l'exploitant, au plus une par heure et par motif (jamais bloquante). Typiquement : compte SMSPVA à recharger. */
+async function alertOnce(key: string, subject: string, paragraphs: string[], rows: [string, string][] = []) {
+  try {
+    const ref = db.doc(`system/smspva_alert_${key}`); const last = num((await ref.get()).data()?.at); if (Date.now() - last < 60 * MIN) return;
+    await ref.set({ at: Date.now() }); await alertAdmins(subject, paragraphs, rows);
+  } catch { /* une alerte manquée ne bloque rien */ }
+}
+/** Solde SMSPVA insuffisant pour ce numéro : on refuse AVANT de réserver l'argent de l'utilisateur (SMSPVA répondrait 407). Lecture impossible = on laisse passer, l'achat tranchera. Mêmes unités (USD) que les prix. */
+async function assertProviderFunds(providerUnits: number) {
+  let b: number; try { b = Number(String((await sp.getBalance())?.balance ?? '').replace(',', '.')); } catch { return; }
+  if (!Number.isFinite(b) || Math.round(b * 1e6) >= providerUnits) return;
+  await alertOnce('balance', 'Compte SMSPVA à recharger', ['Une commande de numéro a été refusée parce que le solde du compte SMSPVA est inférieur au prix du numéro. Les utilisateurs ne sont pas débités.', 'Rechargez le compte SMSPVA pour rétablir le service.'], [['Solde SMSPVA', String(b)], ['Prix du numéro', (providerUnits / 1e6).toFixed(2)]]);
+  throw new SpvError('provider_balance', true, 407, 'preflight_balance');
+}
 const partner = () => process.env.SMSPVA_PARTNER_KEY?.trim() || undefined;
 
 export type NewOrder = { ref: string; service: string; country: string; operator?: string; voice?: Voice };
 export const publicError = (c: string): [number, string] => c === 'no_free_phones' ? [409, 'no_free_phones'] : c === 'reuse_unavailable' ? [409, 'reuse_unavailable'] : c === 'bad_request' ? [400, 'invalid_request'] : [503, 'numbers_unavailable'];
-const REASON_TEXT: Record<string, string> = { user_cancel: 'Votre annulation a été acceptée', timeout: 'Aucun code n’est arrivé dans le délai', number_used: 'Le numéro a été signalé comme inutilisable', order_closed: 'La commande a été clôturée', purchase_not_found: 'L’achat n’a pas abouti' };
+const REASON_TEXT: Record<string, string> = { admin_refund: 'Votre commande a été remboursée par le support', user_cancel: 'Votre annulation a été acceptée', timeout: 'Aucun code n’est arrivé dans le délai', number_used: 'Le numéro a été signalé comme inutilisable', order_closed: 'La commande a été clôturée', purchase_not_found: 'L’achat n’a pas abouti' };
 
 export function view(id: string, o: any) {
   const has = ['waiting', 'received', 'preparing'].includes(o.status);
   return { id, kind: o.kind ?? 'buy', service: o.service, serviceName: o.serviceName ?? o.service, country: o.country, countryName: countryName(o.country), operator: o.operator ?? 'any', voice: o.voice ?? 0, status: o.status,
-    phone: has && o.phone ? o.phone : null, code: o.code ?? null, smsText: o.smsText ?? null, expiresAt: o.status === 'waiting' ? o.expiresAt ?? null : null, priceUsd: (num(o.chargeUnits) / 1e6).toFixed(2), error: o.error ?? null, refunded: !!o.refunded,
+    phone: has && o.phone ? o.phone : null, code: o.code ?? null, smsText: o.smsText ?? null, expiresAt: o.status === 'waiting' ? o.expiresAt ?? null : null, priceUsd: (num(o.chargeUnits) / 1e6).toFixed(2), reusePriceUsd: ((o.kind === 'assigned' && num(o.rebuyUnits) > 0 ? num(o.rebuyUnits) : num(o.chargeUnits)) / 1e6).toFixed(2), error: o.error ?? null, refunded: !!o.refunded,
     canReuse: o.status === 'received' && !!o.national && (o.voice ?? 0) === 0, createdAt: o.requestedAt ?? 0 };
 }
 
@@ -49,6 +66,7 @@ async function create(uid: string, i: NewOrder, kind: 'buy' | 'reuse', src?: { n
     try { const q = await quote(country, i.service, operator, voice); chargeUnits = q.chargeUnits; providerUnits = q.providerUnits; serviceName = q.serviceName; }
     catch (e) { if (e instanceof SpvError) { const [s, c] = publicError(e.code === 'order_not_found' ? 'bad_request' : e.code); throw new HttpError(s, c); } throw e; }
     await assertStock(country, i.service, operator);   // disponibilité EN DIRECT avant toute réservation d'argent
+    try { await assertProviderFunds(providerUnits); } catch (e) { if (e instanceof SpvError) { const [st, c] = publicError(e.code); throw new HttpError(st, c); } throw e; }
   }
   const now = Date.now();
   await db.runTransaction(async tx => {
@@ -71,7 +89,11 @@ async function assertStock(country: string, service: string, operator: string) {
 export async function reuseOrder(uid: string, sourceId: string, ref: string) {
   const o = (await oref(sourceId).get()).data();
   if (!o || o.merchantId !== uid) throw new HttpError(404, 'not_found'); if (o.status !== 'received' || !o.national || (o.voice ?? 0) !== 0) throw new HttpError(409, 'reuse_unavailable');
-  return create(uid, { ref, service: o.service, country: o.country, operator: o.operator }, 'reuse', { national: o.national, chargeUnits: num(o.chargeUnits), serviceName: o.serviceName ?? o.service });
+  let chargeUnits = num(o.chargeUnits), serviceName = o.serviceName ?? o.service;
+  if (o.kind === 'assigned' || chargeUnits <= 0) {   // commande attribuée par l'administrateur (gratuite pour l'utilisateur) : le rachat est facturé au prix actuel du catalogue, jamais gratuit
+    try { const q = await quote(o.country, o.service, o.operator, 0); chargeUnits = q.chargeUnits; serviceName = q.serviceName; } catch (e) { if (e instanceof SpvError) { const [st, c] = publicError(e.code === 'order_not_found' ? 'bad_request' : e.code); throw new HttpError(st, c); } throw e; }
+  }
+  return create(uid, { ref, service: o.service, country: o.country, operator: o.operator }, 'reuse', { national: o.national, chargeUnits, serviceName });
 }
 
 /** Verrou court : un seul traitement à la fois par commande (un double appel de l'API de rachat créerait deux commandes chez SMSPVA). */
@@ -100,6 +122,7 @@ async function purchase(id: string) {
     }
     const code = e instanceof SpvError ? e.code : 'provider_unauthorized';   // erreur locale avant tout appel (clé absente) : rien n'est parti chez SMSPVA
     await release(id, code);
+    if (e instanceof SpvError && e.code === 'provider_balance') await alertOnce('balance', 'Compte SMSPVA à recharger', ['SMSPVA a refusé une commande de numéro : solde insuffisant. L’utilisateur a été remboursé automatiquement.', 'Rechargez le compte SMSPVA pour rétablir le service.']);
     if (!(e instanceof SpvError) || ['provider_balance', 'provider_unauthorized', 'provider_limited'].includes(e.code)) warn('smspva.provider_problem', { orderId: id, code, detail: e instanceof SpvError ? e.detail : String((e as Error)?.message) });   // l'exploitant lit l'alerte dans les journaux
     if (!(e instanceof SpvError)) throw e;
     const [status, pub] = publicError(e.code); throw new HttpError(status, pub);
@@ -112,7 +135,7 @@ async function attach(id: string, p: ActNumber, kind: string) {
   await db.runTransaction(async tx => {
     const ref = oref(id); const o = (await tx.get(ref)).data(); if (!o || !['reserved', 'review'].includes(o.status)) return;
     tx.update(ref, { status: kind === 'reuse' ? 'preparing' : 'waiting', providerId: p.orderId, national, phone: `${cc(p.countryCode)}${national}`, providerPrice: typeof p.price === 'number' ? p.price : null,
-      expiresAt: Date.now() + Math.max(0, num(p.orderExpireIn)) * 1000, preparingSince: Date.now(), error: null, retryAt: null, lockUntil: 0, updatedAt: Date.now() });
+      expiresAt: Date.now() + (num(p.orderExpireIn) > 0 ? num(p.orderExpireIn) : 15 * 60) * 1000, preparingSince: Date.now(), error: null, retryAt: null, lockUntil: 0, updatedAt: Date.now() });
   });
 }
 
@@ -149,6 +172,7 @@ export async function syncOrder(id: string) {
     if (now - num(o.requestedAt) > STUCK_MS) { await oref(id).update({ status: 'review', error: 'provider_unavailable', updatedAt: now }); await reconcileReview(id); }
     return;
   }
+  if (o.kind === 'assigned') { await syncAssigned(id, o); return; }
   if (o.status === 'review') { await reconcileReview(id); return; }
   if (o.status === 'preparing') { await prepare(id, o); return; }
   if (o.status !== 'waiting' || !o.providerId) return;
@@ -159,7 +183,7 @@ export async function syncOrder(id: string) {
     if (!(e instanceof SpvError)) return;
     if (e.code === 'order_not_found') { await release(id, 'purchase_not_found'); return; }
     if (e.code === 'order_closed') { await release(id, 'order_closed'); return; }
-    if (e.code === 'provider_balance') warn('smspva.sms_unpaid', { orderId: id, detail: e.detail });   // SMS reçu mais SMSPVA ne peut pas le facturer : rechargez le compte SMSPVA
+    if (e.code === 'provider_balance') { warn('smspva.sms_unpaid', { orderId: id, detail: e.detail }); await alertOnce('unpaid', 'SMS reçu mais compte SMSPVA à recharger', ['SMSPVA a reçu un SMS pour une commande mais ne peut pas le facturer : solde insuffisant. Rechargez le compte SMSPVA : le code sera alors livré à l’utilisateur. Sans recharge, il est remboursé à l’expiration.'], [['Commande', id]]); }   // SMS reçu mais SMSPVA ne peut pas le facturer
     else if (e.code !== 'sms_pending') return;   // erreur réseau ou serveur : on réessaiera
   }
   if (now > num(o.expiresAt) + GRACE_MS) await expire(id, o);
@@ -173,7 +197,7 @@ async function expire(id: string, o: any) {
 async function prepare(id: string, o: any) {
   try {
     const st = await sp.getPhoneStatus(o.providerId);
-    if (st?.ready) { const s = await sp.startSms(o.providerId); await oref(id).update({ status: 'waiting', expiresAt: Date.now() + Math.max(0, num(s?.orderExpireIn)) * 1000, updatedAt: Date.now() }); return; }
+    if (st?.ready) { const s = await sp.startSms(o.providerId); await oref(id).update({ status: 'waiting', expiresAt: Date.now() + (num(s?.orderExpireIn) > 0 ? num(s?.orderExpireIn) : 15 * 60) * 1000, updatedAt: Date.now() }); return; }
   } catch (e) {
     if (e instanceof SpvError && (e.code === 'order_not_found' || e.code === 'order_closed')) { await release(id, 'purchase_not_found'); return; }
     if (e instanceof SpvError && e.code === 'provider_balance') warn('smspva.provider_problem', { orderId: id, code: e.code, detail: e.detail });
@@ -206,7 +230,7 @@ async function sourceProviderId(o: any): Promise<number | null> {
 
 const owned = async (uid: string, id: string) => { const o = (await oref(id).get()).data(); if (!o || o.merchantId !== uid) throw new HttpError(404, 'not_found'); return o; };
 async function stop(uid: string, id: string, act: (orderId: number) => Promise<unknown>, reason: string) {
-  const o = await owned(uid, id);
+  const o = await owned(uid, id); if (o.kind === 'assigned') return view(id, o);   // attribuée par l'administrateur : rien n'a été débité, rien à annuler
   if (o.status !== 'waiting' && o.status !== 'preparing') { if (o.status === 'reserved' || o.status === 'review') throw new HttpError(409, 'order_pending'); return view(id, o); }
   try { await act(o.providerId); await release(id, reason); }
   catch (e) {
@@ -231,4 +255,59 @@ export async function sweep() {
     for (const d of s.docs) { try { await syncOrder(d.id); out.checked++; } catch (e) { out.errors++; warn('smspva.sweep_error', { orderId: d.id, error: String((e as Error).message) }); } }
   }
   return out;
+}
+
+/** Commande attribuée par l'administrateur : jamais de réservation ni de remboursement (aucun argent de l'utilisateur en jeu). On lit seulement le code chez SMSPVA. */
+async function syncAssigned(id: string, o: any) {
+  if (o.status !== 'waiting' || !o.providerId) return;
+  try {
+    const r = await sp.receiveSms(o.providerId, partner());
+    if (r?.sms && (String(r.sms.code ?? '').trim() || String(r.sms.fullText ?? '').trim())) await oref(id).update({ status: 'received', code: String(r.sms.code ?? '').trim(), smsText: String(r.sms.fullText ?? '').slice(0, 300), receivedAt: Date.now(), updatedAt: Date.now() });
+  } catch (e) {
+    if (e instanceof SpvError && (e.code === 'order_not_found' || e.code === 'order_closed')) await oref(id).update({ status: 'failed', error: 'order_closed', updatedAt: Date.now() });
+  }
+}
+/** Numéro saisi → chiffres NATIONAUX (comme SMSPVA, sans indicatif). L'indicatif n'est retiré que s'il est écrit avec « + » ou « 00 » ; sinon le numéro est pris tel quel. */
+export function nationalOf(input: string): { national: string; dial: string | null } {
+  const t = String(input).trim();
+  if (/^(\+|00)/.test(t)) { const p = parsePhoneNumberFromString(t.replace(/^00/, '+')); if (p) return { national: String(p.nationalNumber), dial: '+' + p.countryCallingCode }; }
+  return { national: t.replace(/\D/g, ''), dial: null };
+}
+export type Assign = { merchantId: string; phone: string; service: string; country: string; providerId?: number; code?: string; smsText?: string };
+/** ADMIN : rattache à un utilisateur un numéro acheté directement chez SMSPVA, pour qu'il le voie (et le code) dans son compte. Gratuit pour l'utilisateur, aucune écriture comptable. Rejouable : même numéro + même service = même commande. */
+export async function assignOrder(adminUid: string, i: Assign) {
+  if (!smspvaEnabled()) throw new HttpError(503, 'smspva_disabled');
+  const { national, dial: givenDial } = nationalOf(i.phone), service = String(i.service).trim(), country = String(i.country).trim().toUpperCase(), code = String(i.code ?? '').trim().slice(0, 40);
+  if (!/^\d{5,15}$/.test(national) || !OK_SERVICE.test(service) || !OK_COUNTRY.test(country)) throw new HttpError(400, 'invalid_request');
+  if (!(await db.doc(`merchants/${i.merchantId}`).get()).exists) throw new HttpError(404, 'merchant_not_found');
+  let providerId = Number.isInteger(i.providerId) && i.providerId! > 0 ? i.providerId! : 0, expiresIn = 0, text = String(i.smsText ?? '').slice(0, 300), foundCode = code;
+  const soft = async <T,>(f: () => Promise<T>) => { try { return await f(); } catch { return null; } };
+  if (!providerId) { const st = await soft(() => sp.getNumberStatus(national, service)); if (st?.orderId) providerId = Number(st.orderId); }   // retrouve la commande chez SMSPVA d'après le numéro (méthode numberstatus)
+  if (providerId) {
+    const cur = (await soft(() => sp.getOrders()))?.orders?.find(c => Number(c.orderId) === providerId); if (cur) { expiresIn = num(cur.orderExpireIn); if (!foundCode && cur.sms) { foundCode = String(cur.sms.code ?? '').trim(); text = text || String(cur.sms.fullText ?? '').slice(0, 300); } }
+    if (!foundCode) { const r = await soft(() => sp.receiveSms(providerId, partner())); if (r?.sms) { foundCode = String(r.sms.code ?? '').trim(); text = text || String(r.sms.fullText ?? '').slice(0, 300); } }
+  }
+  const id = `${i.merchantId}_adm_${providerId || national}_${service}`.replace(/[^A-Za-z0-9_-]/g, ''), ref = oref(id), now = Date.now();
+  const q = await soft(() => quote(country, service)); const dial = givenDial ?? dialCode(country);
+  const data = { merchantId: i.merchantId, kind: 'assigned', assignedBy: adminUid, service, serviceName: q?.serviceName ?? service, country, operator: 'any', voice: 0, national, phone: `${dial}${national}`, providerId: providerId || null, chargeUnits: 0, rebuyUnits: q?.chargeUnits ?? 0, quotedProviderUnits: 0,
+    status: foundCode ? 'received' : providerId ? 'waiting' : 'failed', ...(foundCode ? { code: foundCode, smsText: text, receivedAt: now } : {}), ...(!foundCode && !providerId ? { error: 'order_closed' } : {}), expiresAt: expiresIn > 0 ? now + expiresIn * 1000 : now + 15 * 60_000, requestedAt: now, updatedAt: now, lockUntil: 0 };
+  const prior = await ref.get();
+  if (prior.exists) { if (foundCode && prior.data()?.status !== 'received') await ref.update({ status: 'received', code: foundCode, smsText: text, receivedAt: now, updatedAt: now, error: null }); }
+  else await ref.set({ ...data, createdAt: FieldValue.serverTimestamp() });
+  await audit(adminUid, 'smspva.assign', { orderId: id, merchantId: i.merchantId, service, country, providerId: providerId || null, hasCode: !!foundCode });
+  await notify(i.merchantId, 'Numéro ajouté à votre compte', `Votre numéro ${data.phone} est disponible dans « SMSPVA numbers ».`).catch(() => {});
+  return { id, status: (await ref.get()).data()?.status as string, providerId: providerId || null, hasCode: !!foundCode };
+}
+/** ADMIN : rembourse une commande restée bloquée (numéro jamais livré, code jamais arrivé). Annule d'abord chez SMSPVA quand la commande y existe encore ; le remboursement n'a lieu qu'une fois. */
+export async function adminRefund(adminUid: string, id: string) {
+  const o = (await oref(id).get()).data(); if (!o) throw new HttpError(404, 'not_found'); if (o.kind === 'assigned') throw new HttpError(409, 'not_refundable');
+  if (o.providerId && ['waiting', 'preparing'].includes(o.status)) { try { await sp.cancelOrder(o.providerId); } catch { /* déjà fermée ou injoignable : décision de l'administrateur */ } }
+  const done = await release(id, 'admin_refund'); await audit(adminUid, 'smspva.refund', { orderId: id, merchantId: o.merchantId, done }); return done;
+}
+/** Synchronise (code, expiration, remboursement) les commandes ouvertes d'UN utilisateur : appelé à l'ouverture de son historique, pour qu'aucune commande ne reste bloquée même sans tâche planifiée. */
+export async function syncMine(uid: string) {
+  for (const status of ['waiting', 'preparing', 'review', 'reserved']) {
+    const s = await db.collection(col).where('merchantId', '==', uid).where('status', '==', status).limit(10).get();
+    await Promise.allSettled(s.docs.map(d => syncOrder(d.id)));
+  }
 }

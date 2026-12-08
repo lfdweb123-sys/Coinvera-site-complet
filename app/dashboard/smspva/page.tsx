@@ -13,7 +13,7 @@ const usd = (n: number | string | null | undefined) => n == null || n === '' || 
 const newRef = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}${Math.random().toString(16).slice(2)}`).replace(/-/g, '').slice(0, 32);
 const ST: Record<string, string> = { reserved: 'Achat en cours', review: 'Vérification', preparing: 'Préparation du numéro', waiting: 'En attente du code', received: 'Code reçu', failed: 'Remboursé' };
 const BADGE: Record<string, string> = { reserved: 'warn', review: 'warn', preparing: 'warn', waiting: 'warn', received: 'ok', failed: 'info' };
-const REASON: Record<string, string> = { user_cancel: 'Annulation acceptée.', timeout: 'Aucun code reçu dans le délai.', number_used: 'Numéro signalé comme inutilisable.', order_closed: 'Commande clôturée.', purchase_not_found: 'L’achat n’a pas abouti.', no_free_phones: 'Aucun numéro libre.', reuse_unavailable: 'Ce numéro ne peut pas être racheté.' };
+const REASON: Record<string, string> = { admin_refund: 'Commande remboursée par le support.', user_cancel: 'Annulation acceptée.', timeout: 'Aucun code reçu dans le délai.', number_used: 'Numéro signalé comme inutilisable.', order_closed: 'Commande clôturée.', purchase_not_found: 'L’achat n’a pas abouti.', no_free_phones: 'Aucun numéro libre.', reuse_unavailable: 'Ce numéro ne peut pas être racheté.' };
 const VOICE = [{ value: '0', label: 'Code par SMS' }, { value: '1', label: 'Identifiant d’appelant (caller-ID)' }, { value: '2', label: 'Appel vocal' }];
 const live = (o: any) => ['reserved', 'review', 'preparing', 'waiting'].includes(o.status);
 function useGet<T = any>(path: string | null) {
@@ -45,7 +45,7 @@ function Order({ first, onChange, onNew }: { first: any; onChange?: () => void; 
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}><button className="btn" disabled={busy} onClick={() => act(`/api/smspva/orders/${o.id}/cancel`)}><X size={15} /> Annuler et être remboursé</button>
         <button className="btn" disabled={busy} onClick={() => act(`/api/smspva/orders/${o.id}/report`)}><Undo2 size={15} /> Numéro inutilisable</button></div></>}
     {o.status === 'received' && <><div className="kv"><div>Code <b style={{ fontSize: 28, letterSpacing: 2 }}>{o.code || '—'}</b></div>{o.smsText ? <div className="mut">{o.smsText}</div> : null}</div>{o.code ? <CopyRow label="Copier le code" value={o.code} mono /> : null}
-      {o.canReuse && <div><button className="btn" disabled={busy} onClick={() => act(`/api/smspva/orders/${o.id}/reuse`, { ref: newRef() }, true)}><RefreshCw size={15} /> Racheter ce numéro ({usd(o.priceUsd)})</button></div>}</>}
+      {o.canReuse && <div><button className="btn" disabled={busy} onClick={() => act(`/api/smspva/orders/${o.id}/reuse`, { ref: newRef() }, true)}><RefreshCw size={15} /> Racheter ce numéro ({usd(o.reusePriceUsd ?? o.priceUsd)})</button></div>}</>}
     {o.status === 'failed' && <p className="okm" role="status">{REASON[o.error ?? ''] ?? 'La commande n’a pas abouti.'} {usd(o.priceUsd)} ont été remis sur votre solde.</p>}
     <Err m={e} /></div>;
 }

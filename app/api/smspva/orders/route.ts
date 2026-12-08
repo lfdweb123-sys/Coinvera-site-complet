@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import { byMerchant } from '@/lib/serialize';
 import { guard, REF } from '@/lib/smspva/guard';
-import { createOrder, view } from '@/lib/smspva/orders';
+import { createOrder, syncMine, view } from '@/lib/smspva/orders';
 // Historique de l'utilisateur (paginé).
 export const GET = guard(async (req, _c, u) => {
+  await syncMine(u.uid).catch(() => {});   // code reçu, expiration, remboursement : à jour dès l'ouverture de l'historique, sans dépendre d'une tâche planifiée
   const r = await byMerchant('smspva_orders', u.uid, req);
   return Response.json({ ...r, items: r.items.map((x: any) => view(x.id, x)) });
 });

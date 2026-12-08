@@ -10,8 +10,7 @@ vi.mock('@/lib/audit', () => ({ notify: async (_m: string, t: string) => { notif
 vi.mock('@/lib/receipt-events', () => ({ receiptPayment: async () => { notifs.push('receipt'); } }));
 vi.mock('@/lib/log', () => ({ info: () => {}, warn: () => {}, error: () => {} }));
 vi.mock('@/lib/processor', () => ({ createCharge: async () => ({ id: '999', checkout_url: 'https://proc/pay' }), getCharge: async () => ({ status: 'paid', amount: 5, fee: 0.1 }) }));
-vi.mock('@/lib/scarab/webhook', async () => { const c = await import('@/lib/scarabpay/client'); return { handleEvent: async () => { notifs.push('card'); }, verifyWebhook: (raw: string, h: string, s: string) => c.verifyWebhookSignature(raw, h, s) }; });
-import { POST } from '@/app/api/webhooks/scarab/route';
+import { POST } from '@/app/api/webhooks/scarabpay/route';
 import { createCollection, providerOf, readCollection, settleCollection, wantedProvider } from '@/lib/collect';
 import { createInvoice, verifyWebhookSignature, ScarabPayError } from '@/lib/scarabpay/client';
 
@@ -21,12 +20,12 @@ const INV = (o: any = {}) => ({ id: 'inv_8f2k1m0q7x3c9v5b4n6z', order_id: 'tx1',
 let handler: (method: string, path: string, body: any, auth: string) => [number, any]; const calls: { method: string; path: string; body: any; auth: string }[] = [];
 beforeEach(() => {
   for (const k of Object.keys(store)) delete store[k]; calls.length = 0; alerts.length = 0; notifs.length = 0; settle.mockClear(); settle.mockImplementation(async () => {});
-  process.env.SCARABPAY_API_KEY = 'sk_live_' + 'a'.repeat(30); process.env.SCARABPAY_TEST_API_KEY = 'sk_test_' + 'b'.repeat(30); process.env.SCARABPAY_WEBHOOK_SECRET = SECRET; delete process.env.COLLECTION_PROVIDER;
+  process.env.SCARABPAY_API_KEY = 'sk_live_' + 'a'.repeat(30); process.env.SCARABPAY_TEST_API_KEY = 'sk_test_' + 'b'.repeat(30); process.env.SCARABPAY_PAY_WEBHOOK_SECRET = SECRET; process.env.SCARABPAY_WEBHOOK_SECRET = 'secret-des-cartes'; delete process.env.COLLECTION_PROVIDER;
   vi.stubGlobal('fetch', async (u: URL, init: any) => { const url = new URL(String(u)); const c = { method: init.method, path: url.pathname.replace('/pay/api/v1', '') + url.search, body: init.body ? JSON.parse(init.body) : undefined, auth: init.headers.Authorization }; calls.push(c); const [s, j] = handler(c.method, c.path, c.body, c.auth); return new Response(JSON.stringify(j), { status: s }); });
   handler = () => [404, { error: { code: 'not_found' } }];
 });
 const tx = (o: any = {}) => { store['transactions/tx1'] = { merchantId: 'm1', amount: 20e6, mode: 'live', status: 'pending', processorChargeId: 'inv_8f2k1m0q7x3c9v5b4n6z', orderRef: 'o1', ...o }; };
-const hook = (event: string, data: any = INV(), o: any = {}, sig?: string) => { const raw = JSON.stringify({ id: 'evt_1', event, sandbox: false, data, ...o }); return POST(new Request('https://x/api/webhooks/scarab', { method: 'POST', body: raw, headers: { 'x-scarabpay-signature': sig ?? sign(raw), 'x-scarabpay-event': event } })); };
+const hook = (event: string, data: any = INV(), o: any = {}, sig?: string) => { const raw = JSON.stringify({ id: 'evt_1', event, sandbox: false, data, ...o }); return POST(new Request('https://x/api/webhooks/scarabpay', { method: 'POST', body: raw, headers: { 'x-scarabpay-signature': sig ?? sign(raw), 'x-scarabpay-event': event } })); };
 const paidApi = () => { handler = (m, p) => p.startsWith('/invoices/') ? [200, { data: INV() }] : p.startsWith('/payments') ? [200, { data: [{ id: 'pay_1', invoice_id: 'inv_8f2k1m0q7x3c9v5b4n6z', status: 'credited', fee: '0.10', net: '19.90' }], meta: { page: 1, pages: 1, total: 1 } }] : [404, {}]; };
 
 describe('signature des webhooks', () => {
@@ -85,8 +84,8 @@ describe('route webhook', () => {
     tx(); paidApi(); const r = await hook('invoice.paid'); expect(r.status).toBe(200);
     expect(settle).toHaveBeenCalledTimes(1); expect(settle).toHaveBeenCalledWith('tx1', { status: 'paid', amount: 20, fee: 0.1 }); expect(notifs).toEqual(['notify:Paiement confirmé', 'hook:payment.confirmed', 'receipt']);
   });
-  it('signature invalide : 400, aucun appel ni crédit', async () => { tx(); paidApi(); expect((await hook('invoice.paid', INV(), {}, sign('x'))).status).toBe(401); expect(settle).not.toHaveBeenCalled(); expect(calls.length).toBe(0); });
-  it('sans secret configuré : 503', async () => { delete process.env.SCARABPAY_WEBHOOK_SECRET; expect((await hook('invoice.paid')).status).toBe(503); });
+  it('signature invalide : 400, aucun appel ni crédit', async () => { tx(); paidApi(); expect((await hook('invoice.paid', INV(), {}, sign('x'))).status).toBe(400); expect(settle).not.toHaveBeenCalled(); expect(calls.length).toBe(0); });
+  it('sans secret configuré : 503', async () => { delete process.env.SCARABPAY_PAY_WEBHOOK_SECRET; expect((await hook('invoice.paid')).status).toBe(503); });
   it('le webhook seul ne suffit pas : facture non payée chez ScarabPay = rien n’est crédité', async () => {
     tx(); handler = (_m, p) => p.startsWith('/invoices/') ? [200, { data: INV({ status: 'pending' }) }] : [404, {}]; expect((await hook('invoice.paid')).status).toBe(200); expect(settle).not.toHaveBeenCalled();
   });
@@ -111,12 +110,9 @@ describe('route webhook', () => {
     expect(store['transactions/tx1']).toMatchObject({ amount: 10e6, expectedAmount: 20e6, partial: true }); expect(settle).toHaveBeenCalledWith('tx1', expect.objectContaining({ amount: 10, expected: 20 })); expect(notifs).toContain('hook:payment.confirmed'); expect(alerts).toEqual([]);
   });
   it('settleCollection ne relève jamais le montant d’une transaction', async () => { tx(); await settleCollection('tx1', { status: 'paid', amount: 30, fee: 0, expected: 40 }); expect(store['transactions/tx1'].amount).toBe(20e6); });
-  it('même webhook que les cartes : les événements de carte vont toujours au traitement des cartes', async () => {
-    const raw = JSON.stringify({ type: 'card.created', data: {} }); const r = await POST(new Request('https://x', { method: 'POST', body: raw, headers: { 'x-scarabpay-signature': sign(raw), 'x-scarabpay-delivery': 'd1' } })); expect(r.status).toBe(200); expect(notifs).toEqual(['card']);
-  });
-  it('secret propre au projet d’encaissement accepté en plus du secret des cartes', async () => {
-    process.env.SCARABPAY_PAY_WEBHOOK_SECRET = 'autre'; tx(); paidApi(); const raw = JSON.stringify({ event: 'invoice.paid', sandbox: false, data: INV() }); const t = Math.floor(Date.now() / 1000);
-    const r = await POST(new Request('https://x', { method: 'POST', body: raw, headers: { 'x-scarabpay-signature': sign(raw, t, 'autre') } })); delete process.env.SCARABPAY_PAY_WEBHOOK_SECRET; expect(r.status).toBe(200); expect(settle).toHaveBeenCalledTimes(1);
+  it('le secret des cartes n’est PAS accepté ici (endpoints et secrets séparés)', async () => {
+    tx(); paidApi(); const raw = JSON.stringify({ event: 'invoice.paid', sandbox: false, data: INV() }); const r = await POST(new Request('https://x', { method: 'POST', body: raw, headers: { 'x-scarabpay-signature': sign(raw, undefined, 'secret-des-cartes') } }));
+    expect(r.status).toBe(400); expect(settle).not.toHaveBeenCalled();
   });
   it('ping et événements sans objet : 200 sans rien faire', async () => { expect((await hook('ping', {})).status).toBe(200); expect((await hook('deposit.received', { id: 'x' })).status).toBe(200); expect(calls.length).toBe(0); });
 });

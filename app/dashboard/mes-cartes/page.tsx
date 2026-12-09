@@ -68,7 +68,7 @@ export default function MesCartes() {
   if (d.error && !x) return <><PageHead title="Mes cartes" /><p className="err" role="alert">{d.error}</p></>;
   const cards: any[] = (x?.cards ?? []).filter((c: any) => c.status !== 'terminated' && c.status !== 'failed');
   return <>
-    <PageHead title="Mes cartes" sub="Vos cartes virtuelles standard et Virtuals cards pro : affichez, rechargez et gérez chaque carte directement."><RoundAction icon={Plus} label="carte standard" href="/dashboard/cards" /><RoundAction icon={Plus} label="carte pro" href="/dashboard/carte-pro?new=1" primary /></PageHead>
+    <PageHead title="Mes cartes" sub="Vos cartes virtuelles standard et Virtuals cards pro : affichez, rechargez et gérez chaque carte directement." actions="between"><RoundAction icon={Plus} label="carte standard" href="/dashboard/cards" /><RoundAction icon={Plus} label="carte pro" href="/dashboard/carte-pro?new=1" primary /></PageHead>
     <ReserveBanner />
     <DeclineNote />
     {!x && !sx ? <p className="mut" role="status">Chargement…</p> : !cards.length && !stdCards.length ? <Empty title="Aucune carte pour le moment" hint="Achetez votre première carte depuis Virtuals cards pro ou Virtuals cards standard." /> : <>

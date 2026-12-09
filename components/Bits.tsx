@@ -14,7 +14,7 @@ export function RoundAction({ icon: Icon, label, href, onClick, primary, disable
   const body = <><span className={`rb-c${primary ? ' p' : ''}`}><Icon size={20} aria-hidden /></span><span className="rb-t">{label}</span></>;
   return href ? <Link href={href} className="rb" aria-label={label}>{body}</Link> : <button type="button" className="rb" aria-label={label} onClick={onClick} disabled={disabled}>{body}</button>;
 }
-export const PageHead = ({ title, sub, children }: { title: string; sub?: string; children?: React.ReactNode }) => <div className="phead"><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div><div className={Array.isArray(children) || (children as any)?.type === RoundAction ? 'rbs' : undefined} style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>{children}</div></div>;
+export const PageHead = ({ title, sub, children, actions }: { title: string; sub?: string; children?: React.ReactNode; actions?: 'start' | 'end' | 'between' }) => <div className="phead"><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div><div className={(Array.isArray(children) || (children as any)?.type === RoundAction ? 'rbs' : '') + (actions ? ' rbs-' + actions : '') || undefined} style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>{children}</div></div>;
 export function Copy({ text }: { text: string }) {
   const [ok, setOk] = useState(false);
   return <button className="btn sm" onClick={() => { navigator.clipboard.writeText(text); setOk(true); setTimeout(() => setOk(false), 1500); }}>{ok ? 'Copié' : 'Copier'}</button>;

@@ -1,4 +1,4 @@
-import { esc } from './brevo';
+import { esc, greetName, NAME_MARK } from './brevo';
 import { SITE } from './site';
 // E-mails transactionnels Coinvera : un seul gabarit pour tous (codes, notifications, reçus, support, alertes).
 // Mise en page en tableaux et styles EN LIGNE (compatible Gmail, Outlook, mode sombre automatique) + un bloc <style> statique pour l'affichage mobile (sans donnée variable), une seule colonne fluide de 560 px max, aucun script.
@@ -7,21 +7,14 @@ const T = (s: string) => esc(s).replace(/\r?\n/g, '<br>');
 const C = { navy: '#0A1535', ink: '#111827', mut: '#5b6477', line: '#e3e8f2', soft: '#f6f8fc', ok: '#12b76a' };
 const FONT = "font-family:-apple-system,'Segoe UI',Roboto,Arial,Helvetica,sans-serif;";
 const DOCS = 'https://docs.coinvera.me';
-/** Nom affiché après « Bonjour » : le nom enregistré ; à défaut, la partie avant « @ » de l'e-mail, mise en forme (jean.dupont → Jean Dupont). */
-export function greetName(name?: unknown, email?: unknown): string | undefined {
-  const n = typeof name === 'string' ? name.replace(/\s+/g, ' ').trim() : '';
-  if (n) return n.slice(0, 80);
-  const l = typeof email === 'string' ? email.split('@')[0] : '';
-  const w = l.replace(/[._\-+]+/g, ' ').replace(/\d+/g, '').replace(/\s+/g, ' ').trim();
-  return w ? w.replace(/(^|\s)\p{L}/gu, c => c.toUpperCase()).slice(0, 40) : undefined;
-}
+export { greetName };
 export type MailRow = [label: string, value: string];
 export function simpleEmail(p: { title: string; name?: string; highlight?: string; paragraphs?: string[]; rows?: MailRow[]; code?: string; link?: { href: string; label: string }; note?: string }) {
   const support = process.env.SUPPORT_EMAIL ? `<a href="mailto:${esc(process.env.SUPPORT_EMAIL)}" style="color:${C.navy};font-weight:600;">${esc(process.env.SUPPORT_EMAIL)}</a> ou ` : '';
   // Titre : la partie « highlight » (montant, état…) est mise en valeur en vert.
   let title = esc(p.title); const hl = p.highlight ? esc(p.highlight) : '';
   if (hl && title.includes(hl)) title = title.replace(hl, `<span style="color:${C.ok};">${hl}</span>`);
-  const greet = `<p class="em-g" style="margin:0 0 12px;font-size:14px;color:${C.ink};">Bonjour${p.name ? ' ' + esc(p.name) : ''},</p>`;
+  const greet = `<p class="em-g" style="margin:0 0 12px;font-size:14px;color:${C.ink};">Bonjour ${p.name ? esc(p.name) : NAME_MARK},</p>`;
   const paras = (p.paragraphs ?? []).map((x, i) => `<p class="em-t" style="margin:0 0 12px;font-size:14px;line-height:1.5;word-break:break-word;color:${i === 0 ? C.mut : C.ink};">${T(x)}</p>`).join('');
   const code = p.code ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;margin:6px 0 18px;"><tr><td class="em-c" align="center" style="padding:12px 8px;background:${C.soft};border:1px solid ${C.line};border-radius:10px;font-family:Consolas,Menlo,'Courier New',monospace;font-size:26px;line-height:1.2;letter-spacing:5px;font-weight:700;color:${C.navy};">${esc(p.code)}</td></tr></table>` : '';
   const rows = p.rows?.length ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;margin:6px 0 20px;background:${C.soft};border:1px solid ${C.line};border-radius:12px;border-collapse:separate;">${p.rows.map(([k, v], i) =>

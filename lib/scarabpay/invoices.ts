@@ -3,7 +3,7 @@ import { alertAdmins } from '@/lib/admin-alert';
 import { readCollection, settleCollection } from '@/lib/collect';
 import { info, warn, error } from '@/lib/log';
 import { notifyMerchant } from '@/lib/webhooks';
-import { notify } from '@/lib/audit';
+import { notify, merchantLabel } from '@/lib/audit';
 import { receiptPayment } from '@/lib/receipt-events';
 // Événements « invoice.* » de ScarabPay (encaissements), reçus sur le webhook ScarabPay déjà déclaré (/api/webhooks/scarab) : aucune action manuelle.
 // Un webhook seul ne crédite jamais : l'état réel de la facture est relu chez ScarabPay (readCollection). Paiement tardif complet ou incomplet : crédité automatiquement (voir collect.ts).
@@ -23,7 +23,7 @@ export async function handleInvoiceEvent(name: string, ev: any): Promise<Respons
   } catch (e) {
     const m = (e as Error).message;
     if (m === 'amount_mismatch' || m === 'invalid_net' || m === 'order_mismatch') {   // incohérence définitive (jamais attendue) : on prévient, sans réessayer
-      error('scarabpay.settle_rejected', { invoiceId, txId, message: m }); await alertAdmins('Paiement ScarabPay non crédité', ['Un paiement confirmé par ScarabPay a été refusé par les contrôles de cohérence. Le marchand n’a pas été crédité.'], [['Transaction', txId], ['Facture', invoiceId], ['Motif', m]]); return new Response('OK');
+      error('scarabpay.settle_rejected', { invoiceId, txId, message: m }); await alertAdmins('Paiement ScarabPay non crédité', ['Un paiement confirmé par ScarabPay a été refusé par les contrôles de cohérence. Le marchand n’a pas été crédité.'], [...(d.merchantId ? [['Utilisateur', await merchantLabel(String(d.merchantId)).catch(() => String(d.merchantId))] as [string, string]] : []), ['Transaction', txId], ['Facture', invoiceId], ['Motif', m]]); return new Response('OK');
     }
     error('scarabpay.webhook_failed', { invoiceId, txId, message: m }); return new Response('retry', { status: 500 });
   }

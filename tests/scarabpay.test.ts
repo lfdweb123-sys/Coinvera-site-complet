@@ -6,7 +6,7 @@ vi.mock('@/lib/firebase-admin', () => ({ db: { doc: (p: string) => ({ get: async
 vi.mock('@/lib/settle', () => ({ settlePayment: settle }));
 vi.mock('@/lib/admin-alert', () => ({ alertAdmins: async (s: string) => { alerts.push(s); } }));
 vi.mock('@/lib/webhooks', () => ({ notifyMerchant: async (_m: string, e: string) => { notifs.push('hook:' + e); } }));
-vi.mock('@/lib/audit', () => ({ notify: async (_m: string, t: string) => { notifs.push('notify:' + t); } }));
+vi.mock('@/lib/audit', () => ({ merchantLabel: async () => 'Nom · mail@x.co', notify: async (_m: string, t: string) => { notifs.push('notify:' + t); } }));
 vi.mock('@/lib/receipt-events', () => ({ receiptPayment: async () => { notifs.push('receipt'); } }));
 vi.mock('@/lib/log', () => ({ info: () => {}, warn: () => {}, error: () => {} }));
 vi.mock('@/lib/processor', () => ({ createCharge: async () => ({ id: '999', checkout_url: 'https://proc/pay' }), getCharge: async () => ({ status: 'paid', amount: 5, fee: 0.1 }) }));

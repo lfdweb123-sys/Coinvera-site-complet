@@ -8,7 +8,7 @@ import * as rent from './rental';
 import { Period } from './rental';
 import { providerText, smspvaEnabled, SpvError } from './api';
 import { chargeFor, countryName, toUnitsOrNull } from './catalog';
-import { alertOnce, assertProviderFunds, publicError } from './orders';
+import { alertOnce, assertProviderFunds, publicError, userRows } from './orders';
 // Location de numéros SMSPVA à la semaine ou au mois (API rent.php), payée uniquement avec le solde disponible.
 //   Écritures en partie double (mêmes comptes que les numéros de vérification) :
 //     réservation  available → smspva_reserved      règlement (numéro délivré) smspva_reserved → platform:revenue      échec / aucun numéro  smspva_reserved → available
@@ -129,7 +129,7 @@ async function buy(id: string) {
     const code = e instanceof SpvError ? e.code : 'provider_unauthorized';
     const real = providerText(e); if (real) await rref(id).update({ providerError: real }).catch(() => {});
     await release(id, code);
-    if (e instanceof SpvError && e.code === 'provider_balance') await alertOnce('balance', 'Compte SMSPVA à recharger', ['SMSPVA a refusé une location de numéro : solde insuffisant. L’utilisateur a été remboursé automatiquement.', 'Rechargez le compte SMSPVA pour rétablir le service.']);
+    if (e instanceof SpvError && e.code === 'provider_balance') await alertOnce('balance', 'Compte SMSPVA à recharger', ['SMSPVA a refusé une location de numéro : solde insuffisant. L’utilisateur a été remboursé automatiquement.', 'Rechargez le compte SMSPVA pour rétablir le service.'], await userRows(rref, id));
     if (!(e instanceof SpvError)) throw e;
     const [status, pub] = publicError(e.code); throw new HttpError(status, pub, real ? { providerError: real } : undefined);
   }

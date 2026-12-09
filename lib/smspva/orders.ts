@@ -1,6 +1,6 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import { HttpError } from '../auth';
-import { audit, notify } from '../audit';
+import { audit, notify, merchantLabel } from '../audit';
 import { alertAdmins } from '../admin-alert';
 import { parsePhoneNumberFromString } from 'libphonenumber-js/min';
 import { dialCode } from '../numbers/phone';
@@ -25,6 +25,10 @@ const col = 'smspva_orders';
 const oref = (id: string) => db.doc(`${col}/${id}`);
 const num = (v: unknown) => (typeof v === 'number' && isFinite(v) ? v : 0);
 const cc = (c: string) => (String(c).startsWith('+') ? String(c) : '+' + String(c));
+/** Ligne « Utilisateur » (nom · e-mail) d'une commande ou location, pour les alertes à l'exploitant. */
+export async function userRows(r: (id: string) => FirebaseFirestore.DocumentReference, id: string): Promise<[string, string][]> {
+  try { const uid = (await r(id).get()).data()?.merchantId; return uid ? [['Utilisateur', await merchantLabel(String(uid))]] : []; } catch { return []; }
+}
 /** Alerte e-mail à l'exploitant, au plus une par heure et par motif (jamais bloquante). Typiquement : compte SMSPVA à recharger. */
 export async function alertOnce(key: string, subject: string, paragraphs: string[], rows: [string, string][] = []) {
   try {
@@ -123,7 +127,7 @@ async function purchase(id: string) {
     const code = e instanceof SpvError ? e.code : 'provider_unauthorized';   // erreur locale avant tout appel (clé absente) : rien n'est parti chez SMSPVA
     const real = providerText(e); if (real) await oref(id).update({ providerError: real }).catch(() => {});   // l'erreur réelle de SMSPVA reste sur la commande (utilisateur et admin)
     await release(id, code);
-    if (e instanceof SpvError && e.code === 'provider_balance') await alertOnce('balance', 'Compte SMSPVA à recharger', ['SMSPVA a refusé une commande de numéro : solde insuffisant. L’utilisateur a été remboursé automatiquement.', 'Rechargez le compte SMSPVA pour rétablir le service.']);
+    if (e instanceof SpvError && e.code === 'provider_balance') await alertOnce('balance', 'Compte SMSPVA à recharger', ['SMSPVA a refusé une commande de numéro : solde insuffisant. L’utilisateur a été remboursé automatiquement.', 'Rechargez le compte SMSPVA pour rétablir le service.'], await userRows(oref, id));
     if (!(e instanceof SpvError) || ['provider_balance', 'provider_unauthorized', 'provider_limited'].includes(e.code)) warn('smspva.provider_problem', { orderId: id, code, detail: e instanceof SpvError ? e.detail : String((e as Error)?.message) });   // l'exploitant lit l'alerte dans les journaux
     if (!(e instanceof SpvError)) throw e;
     const [status, pub] = publicError(e.code); throw new HttpError(status, pub, real ? { providerError: real } : undefined);
@@ -184,7 +188,7 @@ export async function syncOrder(id: string) {
     if (!(e instanceof SpvError)) return;
     if (e.code === 'order_not_found') { await release(id, 'purchase_not_found'); return; }
     if (e.code === 'order_closed') { await release(id, 'order_closed'); return; }
-    if (e.code === 'provider_balance') { warn('smspva.sms_unpaid', { orderId: id, detail: e.detail }); await alertOnce('unpaid', 'SMS reçu mais compte SMSPVA à recharger', ['SMSPVA a reçu un SMS pour une commande mais ne peut pas le facturer : solde insuffisant. Rechargez le compte SMSPVA : le code sera alors livré à l’utilisateur. Sans recharge, il est remboursé à l’expiration.'], [['Commande', id]]); }   // SMS reçu mais SMSPVA ne peut pas le facturer
+    if (e.code === 'provider_balance') { warn('smspva.sms_unpaid', { orderId: id, detail: e.detail }); await alertOnce('unpaid', 'SMS reçu mais compte SMSPVA à recharger', ['SMSPVA a reçu un SMS pour une commande mais ne peut pas le facturer : solde insuffisant. Rechargez le compte SMSPVA : le code sera alors livré à l’utilisateur. Sans recharge, il est remboursé à l’expiration.'], [...await userRows(oref, id), ['Commande', id]]); }   // SMS reçu mais SMSPVA ne peut pas le facturer
     else if (e.code !== 'sms_pending') return;   // erreur réseau ou serveur : on réessaiera
   }
   if (now > num(o.expiresAt) + GRACE_MS) await expire(id, o);

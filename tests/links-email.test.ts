@@ -7,7 +7,7 @@ vi.mock('@/lib/auth', () => ({ requireUser: async () => ({ uid: 'm1', role: 'mer
 vi.mock('@/lib/ratelimit', () => ({ rateLimit: async () => {} }));
 vi.mock('@/lib/log', () => ({ info: () => {}, warn: () => {}, error: () => {} }));
 vi.mock('@/lib/serialize', () => ({ byMerchant: async () => ({ items: [] }) }));
-vi.mock('@/lib/brevo', () => ({ esc: (s: string) => s, sendMail: async (to: string, subject: string, html: string) => { if (state.fail) throw new Error('brevo_500'); mails.push({ to, subject, html }); } }));
+vi.mock('@/lib/brevo', () => ({ esc: (s: string) => s, NAME_MARK: '%%NAME%%', greetName: (n: any, e: any) => (typeof n === 'string' && n.trim()) || String(e ?? '').split('@')[0] || undefined, sendMail: async (to: string, subject: string, html: string) => { if (state.fail) throw new Error('brevo_500'); mails.push({ to, subject, html }); } }));
 import { POST } from '@/app/api/links/route';
 const post = (b: any) => POST(new Request('http://x/api/links', { method: 'POST', body: JSON.stringify(b) }));
 beforeEach(() => { for (const k of Object.keys(store)) delete store[k]; mails.length = 0; state.fail = false; process.env.BREVO_API_KEY = 'k'; process.env.SUPPORT_EMAIL = 's@x.io'; store['merchants/m1'] = { businessName: 'Boutique Awa' }; });

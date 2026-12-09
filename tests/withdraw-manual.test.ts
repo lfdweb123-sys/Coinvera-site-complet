@@ -5,7 +5,7 @@ const ref = (p: string): any => ({ path: p, id: p.split('/').pop(), get: async (
 return { store, ref }; });
 vi.mock('@/lib/firebase-admin', () => ({ db: { doc: ref, collection: (c: string) => ({ doc: (id = 'auto' + Math.random().toString(36).slice(2)) => ref(`${c}/${id}`), where: (f: string, _op: string, v: any) => { const q: any = { limit: () => q, get: async () => ({ docs: Object.keys(store).filter(k => k.startsWith(c + '/') && store[k][f] === v).map(k => ({ id: k.slice(c.length + 1), data: () => store[k] })) }) }; return q; } }), runTransaction: async (fn: any) => fn({ get: async (r: any) => r.get(), set: (r: any, u: any, o?: any) => { store[r.path] = o?.merge ? { ...store[r.path], ...u } : u; }, create: (r: any, u: any) => { if (r.path in store) throw new Error('exists'); store[r.path] = u; }, update: (r: any, u: any) => { store[r.path] = { ...store[r.path], ...u }; } }) } }));
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: { serverTimestamp: () => 'TS' } }));vi.mock('firebase-admin/firestore', () => ({ FieldValue: { serverTimestamp: () => 'TS' } }));
-vi.mock('@/lib/audit', () => ({ notify: vi.fn(async () => {}), merchantEmail: vi.fn(async () => 'client@example.com'), audit: vi.fn(async () => {}) }));
+vi.mock('@/lib/audit', () => ({ notify: vi.fn(async () => {}), merchantEmail: vi.fn(async () => 'client@example.com'), merchantLabel: vi.fn(async () => 'Client · client@example.com'), audit: vi.fn(async () => {}) }));
 vi.mock('@/lib/receipt-events', () => ({ receiptWithdrawal: vi.fn(async () => {}) }));
 const alert = vi.hoisted(() => ({ fn: vi.fn(async () => {}) }));
 vi.mock('@/lib/admin-alert', () => ({ alertAdmins: alert.fn }));

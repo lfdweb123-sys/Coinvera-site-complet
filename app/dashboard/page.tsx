@@ -1,19 +1,19 @@
 'use client';
 import Link from 'next/link';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Percent, Wallet, Lock, CreditCard, ShieldCheck, ArrowRight } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Percent, Wallet, Lock, CreditCard, ShieldCheck, ArrowRight, KeyRound } from 'lucide-react';
 import { useData } from '@/lib/client';
-import { Badge, day, Empty, PageHead, Stat, usd } from '@/components/Bits';
+import { Badge, day, Empty, PageHead, RoundAction, Stat, usd } from '@/components/Bits';
 import DataTable from '@/components/DataTable';
 export default function Overview() {
   const cs = useData('/api/cards-summary'), b = useData('/api/balance'), t = useData('/api/transactions?size=100'), w = useData('/api/withdrawals?size=5');
   const tx: any[] = t.data?.items ?? [], wd: any[] = w.data?.items ?? [];
   const per: Record<string, number> = {}; tx.filter(x => x.status === 'confirmed').forEach(x => { const k = x.createdAt?.slice(0, 10); per[k] = (per[k] ?? 0) + Number(x.amount); });
   const chart = Object.entries(per).sort().map(([d, v]) => ({ d: d.slice(5), v })); const d = b.data;
-  return <div className="stack"><PageHead title="Vue d’ensemble" sub="L’activité de votre compte en un coup d’œil."><Link className="btn" href="/dashboard/withdrawals">Retirer</Link><Link className="btn p" href="/dashboard/api">Clés API</Link></PageHead>
+  return <div className="stack"><PageHead title="Vue d’ensemble" sub="L’activité de votre compte en un coup d’œil."><RoundAction icon={ArrowUpFromLine} label="retirer" href="/dashboard/withdrawals" /><RoundAction icon={KeyRound} label="clés api" href="/dashboard/api" primary /><RoundAction icon={CreditCard} label="cartes" href={cs.data?.standard > 0 || cs.data?.pro > 0 ? '/dashboard/mes-cartes' : '/dashboard/cards'} /></PageHead>
     {(() => { const has = cs.data?.standard > 0 || cs.data?.pro > 0;   // au moins une carte : plus de cadres de présentation, juste le bouton « Mes cartes »
       if (cs.loading) return null;
-      if (has) return <div className="cpro-b"><Link className="btn p lg" href="/dashboard/mes-cartes"><CreditCard size={18} /> Mes cartes <ArrowRight size={16} /></Link></div>;
+      if (has) return null;   // le bouton « cartes » est dans la rangée d'actions en haut de page
       return <section className="cpro" aria-label="Activer une carte">
         <div className="cpro-i"><div className="cpro-t"><span className="cpro-ic"><CreditCard size={22} /></span><h3>Virtuals cards standard</h3></div>
           <p>Carte virtuelle Visa ou Mastercard rechargeable pour payer en ligne, sans compte bancaire.</p>

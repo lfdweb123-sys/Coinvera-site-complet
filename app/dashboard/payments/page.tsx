@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Copy, Plus } from 'lucide-react';
 import { api, msg, useData } from '@/lib/client';
-import { Badge, day, PageHead, usd } from '@/components/Bits';
+import { Badge, day, PageHead, RoundAction, usd } from '@/components/Bits';
 import DataTable from '@/components/DataTable';
 import { useConfirm } from '@/components/Confirm';
 import { CopyRow } from '@/components/CopyBtn';
@@ -13,7 +13,7 @@ export default function Links() {
   const [open, setOpen] = useState(false), [copied, setCopied] = useState('');
   const activated = !!keys.data?.activation?.activated;
   const copy = (u: string) => { navigator.clipboard.writeText(u); setCopied(u); setTimeout(() => setCopied(''), 1500); };
-  return <div className="stack"><PageHead title="Liens de paiement" sub="Créez des liens à partager par email, message ou réseaux sociaux pour encaisser sans site web."><button className="btn p" onClick={() => setOpen(true)}><Plus size={16} />Créer un lien</button></PageHead>
+  return <div className="stack"><PageHead title="Liens de paiement" sub="Créez des liens à partager par email, message ou réseaux sociaux pour encaisser sans site web."><RoundAction icon={Plus} label="créer un lien" onClick={() => setOpen(true)} primary /></PageHead>
     {!activated && <div className="card" style={{ background: 'var(--warnsoft)', borderColor: '#F3DDA5', display: 'flex', gap: 14, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}><div><b>Activation requise</b><div style={{ fontSize: 14 }}>Vos liens ne pourront encaisser des paiements qu’une fois votre compte activé.</div></div><Link href="/dashboard/activate" className="btn p">Activer mon compte</Link></div>}
     <DataTable loading={loading} rows={data?.items ?? []} empty="Aucun lien de paiement" emptyHint="Créez votre premier lien pour encaisser un paiement en quelques secondes." server={{ total: data?.total ?? 0, page, size: 10, onPage: setPage }}
       cols={[{ key: 'title', label: 'Lien', render: l => <><b>{l.title}</b><div className="mut mono" style={{ fontSize: 12 }}>{l.url}</div></> }, { key: 'amount', label: 'Montant', right: true, num: true, render: l => usd(l.amount) }, { key: 'uses', label: 'Utilisations', right: true, num: true }, { key: 'createdAt', label: 'Créé', render: l => day(l.createdAt) }, { key: 'active', label: 'Statut', render: l => <Badge s={l.active ? 'active' : 'revoked'} /> },

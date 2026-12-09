@@ -491,3 +491,14 @@ body{top:0!important}.skiptranslate>iframe,iframe.skiptranslate,.goog-te-banner-
 .hq-pop{display:flex;flex-wrap:wrap;gap:10px}.hq-pop .chip{cursor:pointer;text-align:left}.hq-h{font-size:22px;margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}.hq-cat{margin-left:10px;font-weight:500;font-size:12px;color:var(--mut);background:var(--soft);padding:2px 9px;border-radius:999px;white-space:nowrap}
 .hq-link{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--mut);font:inherit;font-size:13px;cursor:pointer;padding:4px 0 14px}.hq-link:hover{color:var(--brand)}.hq-x{position:absolute;right:10px;top:12px;width:34px;height:34px;border:0;border-radius:9px;background:none;color:var(--ink2);cursor:pointer;display:grid;place-items:center}.hq-x:hover{background:var(--soft)}
 details.faq{scroll-margin-top:90px}
+
+/* Boutons d'action ronds : icône seule + petit texte en minuscules, sur une seule ligne, sur tous les écrans */
+.rbs{flex-wrap:nowrap!important;gap:14px!important;align-items:flex-start}
+.rb{display:inline-flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;padding:0;color:var(--ink2);cursor:pointer;text-decoration:none;min-width:56px;max-width:84px;font:inherit}
+.rb-c{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:1px solid var(--line2);background:var(--bg);color:var(--ink);transition:background .15s,border-color .15s,transform .15s}
+.rb-c.p{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 1px 2px rgba(34,85,232,.3)}
+.rb:hover .rb-c{background:var(--soft);border-color:#C3CCDD;transform:translateY(-1px)}.rb:hover .rb-c.p{background:var(--brand);filter:brightness(1.08)}
+.rb:focus-visible{outline:3px solid rgba(34,85,232,.35);outline-offset:3px;border-radius:12px}.rb:disabled{opacity:.55;cursor:not-allowed}
+.rb-t{font-size:10px;line-height:1.15;text-transform:lowercase;text-align:center;color:var(--mut);letter-spacing:.01em;overflow-wrap:anywhere}
+@media(max-width:1000px){.phead>div.rbs{justify-content:center}.phead>div.rbs>.rb{flex:0 0 auto}}
+html[data-theme=dark] .rb-c.p{color:#fff}

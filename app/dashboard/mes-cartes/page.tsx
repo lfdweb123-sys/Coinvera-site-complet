@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Check, Copy, Eye, EyeOff, Plus, Settings2, Snowflake, Flame } from 'lucide-react';
 import { api, msg, useData } from '@/lib/client';
-import { Empty, PageHead } from '@/components/Bits';
+import { Empty, PageHead, RoundAction } from '@/components/Bits';
 import ProCard from '@/components/ProCard';
 import { CardDrawer, StdCardDrawer, StatusPill, money } from '@/components/ProCards';
 import { Err } from '@/components/Wizard';
@@ -68,7 +68,7 @@ export default function MesCartes() {
   if (d.error && !x) return <><PageHead title="Mes cartes" /><p className="err" role="alert">{d.error}</p></>;
   const cards: any[] = (x?.cards ?? []).filter((c: any) => c.status !== 'terminated' && c.status !== 'failed');
   return <>
-    <PageHead title="Mes cartes" sub="Vos cartes virtuelles standard et Virtuals cards pro : affichez, rechargez et gérez chaque carte directement."><Link href="/dashboard/cards" className="btn"><Plus size={16} aria-hidden /> Carte standard</Link><Link href="/dashboard/carte-pro?new=1" className="btn p"><Plus size={16} aria-hidden /> Carte pro</Link></PageHead>
+    <PageHead title="Mes cartes" sub="Vos cartes virtuelles standard et Virtuals cards pro : affichez, rechargez et gérez chaque carte directement."><RoundAction icon={Plus} label="carte standard" href="/dashboard/cards" /><RoundAction icon={Plus} label="carte pro" href="/dashboard/carte-pro?new=1" primary /></PageHead>
     <ReserveBanner />
     <DeclineNote />
     {!x && !sx ? <p className="mut" role="status">Chargement…</p> : !cards.length && !stdCards.length ? <Empty title="Aucune carte pour le moment" hint="Achetez votre première carte depuis Virtuals cards pro ou Virtuals cards standard." /> : <>

@@ -2,7 +2,8 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { api, msg, useData } from '@/lib/client';
-import { Badge, Copy, day, PageHead } from '@/components/Bits';
+import { ScrollText } from 'lucide-react';
+import { Badge, Copy, day, PageHead, RoundAction } from '@/components/Bits';
 import { useConfirm } from '@/components/Confirm';
 import DataTable from '@/components/DataTable';
 import { useBulk } from '@/components/Bulk';
@@ -13,7 +14,7 @@ export default function Keys() {
   const act = data?.activation ?? {}; const left = Math.max(0, (pr.data?.freeTrials ?? 2) - (act.trialsUsed ?? 0));
   const state = act.activated ? 'API activée' : left > 0 ? `Mode test : ${left} essai(s) gratuit(s) restant(s)` : 'En attente d’activation';
   const run = async (f: () => Promise<any>) => { setErr(''); try { await f(); } catch (e) { setErr(msg(e)); } };
-  return <div className="stack"><PageHead title="API & Développeurs" sub="Clés, activation et journal des requêtes."><Link className="btn" href="/dashboard/api/logs">Journal des requêtes</Link></PageHead>
+  return <div className="stack"><PageHead title="API & Développeurs" sub="Clés, activation et journal des requêtes."><RoundAction icon={ScrollText} label="journal" href="/dashboard/api/logs" /></PageHead>
     <div className="card"><div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}><h3>{state}</h3>{act.activated ? <Badge s="active" /> : <Badge s="pending" />}</div>
       <p className="mut" style={{ margin: '8px 0 14px' }}>Deux essais gratuits (opérations de test). Ensuite, un paiement unique de {pr.data?.apiActivationUsd ?? 50} USD active la production ; l’accès n’est activé qu’après confirmation du paiement côté serveur.</p>
       {!act.activated && <Link className="btn p" href="/dashboard/activate">Activer mon compte</Link>}</div>

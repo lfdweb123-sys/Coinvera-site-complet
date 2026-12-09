@@ -1,6 +1,6 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import { HttpError } from '../auth';
-import { notify } from '../audit';
+import { audit, notify } from '../audit';
 import { db } from '../firebase-admin';
 import { postEntry, readBal, writeBal } from '../ledger';
 import { warn } from '../log';
@@ -179,7 +179,7 @@ export async function syncMine(uid: string) {
   let list: Awaited<ReturnType<typeof rent.orders>>; try { list = await rent.orders(); } catch { return; }
   for (const o of act.slice(0, 50)) {
     const l = list.find(x => x.id === o.providerId); const now = Date.now(); const patch: Record<string, unknown> = {};
-    if (l) { patch.until = l.until; patch.canProlong = l.canprolong !== false; patch.hasNewSms = !!l.hasnewsms; }
+    if (l) { patch.until = l.until; patch.canProlong = l.canprolong !== false; patch.canProlongUntil = num(Number(l.canprolonguntil)) || null; patch.hasNewSms = !!l.hasnewsms; }
     const until = secs(num(l?.until ?? o.until)) * 1000;
     if (until && now > until && (l || now > until + DAY * 1000)) patch.status = 'expired';   // absente de la liste après l'échéance : fermée
     if (Object.keys(patch).length) await rref(o.id).update({ ...patch, updatedAt: now }).catch(() => {});
@@ -213,6 +213,10 @@ export async function prolongRental(uid: string, rentalId: string, i: ProlongInp
   if (p.status !== 'active' || p.canProlong === false || !p.providerId) throw new HttpError(409, 'rental_not_prolongable');
   let units: number;
   try {
+    // Doc SMSPVA : vérifier canprolong / canprolonguntil dans la liste des commandes AVANT prolong ; l'échéance finale ne doit pas dépasser la limite.
+    const l = (await rent.orders()).find(x => x.id === p.providerId); const add = days(i.dtype, i.dcount) * DAY;
+    if (!l || l.canprolong === false) throw new HttpError(409, 'rental_not_prolongable');
+    const lim = num(Number(l.canprolonguntil)); if (lim && secs(num(Number(l.until))) + add > secs(lim)) throw new HttpError(409, 'rental_prolong_too_long');
     const price = await rent.getProlongPrice({ id: p.providerId, days: days(i.dtype, i.dcount) }); units = toUnitsOrNull(price) ?? 0;
     if (!units) throw new SpvError('provider_error', true, 200, 'invalid_prolong_price');
     await assertProviderFunds(units);
@@ -241,6 +245,24 @@ async function runProlong(id: string) {
     if (!(e instanceof SpvError)) throw e;
     const [status, pub] = publicError(e.code); throw new HttpError(status, pub, real ? { providerError: real } : undefined);
   }
+}
+
+// ---------------------------------------------------------------------------------------------- Remboursement par l'administrateur
+/** Rembourse une location (une seule fois). Réservation en cours : libérée. Location réglée : écritures inverses revenu → solde de l'utilisateur, puis suppression de la commande chez SMSPVA (au mieux : le remboursement ne dépend pas de leur réponse). Les prolongations ne sont pas incluses. */
+export async function adminRefundRental(adminUid: string, id: string) {
+  const o = (await rref(id).get()).data(); if (!o || o.kind !== 'rent') throw new HttpError(404, 'not_found');
+  if (['reserved', 'review'].includes(o.status)) { const done = await release(id, 'admin_refund'); await audit(adminUid, 'smspva.rental_refund', { rentalId: id, merchantId: o.merchantId, done }); return { done, providerDeleted: false }; }
+  const done = await db.runTransaction(async tx => {
+    const ref = rref(id); const d = (await tx.get(ref)).data(); if (!d || !['active', 'expired'].includes(d.status)) return false;
+    const bal = await readBal(tx, d.merchantId), c = num(d.chargeUnits);
+    postEntry(tx, `svr_refund_${id}`, d.merchantId, 'smspva_refund', [{ account: 'platform:revenue', dir: 'debit', amount: c }, { account: `merchant:${d.merchantId}:available`, dir: 'credit', amount: c }], { rentalId: id, adminUid });
+    writeBal(tx, d.merchantId, { ...bal, available: num(bal.available) + c, smspva_spent: Math.max(0, num(bal.smspva_spent) - c) });
+    tx.update(ref, { status: 'failed', error: 'admin_refund', refunded: true, refundedAt: Date.now(), updatedAt: Date.now() }); return true;
+  });
+  let providerDeleted = false;
+  if (done && o.providerId && o.status === 'active') { try { await rent.deleteOrder(o.providerId); providerDeleted = true; } catch { /* déjà supprimée ou injoignable : le remboursement est acquis */ } }
+  if (done) await notify(o.merchantId, 'Location remboursée', 'Le montant de votre location a été remis sur votre solde.').catch(() => {});
+  await audit(adminUid, 'smspva.rental_refund', { rentalId: id, merchantId: o.merchantId, done, providerDeleted }); return { done, providerDeleted };
 }
 
 // ---------------------------------------------------------------------------------------------- Filet de sécurité (tâche planifiée)

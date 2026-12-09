@@ -4,6 +4,7 @@ import { db } from '@/lib/firebase-admin';
 import { fail, HttpError, requireAdmin } from '@/lib/auth';
 import { rateLimit } from '@/lib/ratelimit';
 import { adminRefund, assignOrder, nationalOf, sweep } from '@/lib/smspva/orders';
+import { adminRefundRental } from '@/lib/smspva/rentals';
 import * as act from '@/lib/smspva/activation';
 import * as rent from '@/lib/smspva/rental';
 import { smspvaEnabled } from '@/lib/smspva/api';
@@ -39,6 +40,7 @@ const Phone = z.string().regex(/^\+?[\d\s().-]{5,25}$/), Service = z.string().re
 const Act = z.discriminatedUnion('action', [
   z.object({ action: z.literal('find'), phone: Phone, service: Service }),
   z.object({ action: z.literal('assign'), target: z.string().trim().min(3).max(120), phone: Phone, service: Service, country: z.string().regex(/^[A-Za-z]{2}$/), providerId: z.number().int().positive().optional(), code: z.string().max(40).optional(), smsText: z.string().max(300).optional() }),
+  z.object({ action: z.literal('refund_rental'), id: z.string().regex(/^[A-Za-z0-9_-]{1,200}$/) }),
   z.object({ action: z.literal('refund'), id: z.string().regex(/^[A-Za-z0-9_-]{1,200}$/) }),
   z.object({ action: z.literal('sync') })]);
 const isoOf = (dial: string) => { const d = dial.replace(/\D/g, ''); return (getCountries() as string[]).filter(c => { try { return String(getCountryCallingCode(c as CountryCode)) === d; } catch { return false; } }); };
@@ -53,6 +55,7 @@ export async function POST(req: Request) {
   try {
     const a = await requireAdmin(req); await rateLimit('adm_spv_' + a.uid, 60, 600); const b = Act.parse(await req.json());
     if (b.action === 'sync') return Response.json({ ok: true, ...(await sweep()) });
+    if (b.action === 'refund_rental') return Response.json({ ok: (await adminRefundRental(a.uid, b.id)).done });
     if (b.action === 'refund') return Response.json({ ok: await adminRefund(a.uid, b.id) });
     if (b.action === 'find') {
       const st = await act.getNumberStatus(nationalOf(b.phone).national, b.service).catch(() => null);

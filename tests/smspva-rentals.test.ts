@@ -14,7 +14,7 @@ const notified: string[] = [], audits: string[] = [], alerts: string[] = []; vi.
 vi.mock('@/lib/admin-alert', () => ({ alertAdmins: async (s: string) => { alerts.push(s); } }));
 vi.mock('@/lib/log', () => ({ info: () => {}, warn: () => {}, error: () => {} }));
 
-import { createRental, prolongRental, reconcile, refreshSms, rentalCatalog, release, syncMine, sweepRentals, clearRentalCache } from '@/lib/smspva/rentals';
+import { adminRefundRental, createRental, prolongRental, reconcile, refreshSms, rentalCatalog, release, syncMine, sweepRentals, clearRentalCache } from '@/lib/smspva/rentals';
 import { clearCache } from '@/lib/smspva/catalog';
 
 type H = (path: string) => [number, any] | 'throw' | null; let handler: H; const calls: string[] = [];
@@ -108,12 +108,30 @@ describe('location SMSPVA (semaine / mois)', () => {
   });
   it('prolongation refusée (status 0) : remboursée ; réponse perdue : remboursée après 10 min si l’échéance n’a pas bougé', async () => {
     fund('p2'); handler = p => base(p) ?? (m(p) === 'create' ? ok(CREATED()) : ok([{ id: 555 }])); await createRental('p2', inp('pppp0000003')); const rid = 'p2_pppp0000003';
-    handler = p => m(p) === 'get_prolong_price' ? ok({ price: 2 }) : m(p) === 'prolong' ? [200, { status: 0, msg: 'Cannot prolong' }] : null;
+    handler = p => m(p) === 'get_prolong_price' ? ok({ price: 2 }) : m(p) === 'prolong' ? [200, { status: 0, msg: 'Cannot prolong' }] : m(p) === 'orders' ? ok([{ id: 555, scode: 'opt20', until: NOW() + 7 * 86400, canprolong: true }]) : null;
     await expect(prolongRental('p2', rid, { ref: 'pppp0000004', dtype: 'week', dcount: 1 })).rejects.toMatchObject({ extra: { providerError: expect.stringContaining('Cannot prolong') } }); expect(bal('p2').smspva_reserved).toBe(0);
     handler = p => m(p) === 'get_prolong_price' ? ok({ price: 2 }) : m(p) === 'prolong' ? 'throw' : m(p) === 'orders' ? ok([{ id: 555, scode: 'opt20', until: store['smspva_rentals/' + rid].until, canprolong: true }]) : null;
     await prolongRental('p2', rid, { ref: 'pppp0000005', dtype: 'week', dcount: 1 }); expect(bal('p2').smspva_reserved).toBe(6e6);
     store['smspva_rentals/p2_pppp0000005'].requestedAt = Date.now() - 11 * 60_000; expect(await sweepRentals()).toMatchObject({ errors: 0 });
     expect(bal('p2')).toMatchObject({ smspva_reserved: 0, available: 40e6 - 15e6 }); expect(balanced()).toBe(true);
+  });
+  it('prolongation : refusée si SMSPVA indique canprolong=false ou si la limite canprolonguntil serait dépassée', async () => {
+    fund('p4'); handler = p => base(p) ?? (m(p) === 'create' ? ok(CREATED()) : ok([{ id: 555 }])); await createRental('p4', inp('pppp0000009')); const rid = 'p4_pppp0000009', u = NOW() + 7 * 86400;
+    handler = p => m(p) === 'orders' ? ok([{ id: 555, scode: 'opt20', until: u, canprolong: false }]) : ok({ price: 2 });
+    await expect(prolongRental('p4', rid, { ref: 'pppp0000010', dtype: 'week', dcount: 1 })).rejects.toMatchObject({ code: 'rental_not_prolongable' });
+    handler = p => m(p) === 'orders' ? ok([{ id: 555, scode: 'opt20', until: u, canprolong: true, canprolonguntil: u + 3 * 86400 }]) : ok({ price: 2 });
+    await expect(prolongRental('p4', rid, { ref: 'pppp0000011', dtype: 'week', dcount: 1 })).rejects.toMatchObject({ code: 'rental_prolong_too_long' }); expect(bal('p4').smspva_reserved).toBe(0); expect(calls).not.toContain('prolong');
+  });
+  it('remboursement admin : location réglée remboursée une seule fois, écritures équilibrées', async () => {
+    fund('a1'); handler = p => base(p) ?? (m(p) === 'create' ? ok(CREATED()) : m(p) === 'delete' ? ok({ id: 555 }) : ok([{ id: 555 }])); await createRental('a1', inp('aaaa0000001')); const id = 'a1_aaaa0000001';
+    expect(await adminRefundRental('adm', id)).toEqual({ done: true, providerDeleted: true });
+    expect(bal('a1')).toMatchObject({ available: 40e6, smspva_spent: 0, smspva_reserved: 0 }); expect(store['smspva_rentals/' + id]).toMatchObject({ status: 'failed', refunded: true }); expect(balanced()).toBe(true);
+    expect((await adminRefundRental('adm', id)).done).toBe(false); expect(bal('a1').available).toBe(40e6);
+  });
+  it('remboursement admin : location en « review » libérée ; location inconnue refusée', async () => {
+    fund('a2'); handler = p => base(p) ?? (m(p) === 'create' ? 'throw' : null); await createRental('a2', inp('aaaa0000002'));
+    expect((await adminRefundRental('adm', 'a2_aaaa0000002')).done).toBe(true); expect(bal('a2')).toMatchObject({ available: 40e6, smspva_reserved: 0 });
+    await expect(adminRefundRental('adm', 'nope')).rejects.toMatchObject({ status: 404 });
   });
   it('prolongation d’une location d’autrui ou expirée : refusée', async () => {
     fund('p3'); handler = p => base(p) ?? (m(p) === 'create' ? ok(CREATED()) : ok([{ id: 555 }])); await createRental('p3', inp('pppp0000006'));

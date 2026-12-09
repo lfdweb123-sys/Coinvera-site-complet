@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight, Clock, Cpu, Download, Globe, Map as MapIcon, RefreshCw, Search, ShoppingBag, SlidersHorizontal, Smartphone, Wallet, X, Zap } from 'lucide-react';
 import QRCode from 'qrcode';
 import { api, msg, useData } from '@/lib/client';
-import { day, Empty, PageHead, Stat } from '@/components/Bits';
+import { day, Empty, PageHead, RoundAction, Stat } from '@/components/Bits';
 import { CopyRow } from '@/components/CopyBtn';
 import { Err, Modal } from '@/components/Wizard';
 import { Flag, useDebounced, usd } from '@/components/EsimBits';
@@ -134,7 +134,7 @@ export default function Esim() {
   const bought = (o: any) => { setTab('mine'); setOpen(o); refresh(); };
   if (mine.error === msg({ message: 'esim_disabled' })) return <div className="stack"><PageHead title="eSIM" sub="eSIM de voyage pour rester connecté à l’étranger." /><Empty title="Service bientôt disponible" hint="Les eSIM ne sont pas encore activées sur ce compte." /></div>;
   const st = mine.data?.stats;
-  return <div className="stack"><PageHead title="eSIM" sub="Forfaits data pour voyager sans carte SIM physique, payés avec votre solde disponible."><Link href="/esim" className="btn"><Globe size={16} aria-hidden /> Destinations et aide</Link></PageHead>
+  return <div className="stack"><PageHead title="eSIM" sub="Forfaits data pour voyager sans carte SIM physique, payés avec votre solde disponible."><RoundAction icon={Globe} label="destinations" href="/esim" /></PageHead>
     <div className="g4"><Stat icon={Wallet} label="Solde disponible" value={usd(bal.data?.available)} /><Stat icon={Cpu} label="eSIM utilisables" value={st ? st.active : '—'} /><Stat icon={Download} label="eSIM achetées" value={st ? st.total : '—'} /><Stat icon={ShoppingBag} label="Total dépensé" value={st ? usd(st.spent) : '—'} /></div>
     <div className="tabs" role="tablist">{([['shop', 'Boutique', ShoppingBag], ['mine', 'Mes eSIM', Cpu]] as const).map(([k, l, I]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><I size={15} style={{ verticalAlign: -2, marginRight: 6 }} />{l}</button>)}</div>
     {tab === 'shop' ? <Shop avail={avail} onBought={bought} initialQ={q0} /> : <Mine rk={rl} onOpen={setOpen} />}

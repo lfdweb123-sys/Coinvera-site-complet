@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Plus, ShieldCheck } from 'lucide-react';
 import { api, msg, useData } from '@/lib/client';
-import { Badge, day, PageHead } from '@/components/Bits';
+import { Badge, day, PageHead, RoundAction } from '@/components/Bits';
 import DataTable from '@/components/DataTable';
 import { useConfirm } from '@/components/Confirm';
 import { useBulk } from '@/components/Bulk';
@@ -19,7 +19,7 @@ export default function Admins() {
     try { if (edit) { const b: any = { fullName: f.fullName, email: f.email, status: f.status }; if (f.password) b.password = f.password; await api('/api/admin/admins/' + modal.id, { method: 'PATCH', body: JSON.stringify(b) }); }
       else await api('/api/admin/admins', { method: 'POST', body: JSON.stringify({ fullName: f.fullName, email: f.email, password: f.password }) });
       setModal(null); reload(); } catch (x) { setErr(msg(x)); } setBusy(false); }
-  return <div className="stack"><PageHead title="Administrateurs" sub="Seul l’administrateur principal gère les autres administrateurs."><button className="btn p" onClick={() => open('new')}><Plus size={16} />Ajouter un admin</button></PageHead>
+  return <div className="stack"><PageHead title="Administrateurs" sub="Seul l’administrateur principal gère les autres administrateurs."><RoundAction icon={Plus} label="ajouter" onClick={() => open('new')} primary /></PageHead>
     {bulk.status}<DataTable loading={loading} rows={data?.items ?? []} empty="Aucun administrateur" toolbar={bulk.toolbar} cols={[...bulk.pre, { key: 'fullName', label: 'Administrateur', render: a => <><b>{a.fullName}</b>{a.super && <span className="badge info" style={{ marginLeft: 8 }}><ShieldCheck size={12} />Principal</span>}<div className="mut">{a.email}</div></> }, { key: 'createdAt', label: 'Créé', render: a => day(a.createdAt) }, { key: 'status', label: 'Statut', render: a => <Badge s={a.status} /> },
       { key: 'a', label: '', right: true, render: a => a.super ? <span className="mut">Protégé</span> : <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', flexWrap: 'wrap' }}><button className="btn sm" onClick={() => open(a)}>Modifier</button>
         <button className="btn sm d" onClick={async () => { if (await ask({ title: `Supprimer ${a.fullName} ?`, message: 'Son accès à l’administration sera retiré immédiatement.', confirmLabel: 'Supprimer', danger: true })) { try { await api('/api/admin/admins/' + a.id, { method: 'DELETE' }); reload(); } catch (x) { setErr(msg(x)); } } }}>Supprimer</button></div> }]} />

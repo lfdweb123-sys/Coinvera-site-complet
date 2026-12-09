@@ -21,7 +21,7 @@ export async function POST(req: Request) {
     // E-mail du client renseigné : le lien lui est envoyé automatiquement. Un échec d'envoi n'annule jamais le lien (il reste copiable) : l'utilisateur en est informé.
     let emailed: boolean | undefined;
     if (b.customerEmail && process.env.BREVO_API_KEY && process.env.SUPPORT_EMAIL) {
-      const url = `${SITE}/pay/${id}`; const m = (await db.doc(`merchants/${u.uid}`).get().catch(() => null))?.data() as any; const from = String(m?.businessName || m?.company || m?.name || 'Un commerçant Coinvera').slice(0, 80);
+      const url = `${SITE}/pay/${id}`; const m = (await db.doc(`merchants/${u.uid}`).get().catch(() => null))?.data() as any; const from = String(m?.company || m?.businessName || m?.fullName || m?.name || m?.displayName || u.merchant?.company || u.merchant?.fullName || greetName('', (u as any).email) || 'Un commerçant Coinvera').trim().slice(0, 80);
       try { await sendMail(b.customerEmail, `Lien de paiement : ${b.title}`, simpleEmail({ title: `Paiement demandé par ${from}`, name: greetName(b.customerName, b.customerEmail), paragraphs: [`${from} vous invite à régler « ${b.title} ».`, ...(b.description ? [b.description] : [])], rows: [['Montant', `${b.amount.toFixed(2)} USD`]], link: { href: url, label: 'Payer maintenant' }, note: 'Vous choisissez votre moyen de paiement (carte ou crypto) sur une page sécurisée. Si vous ne reconnaissez pas cette demande, ignorez ce message.' })); emailed = true; await db.doc(`payment_links/${id}`).update({ customerEmail: b.customerEmail, emailedAt: FieldValue.serverTimestamp() }); }
       catch (e) { emailed = false; info('link.email_failed', { linkId: id, error: String((e as Error).message) }); }
     } else if (b.customerEmail) emailed = false;

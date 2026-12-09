@@ -5,7 +5,7 @@ import { bps, toUnits } from './money';
 import { getSettings } from './settings';
 import { info } from './log';
 // Credite le marchand UNE SEULE FOIS, uniquement apres confirmation lue aupres du prestataire (jamais sur un retour navigateur).
-export async function settlePayment(paymentId: string, charge: { amount: number; fee: number }) {
+export async function settlePayment(paymentId: string, charge: { amount: number; fee: number }, via?: 'scarabpay') {
   const s = await getSettings();
   await db.runTransaction(async tx => {
     const pRef = db.doc(`transactions/${paymentId}`); const p = await tx.get(pRef);
@@ -14,7 +14,7 @@ export async function settlePayment(paymentId: string, charge: { amount: number;
     const m = p.data()!.merchantId as string;
     const gross = toUnits(charge.amount), procFee = toUnits(charge.fee);
     if (gross !== p.data()!.amount) throw new Error('amount_mismatch');
-    const platFee = bps(gross, s.platformFeeBps), net = gross - procFee - platFee, settled = gross - procFee;
+    const platFee = bps(gross, via === 'scarabpay' ? s.scarabpayPlatformFeeBps : s.platformFeeBps), net = gross - procFee - platFee, settled = gross - procFee;
     if (net <= 0) throw new Error('invalid_net');
     const bal = await readBal(tx, m);
     postEntry(tx, `payment_${paymentId}`, m, 'payment_settled', [

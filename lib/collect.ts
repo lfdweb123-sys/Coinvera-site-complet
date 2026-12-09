@@ -28,7 +28,7 @@ export function methodsFor(mode: 'test' | 'live', amountUsd: number): Method[] {
 }
 export type Created = { id: string; checkoutUrl: string };
 /** `expected` : présent quand le client a payé MOINS que prévu (paiement incomplet figé) ; `amount` est alors ce qui a réellement été reçu. */
-export type Read = { status: string; amount: number; fee: number; expected?: number };
+export type Read = { status: string; amount: number; fee: number; expected?: number; via?: 'scarabpay' };
 const isCents = (n: number) => Number.isFinite(n) && Math.abs(n * 100 - Math.round(n * 100)) < 1e-6;
 
 /** Crée l'encaissement chez le prestataire. `txId` = identifiant de notre transaction (renvoyé par le prestataire pour retrouver le paiement). `amount` en USD. */
@@ -55,7 +55,7 @@ export async function readCollection(mode: 'test' | 'live', chargeId: string, tx
   let fee: number | null = null;
   try { const ps = await listPayments('live', { customer_ref: txId, per_page: 100 }); const mine = ps.data.filter(p => p.invoice_id === inv.id && Number(p.fee) >= 0 && /credit/i.test(p.status)); if (mine.length) fee = mine.reduce((a, p) => a + Math.round(Number(p.fee) * 1e6), 0) / 1e6; } catch { /* repli ci-dessous */ }
   if (fee === null) { const pct = (await getProject('live')).fee_percent; fee = Math.ceil((amount * 1e6 * pct) / 100) / 1e6; }   // repli : taux du projet, arrondi au-dessus
-  return partial ? { status: 'paid', amount, fee, expected: due } : { status: 'paid', amount, fee };
+  return partial ? { status: 'paid', amount, fee, expected: due, via: 'scarabpay' } : { status: 'paid', amount, fee, via: 'scarabpay' };
 }
 /** Crédite le marchand à partir d'une lecture `readCollection`. Paiement incomplet : le montant de la transaction est abaissé à ce qui a été reçu (jamais relevé) avant le crédit, qui reste idempotent. */
 export async function settleCollection(txId: string, ch: Read): Promise<{ partial: boolean }> {
@@ -64,5 +64,5 @@ export async function settleCollection(txId: string, ch: Read): Promise<{ partia
     const ref = db.doc(`transactions/${txId}`); const t = (await ref.get()).data(); const got = toUnits(ch.amount);
     if (t && t.status !== 'confirmed' && got > 0 && got < t.amount) await ref.update({ amount: got, expectedAmount: t.amount, partial: true });
   }
-  await settlePayment(txId, ch); return { partial };
+  await settlePayment(txId, ch, ch.via); return { partial };   // paiement crypto ScarabPay : commission du site réduite (1 % + 0,5 % ScarabPay = 1,5 % au total)
 }

@@ -1,5 +1,7 @@
 import { db } from './firebase-admin';
-export const DEFAULTS = { platformFeeBps: 150, processingFeeBps: 150, apiActivationUsd: 50,
+export const DEFAULTS = { platformFeeBps: 150, processingFeeBps: 150,
+  // Paiements crypto ScarabPay : commission du site (100 = 1 %) ; ScarabPay prélève lui-même 0,5 % en plus, soit 1,5 % au total au lieu de 1,5 % + 0,5 %.
+  scarabpayPlatformFeeBps: 100, apiActivationUsd: 50,
   // Retraits par adresse : 'manual' = chaque retrait attend la validation de l'administrateur (Admin > Retraits) ; 'auto' = envoi automatique par Bybit (clé Bybit ou relais requis).
   withdrawalMode: 'manual' as 'manual' | 'auto',
   minWithdrawalUsd: 10, withdrawalFeeTRX: 1.3, withdrawalFeeETH: 5, withdrawalFeeBSC: 1, maxWithdrawalUsd: 5000, freeTrials: 2, maxLicenseActivations: 1, pluginVersion: '0.1.0', chains: { USDT: ['TRX', 'ETH', 'BSC'] } as Record<string, string[]>,

@@ -5,7 +5,7 @@ import { createRental, syncMine, view } from '@/lib/smspva/rentals';
 // Locations de l'utilisateur (semaine / mois), à jour dès l'ouverture : échéance, nouveaux SMS, réponses perdues.
 export const GET = guard(async (req, _c, u) => {
   await syncMine(u.uid).catch(() => {});
-  const r = await byMerchant('smspva_rentals', u.uid, req, (x: any) => x.kind === 'rent');
+  const r = await byMerchant('smspva_rentals', u.uid, req, (x: any) => x.kind === 'rent' && !x.archived);
   return Response.json({ ...r, items: r.items.map((x: any) => view(x.id, x)) });
 });
 // Location : montant réservé sur le solde disponible puis réglé dès que le numéro est livré ; remboursement immédiat en cas d'échec.

@@ -75,17 +75,17 @@ describe('aiguillage des prestataires', () => {
     expect(providerOf('inv_abc')).toBe('scarabpay'); expect(providerOf('4551234')).toBe('processor');   // la variable n'affecte pas un paiement existant
     expect(await readCollection('live', '4551234', 'tx9')).toEqual({ status: 'paid', amount: 5, fee: 0.1 }); expect(calls.length).toBe(0);
   });
-  it('facture payée : montant de la facture et frais exacts du paiement on-chain', async () => { paidApi(); expect(await readCollection('live', 'inv_8f2k1m0q7x3c9v5b4n6z', 'tx1')).toEqual({ status: 'paid', amount: 20, fee: 0.1 }); });
+  it('facture payée : montant de la facture et frais exacts du paiement on-chain', async () => { paidApi(); expect(await readCollection('live', 'inv_8f2k1m0q7x3c9v5b4n6z', 'tx1')).toEqual({ status: 'paid', amount: 20, fee: 0.1 , via: 'scarabpay' }); });
   it('frais inconnus : repli sur le taux du projet, arrondi au-dessus', async () => {
     handler = (_m, p) => p.startsWith('/invoices/') ? [200, { data: INV() }] : p.startsWith('/payments') ? [500, {}] : p === '/me' ? [200, { data: { fee_percent: 0.5 } }] : [404, {}];
-    expect(await readCollection('live', 'inv_8f2k1m0q7x3c9v5b4n6z', 'tx1')).toEqual({ status: 'paid', amount: 20, fee: 0.1 });
+    expect(await readCollection('live', 'inv_8f2k1m0q7x3c9v5b4n6z', 'tx1')).toEqual({ status: 'paid', amount: 20, fee: 0.1, via: 'scarabpay' });
   });
   it('refuse une facture dont order_id n’est pas notre transaction', async () => { paidApi(); await expect(readCollection('live', 'inv_8f2k1m0q7x3c9v5b4n6z', 'autre')).rejects.toMatchObject({ code: 'order_mismatch' }); });
 });
 describe('route webhook', () => {
   it('invoice.paid : crédite UNE fois avec les chiffres relus chez ScarabPay, puis notifie', async () => {
     tx(); paidApi(); const r = await hook('invoice.paid'); expect(r.status).toBe(200);
-    expect(settle).toHaveBeenCalledTimes(1); expect(settle).toHaveBeenCalledWith('tx1', { status: 'paid', amount: 20, fee: 0.1 }); expect(notifs).toEqual(['notify:Paiement confirmé', 'hook:payment.confirmed', 'receipt']);
+    expect(settle).toHaveBeenCalledTimes(1); expect(settle).toHaveBeenCalledWith('tx1', { status: 'paid', amount: 20, fee: 0.1, via: 'scarabpay' }, 'scarabpay'); expect(notifs).toEqual(['notify:Paiement confirmé', 'hook:payment.confirmed', 'receipt']);
   });
   it('signature invalide : 400, aucun appel ni crédit', async () => { tx(); paidApi(); expect((await hook('invoice.paid', INV(), {}, sign('x'))).status).toBe(400); expect(settle).not.toHaveBeenCalled(); expect(calls.length).toBe(0); });
   it('sans secret configuré : 503', async () => { delete process.env.SCARABPAY_PAY_WEBHOOK_SECRET; expect((await hook('invoice.paid')).status).toBe(503); });
@@ -105,12 +105,12 @@ describe('route webhook', () => {
   const lateApi = (inv: any) => { handler = (_m, p) => p.startsWith('/invoices/') ? [200, { data: INV(inv) }] : p.startsWith('/payments') ? [200, { data: [{ id: 'p', invoice_id: 'inv_8f2k1m0q7x3c9v5b4n6z', status: 'credited', fee: '0.05', net: '9.95' }], meta: { page: 1, pages: 1, total: 1 } }] : [404, {}]; };
   it('paiement tardif mais complet : crédité automatiquement, sans action humaine', async () => {
     tx(); lateApi({ status: 'late', paid_amount: '20.00', expires_at: past() }); expect((await hook('invoice.late', INV({ status: 'late' }))).status).toBe(200);
-    expect(settle).toHaveBeenCalledWith('tx1', expect.objectContaining({ amount: 20, fee: 0.05 })); expect(alerts).toEqual([]);
+    expect(settle).toHaveBeenCalledWith('tx1', expect.objectContaining({ amount: 20, fee: 0.05 }), 'scarabpay'); expect(alerts).toEqual([]);
   });
   it('paiement incomplet : attendu tant que la facture est ouverte, crédité du montant REÇU une fois expirée (jamais plus)', async () => {
     tx(); lateApi({ status: 'underpaid', paid_amount: '10.00', expires_at: future() }); await hook('invoice.underpaid', INV({ status: 'underpaid' })); expect(settle).not.toHaveBeenCalled(); expect(store['transactions/tx1'].amount).toBe(20e6);
     lateApi({ status: 'underpaid', paid_amount: '10.00', expires_at: past() }); await hook('invoice.expired', INV({ status: 'underpaid' }));
-    expect(store['transactions/tx1']).toMatchObject({ amount: 10e6, expectedAmount: 20e6, partial: true }); expect(settle).toHaveBeenCalledWith('tx1', expect.objectContaining({ amount: 10, expected: 20 })); expect(notifs).toContain('hook:payment.confirmed'); expect(alerts).toEqual([]);
+    expect(store['transactions/tx1']).toMatchObject({ amount: 10e6, expectedAmount: 20e6, partial: true }); expect(settle).toHaveBeenCalledWith('tx1', expect.objectContaining({ amount: 10, expected: 20 }), 'scarabpay'); expect(notifs).toContain('hook:payment.confirmed'); expect(alerts).toEqual([]);
   });
   it('settleCollection ne relève jamais le montant d’une transaction', async () => { tx(); await settleCollection('tx1', { status: 'paid', amount: 30, fee: 0, expected: 40 }); expect(store['transactions/tx1'].amount).toBe(20e6); });
   it('le secret des cartes n’est PAS accepté ici (endpoints et secrets séparés)', async () => {

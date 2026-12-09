@@ -14,14 +14,14 @@ export function BannerArt({ v = 0, bare = false }: { v?: number; bare?: boolean 
     {[[cx - 330, cy + 150, 7], [cx + 230, cy - 120, 9], [cx + 120, cy + 190, 6], [cx - 60, cy - 190, 8]].map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill="#8FB2FF" opacity=".55" />)}
   </svg>;
 }
-// Composition du hero : carte de paiement + Crypto Wallet (HTML/CSS, 100 % fluide)
+// Composition du hero : carte de paiement + Crypto wallet (HTML/CSS, 100 % fluide)
 export function HeroVisual() {
   return <div className="hv" aria-label="Aperçu illustratif du paiement et du portefeuille">
     <div className="hv-card hv-pay"><span className="hv-chip">Paiement confirmé</span>
       <div className="hv-top"><b style={{ color: 'var(--ink)', fontSize: 15 }}>Paiement sécurisé</b><CardLogos /></div>
       <div className="hv-row"><div><small>Montant dû</small><b>49,00 $</b></div><span className="badge ok">Commande #1042</span></div>
       <div className="hv-field"><span>•••• •••• •••• 4242</span><span>12/28</span></div><div className="hv-btn">Payer 49,00 $</div></div>
-    <div className="hv-card hv-wallet"><div className="hv-top"><b style={{ color: 'var(--ink)', fontSize: 15 }}>Crypto Wallet</b><span className="badge info">USDT · TRC20</span></div>
+    <div className="hv-card hv-wallet"><div className="hv-top"><b style={{ color: 'var(--ink)', fontSize: 15 }}>Crypto wallet</b><span className="badge info">USDT · TRC20</span></div>
       <div className="hv-row"><div><small>Solde disponible</small><b>1 248,50 $</b></div><span className="badge ok"><CheckCircle2 size={12} />Retrait automatique</span></div>
       <div className="hv-bars" aria-hidden="true">{[38, 52, 44, 66, 58, 80, 72, 94].map((h, i) => <i key={i} style={{ height: h + '%' }} />)}</div><div className="hv-btn dk">Retirer</div></div>
     <div className="mut" style={{ textAlign: 'center', fontSize: 12, marginTop: 14, color: '#9FB1D3' }}>Aperçu illustratif — données d’exemple</div></div>;

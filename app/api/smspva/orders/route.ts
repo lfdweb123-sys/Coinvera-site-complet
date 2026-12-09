@@ -5,7 +5,7 @@ import { createOrder, syncMine, view } from '@/lib/smspva/orders';
 // Historique de l'utilisateur (paginé).
 export const GET = guard(async (req, _c, u) => {
   await syncMine(u.uid).catch(() => {});   // code reçu, expiration, remboursement : à jour dès l'ouverture de l'historique, sans dépendre d'une tâche planifiée
-  const r = await byMerchant('smspva_orders', u.uid, req);
+  const r = await byMerchant('smspva_orders', u.uid, req, (x: any) => !x.archived);
   return Response.json({ ...r, items: r.items.map((x: any) => view(x.id, x)) });
 });
 // Achat : montant réservé sur le solde disponible, numéro délivré, remboursement immédiat en cas d'échec.

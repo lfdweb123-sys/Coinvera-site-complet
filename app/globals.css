@@ -502,3 +502,60 @@ details.faq{scroll-margin-top:90px}
 .rb-t{font-size:10px;line-height:1.15;text-transform:lowercase;text-align:center;color:var(--mut);letter-spacing:.01em;overflow-wrap:anywhere}
 @media(max-width:1000px){.phead>div.rbs{justify-content:center}.phead>div.rbs>.rb{flex:0 0 auto}}
 html[data-theme=dark] .rb-c.p{color:#fff}
+
+/* Mes numéros : cartes responsives (1 / 2 / 3 colonnes), filtres défilables sans casser la page */
+.mn-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,2vw,18px)}
+.mn-filters{display:grid;gap:8px;min-width:0}
+.mn-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.mn-chips button{flex:0 0 auto;padding:7px 13px;border:1px solid var(--line);background:var(--bg);color:var(--ink2);border-radius:999px;font:500 13px Inter,sans-serif;cursor:pointer;white-space:nowrap}
+.mn-chips button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.mn-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.8vw,20px)}
+.mn-card{display:flex;flex-direction:column;gap:10px;padding:16px;min-width:0}
+.mn-card header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.mn-type{font-size:11px;font-weight:600;color:var(--mut);text-transform:lowercase;letter-spacing:.02em}
+.mn-card h3{margin:0;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+.mn-phone{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-weight:600;overflow-wrap:anywhere}
+.mn-code{display:grid;gap:2px;padding:8px 12px;border:1px dashed var(--line2);border-radius:10px;overflow-wrap:anywhere}.mn-code small{color:var(--mut);font-size:11px}
+.mn-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:0}.mn-meta div{min-width:0}.mn-meta dt{font-size:11px;color:var(--mut)}.mn-meta dd{margin:2px 0 0;font-size:13px;font-weight:600}
+.mn-card .btn{align-self:flex-start;margin-top:auto}
+.mn-pager{display:flex;align-items:center;justify-content:center;gap:12px;color:var(--mut);font-size:13px}
+@media(max-width:1100px){.mn-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.mn-grid{grid-template-columns:minmax(0,1fr)}.mn-card .btn{align-self:stretch}.mn-stats .stat small{font-size:12px}}
+
+/* Visite guidée de la barre latérale : carte flottante à côté du menu sur grand écran, feuille en bas sur tablette et mobile */
+.guide{position:fixed;z-index:75;left:calc(var(--side-w,260px) + 16px);top:96px;width:min(320px,calc(100vw - 32px));background:var(--bg);color:var(--ink);border:1px solid var(--line2);border-radius:16px;padding:16px 16px 14px;box-shadow:0 18px 50px rgba(10,21,53,.22);display:grid;gap:6px;animation:guidein .25s ease both}
+.guide b{font-size:16px;padding-right:26px}.guide p{margin:0;color:var(--ink2);font-size:14px;line-height:1.45}
+.guide-n{font-size:11px;color:var(--mut);letter-spacing:.04em}
+.guide-x{position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--mut);display:grid;place-items:center;cursor:pointer}
+.guide-b{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}.guide-nav{display:flex;gap:6px}
+.guide-skip{background:none;border:0;color:var(--mut);font:500 13px Inter,sans-serif;cursor:pointer;text-decoration:underline;padding:6px 4px}
+nav.side a.it.guide-hl{outline:2px solid var(--brand);outline-offset:-2px;border-radius:10px;background:var(--soft);position:relative;z-index:1}
+@keyframes guidein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(max-width:1000px){.guide{left:12px;right:12px;top:auto;bottom:max(12px,env(safe-area-inset-bottom));width:auto;max-width:520px;margin:0 auto}}
+@media(prefers-reduced-motion:reduce){.guide{animation:none}}
+
+/* Pages cartes virtuelles : cadres de solde et boutons plus compacts, avec bordures visibles */
+.cp-sum{padding:clamp(14px,2vw,20px);border-radius:16px;gap:12px 20px;border:1px solid rgba(255,255,255,.28);box-shadow:0 0 0 1px rgba(34,85,232,.35),0 8px 24px rgba(10,21,53,.16)}
+.cp-sum:after{width:160px;height:160px;right:-50px;top:-50px}
+.cp-lbl{font-size:13px}.cp-amt{font-size:clamp(24px,4.2vw,32px);margin:4px 0 8px}
+.cp-split{gap:6px 18px;font-size:13px}.cp-split>span{padding:3px 10px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:rgba(255,255,255,.06)}
+.cp-btns{gap:8px}.cp-btns .btn{min-height:38px;padding:8px 14px;font-size:13px;border-radius:999px;gap:6px}.btn.cp-o{border-color:rgba(255,255,255,.4)}
+.cp-note{font-size:12px}
+.mc-g{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.mc-t{padding:12px;gap:10px;border:1.5px solid var(--line2);border-radius:16px;box-shadow:0 1px 3px rgba(10,21,53,.06)}
+.mc-st{gap:8px}.mc-st>div{padding:7px 10px;border:1px solid var(--line);border-radius:10px}.mc-st span{font-size:11px}.mc-st b{font-size:14px}
+.mc-bal{padding:3px 10px;border:1px solid var(--line2);border-radius:999px;font-size:13px;background:var(--soft)}
+.mc-act{gap:6px}.mc-act .btn{min-height:36px;padding:6px 8px;font-size:13px;border-radius:10px;gap:5px}
+.mc-ad{padding:7px 10px;border:1px solid var(--line);border-radius:10px}
+@media(max-width:700px){.cp-sum{grid-template-columns:1fr}.cp-btns .btn{flex:1 1 130px}}
+
+/* Finition responsive globale : cibles tactiles, lisibilité mobile, tablette et très grands écrans */
+@media(max-width:700px){
+  .page{padding:14px 12px 28px}.phead{gap:10px;margin-bottom:16px}.phead h1{font-size:22px;line-height:1.2}.phead p{font-size:14px;margin-top:4px}
+  .card{padding:14px}.stack{gap:14px}.stat{gap:10px}.stat .ic{width:40px;height:40px;border-radius:11px}.stat b{font-size:19px}
+  input.in,select.in,textarea.in{font-size:16px}.btn{min-height:42px}.btn.sm{min-height:36px}
+  .top{height:60px}.tabs{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch}.tabs button{flex:0 0 auto}
+  h2{font-size:clamp(18px,5vw,22px)}h3{font-size:16px}
+}
+@media(min-width:701px) and (max-width:1000px){.page{padding:20px}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.phead h1{font-size:26px}}
+@media(min-width:1500px){.page{max-width:1440px;margin-inline:auto}}

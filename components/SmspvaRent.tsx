@@ -6,6 +6,7 @@ import { api, msg, useData } from '@/lib/client';
 import { day, Empty } from '@/components/Bits';
 import { Err } from '@/components/Wizard';
 import Combo from '@/components/Combo';
+import { useConfirm } from '@/components/Confirm';
 // Location de numéros SMSPVA à la semaine ou au mois, payée avec le solde disponible. Prix et opérateur sont recalculés côté serveur ; l'erreur réelle de SMSPVA est affichée en cas d'échec.
 const usd = (n: number | string | null | undefined) => n == null || n === '' || isNaN(Number(n)) ? '—' : Number(n).toLocaleString('fr-FR', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const newRef = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}${Math.random().toString(16).slice(2)}`).replace(/-/g, '').slice(0, 32);
@@ -45,7 +46,7 @@ export default function SmspvaRent({ avail, onTopup, onChange }: { avail: number
   const [dtype, setDtype] = useState<'week' | 'month'>('week'), [dcount, setDcount] = useState(1), [country, setCountry] = useState(''), [service, setService] = useState(''), [operator, setOperator] = useState('auto');
   const [ref, setRef] = useState(newRef), [busy, setBusy] = useState(false), [e, setE] = useState(''), [pe, setPe] = useState('');
   const [cty, setCty] = useState<any[] | null>(null), [svc, setSvc] = useState<any[] | null>(null), [ce, setCe] = useState('');
-  const list = useData('/api/smspva/rentals?page=1&size=30');
+  const ask = useConfirm(); const list = useData('/api/smspva/rentals?page=1&size=30');
   useEffect(() => { let s = false; api('/api/smspva/rentals/catalog').then(r => !s && setCty(r.countries ?? [])).catch(x => !s && setCe(msg(x))); return () => { s = true; }; }, []);
   useEffect(() => { if (!country) { setSvc(null); return; } let s = false; setSvc(null); setCe(''); api(`/api/smspva/rentals/catalog?country=${encodeURIComponent(country)}&dtype=${dtype}&dcount=${dcount}`).then(r => !s && setSvc(r.services ?? [])).catch(x => !s && (setSvc([]), setCe(msg(x)))); return () => { s = true; }; }, [country, dtype, dcount]);
   const cur = useMemo(() => svc?.find(s => s.service === service), [svc, service]);
@@ -66,7 +67,8 @@ export default function SmspvaRent({ avail, onTopup, onChange }: { avail: number
       {ready && !enough && <p className="err" role="alert">Solde disponible insuffisant pour cette location.</p>}
       <Err m={e} />{pe && <p className="mut" role="status" style={{ fontSize: 13, wordBreak: 'break-word' }}>Réponse de SMSPVA : <code>{pe}</code></p>}
     </div>
-    <h3 style={{ margin: 0 }}>Mes locations</h3>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}><h3 style={{ margin: 0 }}>Mes locations</h3>
+      {(list.data?.items ?? []).some((r: any) => r.status === 'failed' && r.refunded) && <button className="btn sm" onClick={async () => { if (!(await ask({ title: 'Effacer l’historique remboursé ?', message: 'Les locations déjà remboursées disparaissent de cette liste. Votre solde ne change pas.' }))) return; try { await api('/api/smspva/history', { method: 'DELETE' }); list.reload(); } catch { /* réessayez */ } }}>Effacer l’historique remboursé</button>}</div>
     {(list.data?.items ?? []).length === 0 ? <Empty title="Aucune location" hint="Vos numéros loués apparaîtront ici avec leurs SMS." /> : <div className="stack" style={{ gap: 12 }}>{(list.data.items as any[]).map(r => <Rental key={r.id} r={r} onChange={list.reload} />)}</div>}
   </div>;
 }

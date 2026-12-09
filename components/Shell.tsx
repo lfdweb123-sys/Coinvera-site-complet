@@ -15,6 +15,7 @@ import AuthShell from '@/components/AuthShell';
 import IdleLogout from '@/components/IdleLogout';
 import AppLock from '@/components/AppLock';
 import OtpInput from '@/components/OtpInput';
+import SidebarGuide from '@/components/SidebarGuide';
 import { HELP } from '@/lib/site';
 const ICONS: Record<string, any> = { dash: LayoutDashboard, tx: ArrowLeftRight, pay: CreditCard, link: Link2, wd: Landmark, bal: Wallet, key: KeyRound, shop: Store, hook: Webhook, rep: FileBarChart, help: LifeBuoy, set: UserCog, users: Users, shield: ShieldCheck, log: ScrollText, bell: Bell, tag: Tag, badge: BadgeCheck, coin: Coins, phone: Smartphone, esim: Cpu };
 export type NavItem = { href: string; label: string; icon: string; superOnly?: boolean };
@@ -53,6 +54,7 @@ export default function Shell({ groups, admin, quick, children }: { groups: NavG
   const out = async () => { await logout(); r.replace('/login'); };
   return <div className={'app notranslate' + (admin ? '' : ' dash')} translate="no"><IdleLogout onExpire={expire} /><AppLock />
     <div className={'scrim' + (mob ? ' on' : '')} onClick={() => setMob(false)} />
+    {!admin && <SidebarGuide items={all} uid={u.uid} />}
     <nav className={'side' + (col ? ' col' : '') + (mob ? ' mob' : '')} aria-label="Navigation principale">
       <Link href="/" className="logo"><LogoMark s={32} /><span>{admin ? 'Coinvera Admin' : 'Coinvera'}</span></Link>
       <div className="scroll">{groups.map((g, gi) => { const isOpen = opened[g.title] !== false, has = g.items.some(n => on(n.href)), id = 'grp-' + gi; return <div key={g.title} className="gw"><button type="button" className={'gh' + (has ? ' has' : '') + (isOpen ? ' open' : '')} aria-expanded={isOpen} aria-controls={id} onClick={() => setOpened(o => { const n = { ...o, [g.title]: !isOpen }; try { localStorage.setItem('cv_menu', JSON.stringify(n)); } catch { /* sans stockage */ } return n; })}><span>{g.title}</span><ChevronDown size={15} /></button>
@@ -73,7 +75,7 @@ export default function Shell({ groups, admin, quick, children }: { groups: NavG
             {menu && <div className="pop" role="menu"><div style={{ padding: '8px 12px', borderBottom: '1px solid var(--line)', marginBottom: 6 }}><b style={{ fontSize: 14 }}>{name}</b><div className="mut" style={{ fontSize: 12 }}>{u.email}</div></div>
               <div className="pop-theme"><span className="mut" id="pop-theme-l">Apparence</span><ThemeSwitch /></div>
               {admin && <Link href="/admin/security"><Lock size={15} style={{ verticalAlign: -3, marginRight: 8 }} />Sécurité (2FA)</Link>}
-              {!admin && <><Link href="/dashboard/settings"><Settings size={15} style={{ verticalAlign: -3, marginRight: 8 }} />Paramètres et profil</Link><Link href="/dashboard/settings?tab=2fa"><Lock size={15} style={{ verticalAlign: -3, marginRight: 8 }} />Sécurité</Link><Link href="/dashboard/support"><LifeBuoy size={15} style={{ verticalAlign: -3, marginRight: 8 }} />Contact Support</Link></>}
+              {!admin && <><Link href="/dashboard/settings"><Settings size={15} style={{ verticalAlign: -3, marginRight: 8 }} />Paramètres et profil</Link><Link href="/dashboard/settings?tab=2fa"><Lock size={15} style={{ verticalAlign: -3, marginRight: 8 }} />Sécurité</Link><Link href="/dashboard/support"><LifeBuoy size={15} style={{ verticalAlign: -3, marginRight: 8 }} />Contact support</Link></>}
               <button onClick={out}><LogOut size={15} style={{ verticalAlign: -3, marginRight: 8 }} />Déconnexion</button></div>}</div>
         </div>
       </header>

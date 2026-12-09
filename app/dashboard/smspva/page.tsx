@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarClock, Clock, MessageCircle, Phone, RefreshCw, Undo2, Wallet, X } from 'lucide-react';
+import { CalendarClock, Clock, MessageCircle, Phone, RefreshCw, Trash2, Undo2, Wallet, X } from 'lucide-react';
+import { useConfirm } from '@/components/Confirm';
 import { CopyRow } from '@/components/CopyBtn';
 import { api, msg, useData } from '@/lib/client';
 import { day, Empty, PageHead, Stat } from '@/components/Bits';
@@ -76,7 +77,7 @@ function Buy({ avail, onOrder, onTopup }: { avail: number; onOrder: (o: any) => 
       <p className="mut" style={{ margin: 0, fontSize: 13 }}>Débité de votre solde disponible, uniquement à l’achat et seulement si vous avez les fonds. Remboursé aussitôt si le code n’arrive pas.</p></div></div>;
 }
 export default function Smspva() {
-  const [tab, setTab] = useState<'buy' | 'rent' | 'history'>('buy'), [page, setPage] = useState(1), [cur, setCur] = useState<any>(null), [open, setOpen] = useState<any>(null), [top, setTop] = useState(false);
+  const ask = useConfirm(); const [tab, setTab] = useState<'buy' | 'rent' | 'history'>('buy'), [page, setPage] = useState(1), [cur, setCur] = useState<any>(null), [open, setOpen] = useState<any>(null), [top, setTop] = useState(false);
   const curRef = useRef<HTMLDivElement>(null), bal = useData('/api/balance'), h = useData(`/api/smspva/orders?page=${page}&size=10`); const avail = Number(bal.data?.available ?? 0);
   const refresh = useCallback(() => { bal.reload(); h.reload(); }, [bal.reload, h.reload]); // eslint-disable-line react-hooks/exhaustive-deps
   const done = (o: any) => { setCur(o); refresh(); setTimeout(() => curRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100); };
@@ -89,7 +90,7 @@ export default function Smspva() {
     {tab === 'buy' && <Buy avail={avail} onOrder={done} onTopup={() => setTop(true)} />}
     {tab === 'rent' && <SmspvaRent avail={avail} onTopup={() => setTop(true)} onChange={() => bal.reload()} />}
     {cur && tab === 'buy' && <div ref={curRef}><Order key={cur.id} first={cur} onChange={refresh} onNew={done} /></div>}
-    {tab === 'history' && <>{open && <Order key={open.id} first={open} onChange={refresh} onNew={o => { setOpen(o); refresh(); }} />}
+    {tab === 'history' && <>{(h.data?.items ?? []).some((o: any) => o.status === 'failed' && o.refunded) && <div style={{ display: 'flex', justifyContent: 'flex-end' }}><button className="btn sm" onClick={async () => { if (!(await ask({ title: 'Effacer l’historique remboursé ?', message: 'Les commandes déjà remboursées disparaissent de cette liste. Votre solde et vos écritures ne changent pas.' }))) return; try { await api('/api/smspva/history', { method: 'DELETE' }); refresh(); } catch { /* réessayez */ } }}><Trash2 size={14} style={{ verticalAlign: -2, marginRight: 6 }} />Effacer l’historique remboursé</button></div>}{open && <Order key={open.id} first={open} onChange={refresh} onNew={o => { setOpen(o); refresh(); }} />}
       <DataTable loading={h.loading} rows={h.data?.items ?? []} empty="Aucun numéro pour le moment" server={{ total: h.data?.total ?? 0, page, size: 10, onPage: setPage }} cols={[
         { key: 'service', label: 'Service', render: (o: any) => `${o.serviceName} · ${o.countryName}` }, { key: 'phone', label: 'Numéro', render: (o: any) => o.phone ?? '—' }, { key: 'code', label: 'Code', render: (o: any) => o.code ?? '—' },
         { key: 'status', label: 'Statut', render: (o: any) => ST[o.status] ?? o.status }, { key: 'createdAt', label: 'Date', render: (o: any) => o.createdAt ? day(new Date(o.createdAt).toISOString()) : '—' },

@@ -13,6 +13,12 @@ export async function merchantEmail(merchantId: string) {
   if (!to) { try { to = (await adminAuth.getUser(merchantId)).email ?? ''; } catch { /* compte introuvable */ } }
   return to;
 }
+/** Libellé d'un utilisateur pour les e-mails destinés à l'administrateur : « Nom · e-mail » (à défaut, l'e-mail ou l'identifiant). */
+export async function merchantLabel(merchantId: string) {
+  const m = (await db.doc(`merchants/${merchantId}`).get().catch(() => null))?.data(); const to = await merchantEmail(merchantId).catch(() => '');
+  const n = [m?.fullName, m?.name, m?.displayName, m?.businessName].find(x => typeof x === 'string' && x.trim());
+  return [typeof n === 'string' ? n.trim() : '', to].filter(Boolean).join(' · ') || merchantId;
+}
 async function emailTo(merchantId: string, title: string, body: string) {
   const to = await merchantEmail(merchantId);
   if (!to || !process.env.BREVO_API_KEY || !process.env.SUPPORT_EMAIL) return;

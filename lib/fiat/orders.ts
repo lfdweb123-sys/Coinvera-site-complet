@@ -3,7 +3,7 @@ import { db } from '../firebase-admin';
 import { HttpError } from '../auth';
 import { postEntry, readBal, writeBal } from '../ledger';
 import { fromUnits, toUnits } from '../money';
-import { notify, merchantEmail } from '../audit';
+import { notify, merchantLabel } from '../audit';
 import { error, info, warn } from '../log';
 import { SITE } from '../site';
 import { receiptFiatDeposit } from '../receipt-events';
@@ -46,7 +46,7 @@ async function alertAdmin(id: string, kind: 'credited' | 'review') {
   try {
     if (!process.env.BREVO_API_KEY) { warn('fiat.admin_alert_not_sent', { orderId: id }); return; }
     const o = (await ref(id).get()).data(); if (!o) return; const m = methodById(o.methodId);
-    const who = (await merchantEmail(o.merchantId).catch(() => '')) || o.merchantId;
+    const who = await merchantLabel(o.merchantId);
     const usdt = (o.creditUnits ?? 0) / 1e6, recv = (o.local * (1 - (o.feeBps ?? 0) / 10_000)) / (o.liveRate ?? o.rate);
     const rows: [string, string][] = [['Utilisateur', who], ['Service', SCOPE_NAME[o.scope as Scope] ?? 'Cartes virtuelles'], ['Moyen', `${m?.name ?? o.methodId} (${m?.country ?? o.cc})`], ['Montant payé', `${fmtLocal(o.local)} ${o.label}`],
       ['Crédit utilisateur', `${usdt.toFixed(2)} $ (= ${usdt.toFixed(2)} USDT)`], ['À convertir en USDT (estimation, après frais)', `${recv.toFixed(2)} USDT`], ['Gain estimé', `${gainEstimateUsd(o.local, o.liveRate ?? o.rate, o.feeBps ?? 0, o.creditUnits).toFixed(2)} $`], ['Référence', String(o.reference ?? '—')], ['Commande', id]];

@@ -10,7 +10,7 @@ import { fromUnits, toUnits } from './money';
 import { reserveAmount } from './pay-amounts';
 import { notify } from './audit';
 import { alertAdmins } from './admin-alert';
-import { merchantEmail } from './audit';
+import { merchantLabel } from './audit';
 import { receiptTopup } from './receipt-events';
 import { info, warn } from './log';
 import { replenish } from './numbers/rating';
@@ -51,7 +51,7 @@ async function credit(id: string, hit: Pick<Hit, 'txid' | 'amount'>, late: boole
   });
   if (ok) { info('topup.confirmed', { topupId: id, merchantId: uid, usd, late }); await replenish(uid).catch(() => {});   // note des numéros : +8 points à chaque recharge (documentation 5sim)
     await notify(uid, 'Solde rechargé', `${fromUnits(usd).replace(/0+$/, '').replace(/\.$/, '')} $ ont été ajoutés à votre solde disponible.`).catch(() => {}); await receiptTopup(id);
-    const o = (await db.doc(`balance_topups/${id}`).get()).data()!; void merchantEmail(uid).catch(() => '').then(who => alertAdmins(`Recharge de solde : ${fromUnits(usd)} $`, ['Une recharge de solde par adresse vient d’être créditée automatiquement après confirmation sur la chaîne.'], [['Utilisateur', who || uid], ['Crypto', `${byId(o.cur)?.name ?? o.cur}`], ['Montant crédité', `${fromUnits(usd)} $`], ['Transaction', String(o.txid)], ['Recharge', id], ...(late ? [['Remarque', 'paiement reçu après expiration'] as [string, string]] : [])])); }
+    const o = (await db.doc(`balance_topups/${id}`).get()).data()!; void merchantLabel(uid).catch(() => '').then(who => alertAdmins(`Recharge de solde : ${fromUnits(usd)} $`, ['Une recharge de solde par adresse vient d’être créditée automatiquement après confirmation sur la chaîne.'], [['Utilisateur', who || uid], ['Crypto', `${byId(o.cur)?.name ?? o.cur}`], ['Montant crédité', `${fromUnits(usd)} $`], ['Transaction', String(o.txid)], ['Recharge', id], ...(late ? [['Remarque', 'paiement reçu après expiration'] as [string, string]] : [])])); }
   return ok;
 }
 export async function checkTopup(uid: string | null, id: string, txid?: string) {

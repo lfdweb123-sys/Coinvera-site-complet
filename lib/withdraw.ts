@@ -9,7 +9,7 @@ import { OPT, feeOf } from './payout-options';
 import { withdrawFeeUsd } from './bybit-fees';
 import { info, warn } from './log';
 import { fromUnits } from './money';
-import { notify, merchantEmail } from './audit';
+import { notify, merchantLabel } from './audit';
 import { receiptWithdrawal } from './receipt-events';
 import { alertAdmins } from './admin-alert';
 // Cree une demande de retrait : valide l'adresse (somme de controle), reserve les fonds, met en file. Utilise par le retrait manuel ET automatique.
@@ -29,7 +29,7 @@ export async function requestWithdrawal(uid: string, p: { chain: string; address
     writeBal(tx, uid, { ...bal, available: bal.available - amt, reserved: bal.reserved + amt });
     tx.set(ref, { merchantId: uid, coin: o.coin, chain: o.chain, option: o.id, address, amountUnits: amt, feeUnits: fee, sendUnits: amt - fee, auto: !!p.auto, mode: s.withdrawalMode === 'auto' ? 'auto' : 'manual', status: s.withdrawalMode === 'auto' ? 'queued' : 'pending_admin', createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
   });
-  if (s.withdrawalMode !== 'auto') void merchantEmail(uid).catch(() => '').then(who => alertAdmins('Retrait à valider', ['Un utilisateur demande un retrait par adresse. Vérifiez l’adresse, envoyez les fonds puis validez dans Admin > Retraits.'], [['Utilisateur', who || uid], ['Réseau', `${o.coin} · ${o.chain}`], ['Adresse', address], ['Montant demandé', `${fromUnits(amt)} $`], ['Frais', `${fromUnits(fee)} $`], ['À envoyer (net)', `${fromUnits(amt - fee)} $`], ['Retrait', ref.id], ['Origine', p.auto ? 'retrait automatique par seuil' : 'demande de l’utilisateur']]));
+  if (s.withdrawalMode !== 'auto') void merchantLabel(uid).catch(() => '').then(who => alertAdmins('Retrait à valider', ['Un utilisateur demande un retrait par adresse. Vérifiez l’adresse, envoyez les fonds puis validez dans Admin > Retraits.'], [['Utilisateur', who || uid], ['Réseau', `${o.coin} · ${o.chain}`], ['Adresse', address], ['Montant demandé', `${fromUnits(amt)} $`], ['Frais', `${fromUnits(fee)} $`], ['À envoyer (net)', `${fromUnits(amt - fee)} $`], ['Retrait', ref.id], ['Origine', p.auto ? 'retrait automatique par seuil' : 'demande de l’utilisateur']]));
   info('withdraw.queued', { withdrawalId: ref.id, merchantId: uid, chain: p.chain, address, amountUnits: amt, feeUnits: fee, auto: !!p.auto });
   return ref.id;
 }

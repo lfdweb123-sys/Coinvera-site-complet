@@ -9,8 +9,8 @@ import { info } from '@/lib/log';
 import { rateLimit } from '@/lib/ratelimit';
 import { SITE } from '@/lib/site';
 import { sendMail } from '@/lib/brevo';
-import { simpleEmail } from '@/lib/mail';
-const Body = z.object({ title: z.string().min(2).max(100), amount: z.number().min(1).max(50000), description: z.string().max(300).optional().default(''), customerEmail: z.string().trim().email().max(200).optional().or(z.literal('').transform(() => undefined)) });
+import { simpleEmail, greetName } from '@/lib/mail';
+const Body = z.object({ title: z.string().min(2).max(100), amount: z.number().min(1).max(50000), description: z.string().max(300).optional().default(''), customerName: z.string().trim().max(80).optional(), customerEmail: z.string().trim().email().max(200).optional().or(z.literal('').transform(() => undefined)) });
 export async function GET(req: Request) {
   try { const u = await requireUser(req); const r = await byMerchant('payment_links', u.uid, req, (x: any) => !x.deleted); return Response.json({ ...r, items: r.items.map((x: any) => ({ ...x, url: `${SITE}/pay/${x.id}` })) }); } catch (e) { return fail(e); }
 }
@@ -22,7 +22,7 @@ export async function POST(req: Request) {
     let emailed: boolean | undefined;
     if (b.customerEmail && process.env.BREVO_API_KEY && process.env.SUPPORT_EMAIL) {
       const url = `${SITE}/pay/${id}`; const m = (await db.doc(`merchants/${u.uid}`).get().catch(() => null))?.data() as any; const from = String(m?.businessName || m?.company || m?.name || 'Un commerçant Coinvera').slice(0, 80);
-      try { await sendMail(b.customerEmail, `Lien de paiement : ${b.title}`, simpleEmail({ title: `Paiement demandé par ${from}`, paragraphs: [`${from} vous invite à régler « ${b.title} ».`, ...(b.description ? [b.description] : [])], rows: [['Montant', `${b.amount.toFixed(2)} USD`]], link: { href: url, label: 'Payer maintenant' }, note: 'Vous choisissez votre moyen de paiement (carte ou crypto) sur une page sécurisée. Si vous ne reconnaissez pas cette demande, ignorez ce message.' })); emailed = true; await db.doc(`payment_links/${id}`).update({ customerEmail: b.customerEmail, emailedAt: FieldValue.serverTimestamp() }); }
+      try { await sendMail(b.customerEmail, `Lien de paiement : ${b.title}`, simpleEmail({ title: `Paiement demandé par ${from}`, name: greetName(b.customerName, b.customerEmail), paragraphs: [`${from} vous invite à régler « ${b.title} ».`, ...(b.description ? [b.description] : [])], rows: [['Montant', `${b.amount.toFixed(2)} USD`]], link: { href: url, label: 'Payer maintenant' }, note: 'Vous choisissez votre moyen de paiement (carte ou crypto) sur une page sécurisée. Si vous ne reconnaissez pas cette demande, ignorez ce message.' })); emailed = true; await db.doc(`payment_links/${id}`).update({ customerEmail: b.customerEmail, emailedAt: FieldValue.serverTimestamp() }); }
       catch (e) { emailed = false; info('link.email_failed', { linkId: id, error: String((e as Error).message) }); }
     } else if (b.customerEmail) emailed = false;
     return Response.json({ id, url: `${SITE}/pay/${id}`, ...(emailed === undefined ? {} : { emailed }) }, { status: 201 });

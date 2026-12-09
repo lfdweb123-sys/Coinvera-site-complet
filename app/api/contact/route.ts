@@ -4,7 +4,7 @@ import { db } from '@/lib/firebase-admin';
 import { fail, HttpError, requireUser } from '@/lib/auth';
 import { ipOf, rateLimit } from '@/lib/ratelimit';
 import { sendMail } from '@/lib/brevo';
-import { simpleEmail } from '@/lib/mail';
+import { simpleEmail, greetName } from '@/lib/mail';
 import { notify } from '@/lib/audit';
 import { checkCaptcha } from '@/lib/captcha';
 import { turnstileConfigured, verifyTurnstile } from '@/lib/turnstile';
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
     const html = simpleEmail({ title: b.subject, paragraphs: [b.message], rows: [['Catégorie', b.category], ['De', `${name} (${email})`], ...(merchantId ? [['Marchand', merchantId] as [string, string]] : []), ['Ticket', ref.id]], note: 'Nouveau ticket reçu sur Coinvera.' });
     await Promise.allSettled([sendMail(process.env.SUPPORT_EMAIL!, `[Ticket] ${b.subject}`, html),
       // accusé de réception : seulement vers l'e-mail d'un compte connecté, jamais vers une adresse saisie par un visiteur (anti-relais d'e-mails)
-      ...(merchantId ? [sendMail(email, 'Nous avons bien reçu votre message', simpleEmail({ title: 'Nous avons bien reçu votre message', name, paragraphs: ['Votre demande a bien été reçue. Nous vous répondrons rapidement.'], rows: [['Sujet', b.subject], ['Référence', ref.id]], note: 'Vous recevez ce message car vous avez écrit au support Coinvera.' }))] : [])]);
+      ...(merchantId ? [sendMail(email, 'Nous avons bien reçu votre message', simpleEmail({ title: 'Nous avons bien reçu votre message', name: greetName(name, email), paragraphs: ['Votre demande a bien été reçue. Nous vous répondrons rapidement.'], rows: [['Sujet', b.subject], ['Référence', ref.id]], note: 'Vous recevez ce message car vous avez écrit au support Coinvera.' }))] : [])]);
     return Response.json({ ok: true, id: ref.id }, { status: 201 });
   } catch (e) { return e instanceof z.ZodError ? Response.json({ error: 'invalid_request' }, { status: 400 }) : fail(e); }
 }

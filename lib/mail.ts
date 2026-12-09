@@ -7,6 +7,14 @@ const T = (s: string) => esc(s).replace(/\r?\n/g, '<br>');
 const C = { navy: '#0A1535', ink: '#111827', mut: '#5b6477', line: '#e3e8f2', soft: '#f6f8fc', ok: '#12b76a' };
 const FONT = "font-family:-apple-system,'Segoe UI',Roboto,Arial,Helvetica,sans-serif;";
 const DOCS = 'https://docs.coinvera.me';
+/** Nom affiché après « Bonjour » : le nom enregistré ; à défaut, la partie avant « @ » de l'e-mail, mise en forme (jean.dupont → Jean Dupont). */
+export function greetName(name?: unknown, email?: unknown): string | undefined {
+  const n = typeof name === 'string' ? name.replace(/\s+/g, ' ').trim() : '';
+  if (n) return n.slice(0, 80);
+  const l = typeof email === 'string' ? email.split('@')[0] : '';
+  const w = l.replace(/[._\-+]+/g, ' ').replace(/\d+/g, '').replace(/\s+/g, ' ').trim();
+  return w ? w.replace(/(^|\s)\p{L}/gu, c => c.toUpperCase()).slice(0, 40) : undefined;
+}
 export type MailRow = [label: string, value: string];
 export function simpleEmail(p: { title: string; name?: string; highlight?: string; paragraphs?: string[]; rows?: MailRow[]; code?: string; link?: { href: string; label: string }; note?: string }) {
   const support = process.env.SUPPORT_EMAIL ? `<a href="mailto:${esc(process.env.SUPPORT_EMAIL)}" style="color:${C.navy};font-weight:600;">${esc(process.env.SUPPORT_EMAIL)}</a> ou ` : '';

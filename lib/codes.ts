@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { db } from './firebase-admin';
 import { HttpError } from './auth';
 import { sendMail } from './brevo';
-import { codeEmail } from './mail';
+import { codeEmail, greetName } from './mail';
 import { info, warn, error } from './log';
 type Purpose = 'verify' | 'reset';
 const K = () => { const k = process.env.CAPTCHA_SECRET ?? process.env.API_SECRET_ENC_KEY; if (!k && process.env.NODE_ENV === 'production') throw new HttpError(500, 'server_misconfigured'); return k ?? 'dev'; };
@@ -15,7 +15,7 @@ export async function issueCode(uid: string, purpose: Purpose, email: string, na
   if (!fresh && count > 5) { warn('otp.hourly_limit', { uid, purpose }); throw new HttpError(429, 'rate_limited'); }
   const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
   await ref.set({ hash: H(uid, purpose, code), expiresAt: now + 10 * 60_000, attempts: 0, sentAt: now, windowStart: fresh ? now : d!.windowStart, count });
-  const m = codeEmail({ name, code, purpose });
+  const m = codeEmail({ name: greetName(name, email) ?? '', code, purpose });
   try { await sendMail(email, m.subject, m.html); info('otp.sent', { uid, purpose, email }); }
   catch (e) { error('otp.mail_failed', { uid, purpose, message: (e as Error).message }); await ref.delete().catch(() => {}); throw new HttpError(502, 'mail_failed'); }
 }

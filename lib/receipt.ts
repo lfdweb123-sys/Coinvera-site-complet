@@ -1,7 +1,7 @@
 import { db } from './firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { sendMail } from './brevo';
-import { simpleEmail } from './mail';
+import { simpleEmail, greetName } from './mail';
 import { merchantEmail } from './audit';
 import { buildPdf, Page, wrap } from './pdf';
 import { fromUnits } from './money';
@@ -55,8 +55,8 @@ export function renderReceiptPdf(r: Receipt): Buffer {
   return buildPdf(pages, { title: `${r.heading} ${r.number}` });
 }
 
-const receiptEmailHtml = (r: Receipt) => simpleEmail({
-  title: r.heading, highlight: undefined,
+const receiptEmailHtml = (r: Receipt, name?: string) => simpleEmail({
+  title: r.heading, highlight: undefined, name,
   paragraphs: [r.description, `Votre reçu ${r.number} est joint à cet e-mail (PDF). Conservez-le : il n'est pas archivé sur notre site.`],
   rows: [['Numéro', r.number], ['Date', dateFr(r.date)], ...r.rows, [r.totalLabel, r.total]],
   link: { href: `${SITE}/dashboard`, label: 'Ouvrir mon tableau de bord' }, note: 'Reçu généré automatiquement par Coinvera LLC.',
@@ -68,7 +68,7 @@ const receiptEmailHtml = (r: Receipt) => simpleEmail({
  * - `to` : adresses ; les doublons et adresses vides sont ignorés. Si aucun envoi n'aboutit, l'indicateur est retiré pour permettre un nouvel essai.
  * Ne lève jamais d'erreur : un échec de reçu ne doit jamais bloquer ni annuler une opération financière.
  */
-export async function sendReceipt(docPath: string, r: Receipt, to: (string | null | undefined)[], opts: { merchantId?: string; flag?: string } = {}): Promise<boolean> {
+export async function sendReceipt(docPath: string, r: Receipt, to: (string | null | undefined)[], opts: { merchantId?: string; flag?: string; name?: string } = {}): Promise<boolean> {
   try {
     if (!process.env.BREVO_API_KEY || !process.env.SUPPORT_EMAIL) return false;
     const ref = db.doc(docPath); const flag = opts.flag ?? 'receiptSentAt';
@@ -79,8 +79,13 @@ export async function sendReceipt(docPath: string, r: Receipt, to: (string | nul
     if (!claimed) return false;
     const list = [...new Set([...to, ...(opts.merchantId ? [await merchantEmail(opts.merchantId).catch(() => '')] : [])].map(x => (x ?? '').trim().toLowerCase()).filter(x => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x)))];
     if (!list.length) { await ref.update({ [flag]: FieldValue.delete() }); return false; }
-    const pdf = renderReceiptPdf(r); const html = receiptEmailHtml(r); let sent = 0;
+    const pdf = renderReceiptPdf(r); let sent = 0;
+    // nom affiché dans le message : celui du marchand pour son e-mail, sinon le nom fourni (client), sinon dérivé de l'adresse
+    const md = opts.merchantId ? (await db.doc(`merchants/${opts.merchantId}`).get().catch(() => null))?.data() : undefined;
+    const mEmail = opts.merchantId ? (await merchantEmail(opts.merchantId).catch(() => '')).trim().toLowerCase() : '';
+    const mName = [md?.fullName, md?.name, md?.displayName, md?.businessName].find(x => typeof x === 'string' && x.trim());
     for (const addr of list) {
+      const html = receiptEmailHtml(r, greetName(addr === mEmail ? mName : opts.name, addr));
       try { await sendMail(addr, `${r.heading} ${r.number}`, html, [{ name: `${r.number}.pdf`, content: pdf }]); sent++; }
       catch (e) { warn('receipt.send_failed', { docPath, message: (e as Error).message }); }
     }

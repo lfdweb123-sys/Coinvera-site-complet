@@ -417,7 +417,7 @@
 }
 
 /* Boutons d'action ronds : toujours alignés horizontalement sur une seule ligne (mobile compris) */
-.dash .phead>div.rbs{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;grid-template-columns:none!important;justify-content:flex-start;align-items:flex-start;width:100%;gap:14px!important}
+.dash .phead>div.rbs{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;grid-template-columns:none!important;justify-content:center;align-items:flex-start;width:100%;gap:22px!important}
 .dash .phead>div.rbs>.rb{flex:0 0 auto}
 .dash .phead>div.rbs.rbs-end{justify-content:flex-end!important}
 .dash .phead>div.rbs.rbs-between{justify-content:space-between!important;padding:0 6px}

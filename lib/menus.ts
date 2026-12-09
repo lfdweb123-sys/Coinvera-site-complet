@@ -3,7 +3,7 @@ import { db } from './firebase-admin';
 // L'ordre est celui de la barre latérale. « Overview », « Settings & Profile » et « Contact Support » ne se désactivent jamais (l'utilisateur doit pouvoir se connecter, régler son compte et nous écrire).
 export const USER_GROUPS: { title: string; items: [string, string, string][] }[] = [
   { title: 'Vue d’ensemble', items: [['', 'Overview', 'dash'], ['/transactions', 'Transactions', 'tx'], ['/payments', 'Payment Links', 'link']] },
-  { title: 'Trésorerie', items: [['/withdrawals', 'Crypto Wallet', 'wd'], ['/cards', 'Virtuals cards standard', 'pay'], ['/carte-pro', 'Virtuals cards pro', 'pay'], ['/mes-cartes', 'Mes cartes', 'pay'], ['/smspva', 'SMSPVA numbers', 'phone'], ['/numeros', 'WhatsApp & Telegram numbers', 'phone'], ['/proxnum', 'ProxNum', 'phone'], ['/esim', 'eSIM', 'esim'], ['/balances', 'Balances', 'bal'], ['/reports', 'Reports', 'rep']] },
+  { title: 'Trésorerie', items: [['/withdrawals', 'Crypto Wallet', 'wd'], ['/cards', 'Virtuals cards standard', 'pay'], ['/carte-pro', 'Virtuals cards pro', 'pay'], ['/mes-cartes', 'Mes cartes', 'pay'], ['/smspva', 'SMSPVA numbers', 'phone'], ['/numeros', 'WhatsApp & Telegram numbers', 'phone'], ['/proxnum', 'ProxNum', 'phone'], ['/esim', 'eSIM', 'esim'], ['/mes-numeros', 'Mes numéros', 'phone'], ['/balances', 'Balances', 'bal'], ['/reports', 'Reports', 'rep']] },
   { title: 'Encaisser', items: [['/activate', 'Activate', 'badge'], ['/api', 'API & Developers', 'key'], ['/woocommerce', 'Plugins', 'shop'], ['/webhooks', 'Webhooks', 'hook']] },
   { title: 'Compte', items: [['/settings', 'Settings & Profile', 'set'], ['/support', 'Contact Support', 'help']] }];
 export const LOCKED_MENUS = ['', '/settings', '/support'];

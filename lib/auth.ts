@@ -3,7 +3,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { adminAuth, db } from './firebase-admin';
 import { info, warn, error } from './log';
 import { checkEnv } from './env';
-export class HttpError extends Error { constructor(public status: number, public code: string) { super(code); } }
+export class HttpError extends Error { constructor(public status: number, public code: string, public extra?: Record<string, unknown>) { super(code); } }
 // Un administrateur n'est PAS un marchand : son profil est dans `admins/{uid}`. Un ancien profil marchand d'admin est migre puis supprime.
 async function loadAdmin(dec: any): Promise<Record<string, any> | null> {
   const ref = db.doc(`admins/${dec.uid}`); const s = await ref.get(); if (s.exists) return s.data()!;
@@ -48,7 +48,7 @@ function notifyCritical(title: string, message?: string) {
   try { import('next/server').then(m => (m as any).after?.(p)).catch(() => {}); } catch { /* hors requête */ }
 }
 export const fail = (e: unknown) => {
-  if (e instanceof HttpError) { if (e.status >= 500) { error('http.error', { status: e.status, code: e.code }); notifyCritical('Erreur serveur ' + e.status, e.code); } else info('http.rejected', { status: e.status, code: e.code }); return Response.json({ error: e.code }, { status: e.status }); }
+  if (e instanceof HttpError) { if (e.status >= 500) { error('http.error', { status: e.status, code: e.code }); notifyCritical('Erreur serveur ' + e.status, e.code); } else info('http.rejected', { status: e.status, code: e.code }); return Response.json({ error: e.code, ...(e.extra ?? {}) }, { status: e.status }); }
   checkEnv(); const err = e as Error; error('unhandled', { message: err?.message, stack: String(err?.stack ?? '').split('\n').slice(0, 4).join(' | ') });
   if (err?.name !== 'ZodError' && !(err instanceof SyntaxError)) notifyCritical('Erreur serveur inattendue', err?.message);   // entrée invalide = erreur de l'appelant, pas un incident
   return Response.json({ error: 'internal_error' }, { status: 500 });

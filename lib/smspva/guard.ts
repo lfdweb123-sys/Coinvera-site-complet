@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { fail, HttpError, requireUser } from '../auth';
 import { rateLimit } from '../ratelimit';
-import { smspvaEnabled, SpvError } from './api';
+import { providerText, smspvaEnabled, SpvError } from './api';
 import { publicError } from './orders';
 export type U = Awaited<ReturnType<typeof requireUser>>;
 // Enveloppe commune des routes /api/smspva : utilisateur marchand authentifié (e-mail vérifié, 2FA), service configuré (SMSPVA_API_KEY), erreurs normalisées.
@@ -14,7 +14,7 @@ export const guard = (fn: (req: Request, ctx: any, u: U) => Promise<Response>) =
     return await fn(req, ctx, u);
   } catch (e) {
     if (e instanceof z.ZodError) return Response.json({ error: 'invalid_request' }, { status: 400 });
-    if (e instanceof SpvError) { const [status, error] = publicError(e.code); return Response.json({ error }, { status }); }
+    if (e instanceof SpvError) { const [status, error] = publicError(e.code); return Response.json({ error, providerError: providerText(e) || undefined }, { status }); }
     return fail(e);
   }
 };

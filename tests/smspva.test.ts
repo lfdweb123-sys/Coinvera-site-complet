@@ -9,7 +9,7 @@ const { store, ref, coll } = vi.hoisted(() => {
 });
 vi.mock('@/lib/firebase-admin', () => ({ db: { doc: ref, collection: coll, runTransaction: async (fn: any) => fn({ get: async (r: any) => r.get(), set: (r: any, u: any, o?: any) => { store[r.path] = o?.merge ? { ...store[r.path], ...u } : u; }, update: (r: any, u: any) => { store[r.path] = { ...store[r.path], ...u }; }, create: (r: any, u: any) => { if (r.path in store) throw new Error('exists'); store[r.path] = u; } }) } }));
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: { serverTimestamp: () => 'TS' } }));
-vi.mock('@/lib/auth', () => ({ HttpError: class extends Error { constructor(public status: number, public code: string) { super(code); } } }));
+vi.mock('@/lib/auth', () => ({ HttpError: class extends Error { constructor(public status: number, public code: string, public extra?: any) { super(code); } } }));
 const notified: string[] = [], audits: string[] = [], alerts: string[] = []; vi.mock('@/lib/audit', () => ({ notify: async (_u: string, t: string) => { notified.push(t); }, audit: async (_a: string, action: string) => { audits.push(action); } }));
 vi.mock('@/lib/admin-alert', () => ({ alertAdmins: async (s: string) => { alerts.push(s); } }));
 vi.mock('@/lib/log', () => ({ info: () => {}, warn: () => {}, error: () => {} }));
@@ -83,6 +83,11 @@ describe('échecs et remboursements', () => {
   it('stock nul annoncé : refus sans rien réserver', async () => {
     fund('u7'); handler = (_m, p) => p.startsWith('/activation/countnumberscompact/GB') ? ok([{ Operator: 'EE_UK', Country: 'GB', Services: { opt20: 0 } }]) : base(p) ?? [404, {}];
     await expect(createOrder('u7', inp('ref00000008'))).rejects.toMatchObject({ status: 409, code: 'no_free_phones' }); expect(bal('u7').smspva_reserved).toBe(0);
+  });
+  it('achat refusé : l’erreur réelle de SMSPVA est conservée sur la commande et renvoyée, sans la clé API', async () => {
+    fund('u8b'); handler = (_m, p) => base(p) ?? (p.startsWith('/activation/number/') ? [407, { statusCode: 407, error: { type: 'LOW_BALANCE', description: 'Not enough funds apikey=' + 'k'.repeat(32) } }] : [404, {}]);
+    await expect(createOrder('u8b', inp('ref0000009b'))).rejects.toMatchObject({ code: 'numbers_unavailable', extra: { providerError: expect.stringContaining('LOW_BALANCE') } });
+    const pe = store['smspva_orders/u8b_ref0000009b'].providerError as string; expect(pe).toContain('HTTP 407'); expect(pe).not.toContain('k'.repeat(32)); expect(getOrder).toBeDefined();
   });
   it('solde SMSPVA insuffisant (407) : l’utilisateur est remboursé, l’erreur publique reste neutre', async () => {
     fund('u8'); handler = (_m, p) => base(p) ?? (p.startsWith('/activation/number/') ? err(407, 'LOW_BALANCE') : [404, {}]);

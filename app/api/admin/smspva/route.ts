@@ -18,11 +18,16 @@ export async function GET(req: Request) {
     const counts: Record<string, number> = {}; const rows = all.docs.map(d => ({ id: d.id, ...d.data() } as any));
     for (const r of rows) counts[r.status] = (counts[r.status] ?? 0) + 1;
     const ms = (v: any) => v?.toMillis ? v.toMillis() : typeof v === 'number' ? v : 0;
-    const recent = rows.sort((a, b) => ms(b.createdAt) - ms(a.createdAt)).slice(0, 50).map(r => ({ id: r.id, merchantId: r.merchantId, kind: r.kind, service: r.serviceName ?? r.service, country: r.country, status: r.status, error: r.error ?? null, chargeUsd: (r.chargeUnits ?? 0) / 1e6, providerPrice: r.providerPrice ?? null, requestedAt: r.requestedAt ?? 0 }));
+    const recent = rows.sort((a, b) => ms(b.createdAt) - ms(a.createdAt)).slice(0, 50).map(r => ({ id: r.id, merchantId: r.merchantId, kind: r.kind, service: r.serviceName ?? r.service, country: r.country, status: r.status, error: r.error ?? null, providerError: r.providerError ?? null, chargeUsd: (r.chargeUnits ?? 0) / 1e6, providerPrice: r.providerPrice ?? null, requestedAt: r.requestedAt ?? 0 }));
     const ids = [...new Set(recent.map(r => r.merchantId))] as string[]; const emails: Record<string, string> = {};
     await Promise.all(ids.map(async i => { try { emails[i] = ((await db.doc(`merchants/${i}`).get()).data() as any)?.email ?? ''; } catch { emails[i] = ''; } }));
     for (const r of recent as any[]) r.email = emails[r.merchantId] ?? '';
-    return Response.json({ configured: on, markupBps: markupBps(), account: user, providerOrders: providerOrders?.orders ?? null, rentals, counts, recent });
+    const rr = (await db.collection('smspva_rentals').limit(1000).get()).docs.map(d => ({ id: d.id, ...d.data() } as any)).filter(r => r.kind === 'rent').sort((x, y) => (y.requestedAt ?? 0) - (x.requestedAt ?? 0)).slice(0, 30);
+    const rentalRecent = rr.map(r => ({ id: r.id, merchantId: r.merchantId, service: r.serviceName ?? r.service, country: r.country, dtype: r.dtype, dcount: r.dcount, status: r.status, error: r.error ?? null, providerError: r.providerError ?? null, chargeUsd: (r.chargeUnits ?? 0) / 1e6, until: r.until ?? null, requestedAt: r.requestedAt ?? 0 }));
+    const rids = [...new Set(rentalRecent.map(r => r.merchantId))] as string[]; const remails: Record<string, string> = {};
+    await Promise.all(rids.map(async id => { try { remails[id] = (await db.doc(`merchants/${id}`).get()).data()?.email ?? ''; } catch { /* e-mail facultatif */ } }));
+    for (const r of rentalRecent as any[]) r.email = remails[r.merchantId] ?? '';
+    return Response.json({ configured: on, markupBps: markupBps(), account: user, providerOrders: providerOrders?.orders ?? null, rentals, counts, recent, rentalRecent });
   } catch (e) { return fail(e); }
 }
 

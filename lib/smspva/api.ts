@@ -16,6 +16,14 @@ export type SpvCode = 'provider_unauthorized' | 'provider_busy' | 'provider_bala
 export class SpvError extends Error {
   constructor(public code: SpvCode, public definitive: boolean, public httpStatus = 0, public detail = '', public retryAfter = 0) { super(code); }
 }
+/** Texte réel de l'erreur renvoyée par SMSPVA (statut HTTP, type, description), nettoyé (jamais la clé API) et tronqué : affiché tel quel pour le diagnostic. */
+export function providerText(e: unknown): string {
+  if (!(e instanceof SpvError)) return '';
+  const raw = (e.detail || '').replace(/(apikey|partnerkey|partner_key)\s*[=:]\s*\S+/gi, '$1=***');
+  const key = process.env.SMSPVA_API_KEY?.trim(); const clean = key ? raw.split(key).join('***') : raw;
+  const t = [e.httpStatus ? `HTTP ${e.httpStatus}` : '', clean.replace(/^\d{3}\s+/, '')].filter(Boolean).join(' · ').replace(/\s+/g, ' ').trim();
+  return (t || e.code).slice(0, 300);
+}
 export const apiKey = () => { const k = process.env.SMSPVA_API_KEY?.trim().replace(/^["']|["']$/g, '').trim(); if (!k) throw new HttpError(503, 'smspva_disabled'); return k; };
 export const smspvaEnabled = () => !!process.env.SMSPVA_API_KEY?.trim();
 

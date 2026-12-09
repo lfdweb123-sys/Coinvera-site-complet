@@ -421,3 +421,32 @@
 .dash .phead>div.rbs>.rb{flex:0 0 auto}
 .dash .phead>div.rbs.rbs-end{justify-content:flex-end!important}
 .dash .phead>div.rbs.rbs-between{justify-content:space-between!important;padding:0 6px}
+
+/* ---------- Administration : compléments mobile ---------- */
+.adm .page{overflow-x:clip}
+.adm .card,.adm .stack>*,.adm .g2>*,.adm .g3>*,.adm .g4>*{min-width:0}
+.adm .card{overflow-wrap:anywhere}
+/* tableaux avec défilement horizontal propre quand ils ne passent pas en cartes */
+.adm div[style*="overflow-x: auto"]{-webkit-overflow-scrolling:touch;max-width:100%}
+.adm table:not(.tbl):not(.pc-t){min-width:560px}
+@media(max-width:760px){
+  .adm table.tbl{min-width:0}
+  .adm .tbl td{overflow-wrap:anywhere;min-width:0}
+  .adm .tbl td:first-child{display:block;text-align:left;font-weight:600;color:var(--ink);padding-bottom:8px;border-bottom:1px dashed var(--line)}
+  .adm .tbl td:first-child:before{display:none}
+  .adm .tbl td:empty{display:none}
+  .adm .tbl td .btn{white-space:normal}
+}
+@media(max-width:700px){
+  /* champs et boutons de largeur fixe : pleine largeur */
+  .adm .in[style*="width: 150px"],.adm .in[style*="width: 200px"],.adm .in[style*="width: 140px"],.adm .in[style*="max-width: 180px"],.adm select.in,.adm input.in{max-width:100%!important}
+  .adm .in[style*="width: 150px"],.adm .in[style*="width: 200px"],.adm .in[style*="width: 140px"],.adm .in[style*="max-width: 180px"]{width:100%!important;flex:1 1 100%}
+  .adm [style*="display: flex"][style*="flex-wrap: wrap"]>.btn{flex:1 1 140px}
+  .adm .phead>div:last-child:not(.rbs)>.btn{width:100%}
+  .adm .g2,.adm .g3{grid-template-columns:minmax(0,1fr)}
+  .adm [style*="grid-template-columns"]:not(.g4):not(.g6){grid-template-columns:minmax(0,1fr)!important}
+  .adm .kv>div{flex-wrap:wrap;gap:4px 12px}
+  .adm .kv b{white-space:normal;overflow-wrap:anywhere;text-align:right}
+  .adm .code,.adm pre{max-width:100%;overflow-x:auto;font-size:12px}
+  .adm .badge{white-space:normal}
+}

@@ -1,4 +1,5 @@
 import Shell from '@/components/Shell';
+import '../dashboard/responsive.css';
 export const metadata = { robots: { index: false, follow: false } };
 const g = (title: string, items: [string, string, string][]) => ({ title, items: items.map(([h, label, icon]) => ({ href: '/admin' + h, label, icon, superOnly: h === '/admins' })) });
 const groups = [g('Vue d’ensemble', [['', 'Overview', 'dash'], ['/merchants', 'Merchants', 'users']]), g('Finance', [['/transactions', 'Transactions', 'tx'], ['/withdrawals', 'Withdrawals', 'wd'], ['/balances', 'Balances', 'bal'], ['/pricing', 'Fees & Pricing', 'tag'], ['/crypto-orders', 'Crypto Orders', 'coin'], ['/cards', 'Virtuals cards standard', 'pay'], ['/carte-pro', 'Virtuals cards pro', 'pay'], ['/fiat', 'Paiements mobile money', 'pay'], ['/scarabpay-pay', 'Encaissement ScarabPay', 'coin'], ['/ai-updates', 'Nouveautés IA', 'bell'], ['/numbers', 'Numéros WhatsApp & Telegram', 'phone'], ['/proxnum', 'Numéros ProxNum', 'phone'], ['/smspva', 'Numéros SMSPVA', 'phone'], ['/negative-balances', 'Soldes négatifs', 'bal'], ['/esim', 'eSIM', 'phone']]),

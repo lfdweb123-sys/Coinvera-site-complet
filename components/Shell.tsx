@@ -32,6 +32,8 @@ export default function Shell({ groups, admin, quick, children }: { groups: NavG
     try { const m = await api('/api/me'); if (!admin && m.admin) { r.replace('/admin'); return; } setMe(m); setU(x); } catch (e) { if (isAuthFailure(e)) { await logout(); r.replace(loginUrl()); } else setBootErr(true); }
   }), [admin, r, attempt]);
   useEffect(() => { try { const v = JSON.parse(localStorage.getItem('cv_menu') || '{}'); if (v && typeof v === 'object') setOpened(v); } catch { /* sans stockage */ } }, []);   // choix de l'utilisateur (menus fermés) conservé ; par défaut tout est ouvert
+  // renseigne data-label sur chaque cellule d'après son en-tête : les tableaux deviennent des cartes lisibles sur mobile
+  useEffect(() => { if (!admin) return; const fill = () => document.querySelectorAll('table.tbl').forEach(t => { const h = Array.from(t.querySelectorAll('thead th')).map(x => (x.textContent || '').trim()); t.querySelectorAll('tbody tr').forEach(tr => Array.from(tr.children).forEach((td, i) => { if (!td.hasAttribute('data-label') && h[i] !== undefined) td.setAttribute('data-label', h[i]); })); }); fill(); const mo = new MutationObserver(fill); mo.observe(document.body, { childList: true, subtree: true }); return () => mo.disconnect(); }, [admin]);
   useEffect(() => { if (admin && me && !me.twoFactor && path !== '/admin/security') r.replace('/admin/security'); }, [admin, me, path, r]);   // 2FA obligatoire pour les administrateurs
   useEffect(() => { if (me && (!me.twoFactor || me.mfa)) api('/api/notifications').then(d => setNotes(d.items)).catch(() => {}); }, [me]);
   useEffect(() => { setMob(false); setMenu(false); setBell(false); setSettled(path); }, [path]);
@@ -52,7 +54,7 @@ export default function Shell({ groups, admin, quick, children }: { groups: NavG
   const all = groups.flatMap(g => g.items);
   const name = u.displayName || u.email || ''; const root = admin ? '/admin' : '/dashboard'; const on = (h: string) => h === root ? path === h : path.startsWith(h);
   const out = async () => { await logout(); r.replace('/login'); };
-  return <div className={'app notranslate' + (admin ? '' : ' dash')} translate="no"><IdleLogout onExpire={expire} /><AppLock />
+  return <div className={'app notranslate' + ' dash' + (admin ? ' adm' : '')} translate="no"><IdleLogout onExpire={expire} /><AppLock />
     <div className={'scrim' + (mob ? ' on' : '')} onClick={() => setMob(false)} />
     {!admin && <SidebarGuide items={all} uid={u.uid} />}
     <nav className={'side' + (col ? ' col' : '') + (mob ? ' mob' : '')} aria-label="Navigation principale">

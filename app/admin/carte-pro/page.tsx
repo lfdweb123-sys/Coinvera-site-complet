@@ -31,7 +31,7 @@ export default function CartePro() {
     {!!data?.reviewOrders?.length && <div className="card stack"><h2 style={{ margin: 0 }}>Opérations à trancher</h2>
       <p className="mut">Résultat resté incertain après 20 h. Vérifiez dans le portail du prestataire si la carte ou la recharge existe, puis tranchez.</p>
       {data.reviewOrders.map((o: any) => <div key={o.id} className="kv"><div>{o.kind === 'issue' ? 'Création' : 'Recharge'} · {usd(o.amount)} (payé {usd(o.total)}) · <small>{o.id}</small></div>
-        <div style={{ display: 'flex', gap: 8 }}><button className="btn p" onClick={() => resolve(o.id, 'confirm')}>La carte existe : confirmer</button><button className="btn" onClick={() => resolve(o.id, 'refund')}>Rien n’a été créé : rembourser</button></div></div>)}</div>}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}><button className="btn p" onClick={() => resolve(o.id, 'confirm')}>La carte existe : confirmer</button><button className="btn" onClick={() => resolve(o.id, 'refund')}>Rien n’a été créé : rembourser</button></div></div>)}</div>}
     {!!data?.reviewWithdrawals?.length && <div className="card stack"><h2 style={{ margin: 0 }}>Retraits de carte à vérifier</h2>
       <p className="mut">Sans confirmation du prestataire après 2 h. Lisez le montant net crédité à votre portefeuille dans le portail, puis saisissez-le (0 si rien n’a été débité de la carte : le retrait sera clos sans crédit).</p>
       {data.reviewWithdrawals.map((o: any) => <div key={o.id} className="kv"><div>Retrait de {usd(o.amount)} · carte <small>{o.cardId}</small></div>

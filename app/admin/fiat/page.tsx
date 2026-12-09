@@ -21,7 +21,7 @@ export default function Fiat() {
     {!!data?.review?.length && <div className="card stack"><h2 style={{ margin: 0 }}>Dépôts à trancher</h2>
       <p className="mut">FeexPay annonce un montant inférieur à celui facturé. Vérifiez dans votre portail FeexPay puis tranchez.</p>
       {data.review.map((o: any) => <div key={o.id} className="kv"><div>{o.scope === 'scarab' ? 'Cartes pro' : o.scope === 'balance' ? 'Solde' : 'Cartes virtuelles'} · {o.method} · {o.local} {o.label} → {usd(o.creditUsd)} · <small>{o.reason ?? ''} · réf. {o.reference ?? '—'}</small></div>
-        <div style={{ display: 'flex', gap: 8 }}><button className="btn p" onClick={() => resolve(o.id, 'credit')}>Paiement vérifié : créditer</button><button className="btn" onClick={() => resolve(o.id, 'reject')}>Refuser</button></div></div>)}</div>}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}><button className="btn p" onClick={() => resolve(o.id, 'credit')}>Paiement vérifié : créditer</button><button className="btn" onClick={() => resolve(o.id, 'reject')}>Refuser</button></div></div>)}</div>}
     <form className="card stack" onSubmit={async e => { e.preventDefault(); setM(''); try { await api('/api/admin/fiat', { method: 'PUT', body: JSON.stringify({ enabled: !!v.enabled, ...Object.fromEntries(F.filter(([k]) => v[k] !== '' && v[k] != null && Number.isFinite(Number(v[k]))).map(([k]) => [k, Number(v[k])])) }) }); setM('Réglages enregistrés.'); reload(); } catch (x) { setM(msg(x)); } }}>
       <h2 style={{ margin: 0 }}>Activation et prix</h2>
       <label><input type="checkbox" checked={!!v.enabled} onChange={e => setV({ ...v, enabled: e.target.checked })} /> Paiement par mobile money / virement activé (cartes virtuelles et Virtuals cards pro)</label>

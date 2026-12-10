@@ -1,8 +1,8 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Check, Copy, Eye, EyeOff, Plus, Settings2, Snowflake, Flame } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Copy, Eye, EyeOff, Plus, Settings2, Snowflake, Flame } from 'lucide-react';
 import { api, msg, useData } from '@/lib/client';
 import { Empty, PageHead, RoundAction } from '@/components/Bits';
 import ProCard from '@/components/ProCard';
@@ -14,6 +14,11 @@ import ReserveBanner from '@/components/ReserveBanner';
 // Mes cartes : chaque carte achetée est affichée en carte, avec ses actions directes (afficher, recharger, geler, gérer).
 // Numéro et code ne sont lus qu'à la demande, jamais stockés, et se masquent seuls après 1 minute.
 const who = (c: any) => c.holderName || c.nameOnCard || '';
+// Menu déroulant « Détails » : seule la carte reste visible, le statut, les statistiques d'achat et les actions s'ouvrent ici.
+function Drop({ children }: { children: React.ReactNode }) {
+  const [open, setOpen] = useState(false); const id = useId();
+  return <div className={'mc-dd' + (open ? ' open' : '')}><button type="button" className="mc-dt" aria-expanded={open} aria-controls={id} onClick={() => setOpen(o => !o)}>Détails et actions {open ? <ChevronUp size={18} aria-hidden /> : <ChevronDown size={18} aria-hidden />}</button>{open && <div id={id} className="mc-db">{children}</div>}</div>;
+}
 function Tile({ c, billing, canTopup, onTopup, onManage, onChange }: { c: any; billing?: string; canTopup: boolean; onTopup: () => void; onManage: () => void; onChange: () => void }) {
   const [shown, setShown] = useState<any>(null), [busy, setBusy] = useState(false), [e, setE] = useState(''), [cp, setCp] = useState('');
   const act = (action: string) => api(`/api/scarab/cards/${c.id}/action`, { method: 'POST', body: JSON.stringify({ action }) });
@@ -22,8 +27,8 @@ function Tile({ c, billing, canTopup, onTopup, onManage, onChange }: { c: any; b
   const det = shown?.type === 'details' ? shown : null, frozen = c.status === 'frozen', live = c.status === 'active' || frozen;
   const copy = (t: string, k: string) => { navigator.clipboard?.writeText(t).then(() => { setCp(k); setTimeout(() => setCp(''), 1500); }).catch(() => {}); };
   return <article className="mc-t" aria-label={`Carte ${who(c)} se terminant par ${c.last4 ?? ''}`}>
-    <div className="mc-top"><StatusPill s={c.status} /><span className="mut mc-bal">Solde <b>{money(c.balance ?? 0)}</b></span></div>
-    <ProCard product={c.productName} name={det?.name || who(c) || null} last4={c.last4} frozen={frozen} expiry={det ? det.expiry : c.expiry} pan={det?.pan ?? null} cvv={det?.cvv ?? null} />
+    <button type="button" className="mc-card" aria-label={`Ouvrir la carte se terminant par ${c.last4 ?? ''}`} onClick={onManage}><ProCard product={c.productName} name={det?.name || who(c) || null} last4={c.last4} frozen={frozen} expiry={det ? det.expiry : c.expiry} pan={det?.pan ?? null} cvv={det?.cvv ?? null} /></button>
+    <Drop><div className="mc-top"><StatusPill s={c.status} /><span className="mut mc-bal">Solde <b>{money(c.balance ?? 0)}</b></span></div>
     {live && billing && (() => { const ad = billing.split('\n').map(l => l.trim()).filter(Boolean).join(', '); return <div className="mc-ad"><div><span>Adresse de facturation</span><address>{ad}</address></div><button type="button" className="dw-cp" aria-label="Copier l’adresse de facturation" title="Copier l’adresse" onClick={() => copy(ad, 'a')}>{cp === 'a' ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}</button></div>; })()}
     {det && <div className="mc-cp"><button type="button" className="btn sm" onClick={() => copy(String(det.pan ?? '').replace(/\D/g, ''), 'p')}>{cp === 'p' ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />} Numéro</button><button type="button" className="btn sm" onClick={() => copy(String(det.expiry ?? ''), 'e')}>{cp === 'e' ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />} Expiration</button><button type="button" className="btn sm" onClick={() => copy(String(det.cvv ?? ''), 'c')}>{cp === 'c' ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />} CVV</button></div>}
     <div className="mc-st"><div><span>Recharges ce mois-ci</span><b>{money(c.topupMonth ?? 0)}</b></div><div><span>Dépenses ce mois-ci</span><b>{c.spentMonth != null ? money(c.spentMonth) : '—'}</b></div></div>
@@ -33,7 +38,7 @@ function Tile({ c, billing, canTopup, onTopup, onManage, onChange }: { c: any; b
       <button type="button" className="btn soft" disabled={busy} onClick={() => run(async () => { await act(frozen ? 'unfreeze' : 'freeze'); onChange(); })}>{frozen ? <Flame size={16} aria-hidden /> : <Snowflake size={16} aria-hidden />} {frozen ? 'Dégeler' : 'Geler'}</button>
       <button type="button" className="btn soft" onClick={onManage}><Settings2 size={16} aria-hidden /> Gérer</button></div>
       : <p className="mut" role="status" style={{ margin: 0 }}>{c.status === 'pending' ? 'Carte en cours de création : disponible dans quelques instants.' : 'Cette carte n’est plus utilisable.'}</p>}
-    <Err m={e} /></article>;
+    <Err m={e} /></Drop></article>;
 }
 // Cartes virtuelles standard : même présentation ; les détails s'ouvrent dans la vue sécurisée du fournisseur (intégrée, retirée après 1 minute).
 const STD: Record<string, string> = { issuing: 'pending', closed: 'terminated', suspended: 'frozen' };
@@ -46,8 +51,8 @@ function StdTile({ c, canTopup, onTopup, onManage, onChange }: { c: any; canTopu
   useEffect(() => { if (!url && !raw) return; const t = setTimeout(hide, 60_000); return () => clearTimeout(t); }, [url, raw]);
   const st = STD[c.status] ?? c.status, frozen = st === 'frozen', live = st === 'active' || frozen, secure = /^https:\/\//.test(url);
   return <article className="mc-t" aria-label={`Carte virtuelle se terminant par ${c.last4 ?? ''}`}>
-    <div className="mc-top"><StatusPill s={st} /><span className="mut mc-bal">Solde <b>{c.balance != null ? money(c.balance) : '—'}</b></span></div>
-    {secure ? <iframe src={url} title="Détails de la carte" referrerPolicy="no-referrer" allow="clipboard-write" className="dw-sv" /> : <ProCard product={c.productName} name={c.holderName || c.nameOnCard || null} last4={c.last4} frozen={frozen} expiry={raw?.expiry ?? null} pan={raw?.pan ?? null} cvv={raw?.cvv ?? null} />}
+    {secure ? <iframe src={url} title="Détails de la carte" referrerPolicy="no-referrer" allow="clipboard-write" className="dw-sv" /> : <button type="button" className="mc-card" aria-label={`Ouvrir la carte se terminant par ${c.last4 ?? ''}`} onClick={onManage}><ProCard product={c.productName} name={c.holderName || c.nameOnCard || null} last4={c.last4} frozen={frozen} expiry={raw?.expiry ?? null} pan={raw?.pan ?? null} cvv={raw?.cvv ?? null} /></button>}
+    <Drop><div className="mc-top"><StatusPill s={st} /><span className="mut mc-bal">Solde <b>{c.balance != null ? money(c.balance) : '—'}</b></span></div>
     {raw && <div className="mc-cp"><button type="button" className="btn sm" onClick={() => copy(String(raw.pan ?? '').replace(/\D/g, ''), 'p')}>{cp === 'p' ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />} Numéro</button><button type="button" className="btn sm" onClick={() => copy(String(raw.expiry ?? ''), 'e')}>{cp === 'e' ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />} Expiration</button><button type="button" className="btn sm" onClick={() => copy(String(raw.cvv ?? ''), 'c')}>{cp === 'c' ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />} CVV</button></div>}
     <div className="mc-st"><div><span>Recharges ce mois-ci</span><b>{money(c.topupMonth ?? 0)}</b></div><div><span>Dépenses ce mois-ci</span><b>{c.spentMonth != null ? money(c.spentMonth) : '—'}</b></div></div>
     {live ? <div className="mc-act">
@@ -56,7 +61,7 @@ function StdTile({ c, canTopup, onTopup, onManage, onChange }: { c: any; canTopu
       <button type="button" className="btn soft" disabled={busy || c.closing} onClick={() => run(async () => { await api(`/api/cards/${c.id}/freeze`, { method: 'POST', body: JSON.stringify({ action: frozen ? 'unfreeze' : 'freeze' }) }); onChange(); })}>{frozen ? <Flame size={16} aria-hidden /> : <Snowflake size={16} aria-hidden />} {frozen ? 'Dégeler' : 'Geler'}</button>
       <button type="button" className="btn soft" onClick={onManage}><Settings2 size={16} aria-hidden /> Gérer</button></div>
       : <p className="mut" role="status" style={{ margin: 0 }}>{st === 'pending' ? 'Carte en cours de création : disponible dans quelques instants.' : 'Cette carte n’est plus utilisable.'}</p>}
-    <Err m={e} /></article>;
+    <Err m={e} /></Drop></article>;
 }
 export default function MesCartes() {
   const d = useData('/api/scarab'), pr = useData('/api/scarab/products'), sd = useData('/api/cards'), sp = useData('/api/cards/products'), r = useRouter(); const [m, setM] = useState<any>(null); const reload = d.reload;
@@ -71,6 +76,8 @@ export default function MesCartes() {
     <PageHead title="Mes cartes" sub="Vos cartes virtuelles standard et Virtuals cards pro : affichez, rechargez et gérez chaque carte directement."><RoundAction icon={Plus} label="carte standard" href="/dashboard/cards" /><RoundAction icon={Plus} label="carte pro" href="/dashboard/carte-pro?new=1" primary /></PageHead>
     <ReserveBanner />
     <DeclineNote />
+    {(cards.length > 0 || stdCards.length > 0) && (() => { const all = [...cards, ...stdCards], sum = (f: (c: any) => unknown) => all.reduce((a, c) => a + Number(f(c) ?? 0), 0); return <section className="mc-hero" aria-label="Résumé de vos cartes"><div className="mc-hm"><span>Solde total sur vos cartes</span><b>{money(sum(c => c.balance))}</b></div>
+      <div className="mc-hs"><div><span>Cartes</span><b>{all.length}</b></div><div><span>Recharges du mois</span><b>{money(sum(c => c.topupMonth))}</b></div><div><span>Dépenses du mois</span><b>{money(sum(c => c.spentMonth))}</b></div></div></section>; })()}
     {!x && !sx ? <p className="mut" role="status">Chargement…</p> : !cards.length && !stdCards.length ? <Empty title="Aucune carte pour le moment" hint="Achetez votre première carte depuis Virtuals cards pro ou Virtuals cards standard." /> : <>
       {(cards.length > 0 || stdCards.length > 0) && <section aria-labelledby="mc-pro"><div className="mc-h"><h2 id="mc-pro">Virtuals cards pro</h2><span className="mc-n">{cards.length}</span><Link href="/dashboard/carte-pro" className="mc-l">Ouvrir la page</Link></div>
         {cards.length ? <div className="mc-g">{cards.map(c => <Tile key={c.id} c={c} billing={x?.billingAddress} canTopup={can(c)} onTopup={() => r.push(`/dashboard/carte-pro?topup=${c.id}`)} onManage={() => setM(c)} onChange={reload} />)}</div> : <p className="mut">Aucune carte pro.</p>}</section>}

@@ -3,11 +3,11 @@ import { Bell, CreditCard, FileText, Printer, ShieldCheck, Hash } from 'lucide-r
 import PluginPage, { Frame } from '@/components/PluginPage';
 import { getSettings } from '@/lib/settings';
 export const revalidate = 300;
-export const metadata = seo({ title: 'Plugin de factures WordPress', description: 'Créez des factures numérotées sur WordPress avec lien de paiement par carte, statut « payée » automatique et relances. Même licence que les autres plugins.', path: '/factures', keywords: ['plugin de facturation WordPress', 'facture avec lien de paiement', 'facture payable par carte', 'plugin facture WooCommerce'] });
+export const metadata = seo({ title: 'Plugin de factures WordPress', description: 'Créez des factures numérotées sur WordPress avec lien de paiement (carte ou crypto), statut « payée » automatique et relances. Même licence que les autres plugins.', path: '/factures', keywords: ['plugin de facturation WordPress', 'facture avec lien de paiement', 'facture payable par carte', 'plugin facture WooCommerce'] });
 const F = [
   [Hash, 'Numérotation fiable', 'Numéros PRÉFIXE-2026-0001 attribués de façon atomique : jamais de doublon, jamais réutilisés.'],
   [FileText, 'Lignes, remise et taxe', 'Quantités, prix unitaires, remise et taux de taxe. Tous les montants sont calculés côté serveur, en entiers.'],
-  [CreditCard, 'Lien de paiement par carte', 'Chaque facture a une page privée avec un bouton « Payer par carte » : paiement hébergé par Coinvera.'],
+  [CreditCard, 'Lien de paiement (carte ou crypto)', 'Chaque facture a une page privée avec un bouton « Payer » : paiement hébergé par Coinvera.'],
   [ShieldCheck, 'Payée seulement si vérifiée', 'Une facture n’est marquée payée qu’après relecture du paiement auprès de l’API (montant, référence, mode réel).'],
   [Bell, 'Relances automatiques', 'Relances par paliers de retard (3, 7, 14 jours par défaut), reçu de paiement et notification.'],
   [Printer, 'Imprimable et exportable', 'Page de facture imprimable ou enregistrable en PDF, encaissement manuel, duplication et export CSV.'],
@@ -28,10 +28,10 @@ const CODE = `Factures Coinvera → Nouvelle facture
   • remise et taxe (optionnelles)
 → Envoyer au client : lien privé + bouton « Payer »`;
 export default async function P() { const s = await getSettings();
-  return <PluginPage eyebrow="Plugin de factures" title="Facturez, encaissez par carte et relancez automatiquement" sub="Des factures numérotées avec lien de paiement, statut « payée » automatique et relances des retards, directement dans WordPress." price={s.apiActivationUsd}
+  return <PluginPage eyebrow="Plugin de factures" title="Facturez, encaissez par carte ou crypto et relancez automatiquement" sub="Des factures numérotées avec lien de paiement, statut « payée » automatique et relances des retards, directement dans WordPress." price={s.apiActivationUsd}
     features={F} steps={STEPS} priceNote="Un seul paiement unique : API de production et tous les plugins Coinvera, avec la même licence."
-    bullets={['Même licence unique que les autres plugins', 'Factures et clients illimités', 'Mises à jour du plugin', 'Paiement en USD, par carte Visa et Mastercard']}
+    bullets={['Même licence unique que les autres plugins', 'Factures et clients illimités', 'Mises à jour du plugin', 'Paiement en USD, par carte (Visa, Mastercard) ou crypto']}
     previewTitle="Aperçu d’une facture" preview={<Frame><div style={{ display: 'flex', justifyContent: 'space-between' }}><b>Facture FAC-2026-0042</b><span className="mut">Échéance 30/11/2026</span></div>
       <table style={{ width: '100%', margin: '12px 0', borderCollapse: 'collapse' }}><tbody>{[['Création de site', '1 × 800 $'], ['Maintenance (3 mois)', '3 × 50 $']].map(([a, b]) => <tr key={a}><td style={{ padding: '6px 0', borderBottom: '1px solid #E5EAF2' }}>{a}</td><td style={{ textAlign: 'right', borderBottom: '1px solid #E5EAF2' }}>{b}</td></tr>)}</tbody></table>
-      <p style={{ margin: '0 0 12px', textAlign: 'right' }}><b>Total : 950 $</b></p><span className="btn p full" aria-hidden="true">Payer 950 $ par carte</span></Frame>}
+      <p style={{ margin: '0 0 12px', textAlign: 'right' }}><b>Total : 950 $</b></p><span className="btn p full" aria-hidden="true">Payer 950 $</span></Frame>}
     codeTitle="Un flux simple" code={CODE} faq={FAQ} />; }

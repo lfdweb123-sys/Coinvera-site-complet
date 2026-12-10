@@ -1,14 +1,14 @@
 === Coinvera Donations ===
 Requires at least: 5.8
 Requires PHP: 7.4
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 
-Dons et cagnottes par carte via Coinvera, sur WordPress : seul ou avec WooCommerce.
+Dons et cagnottes par carte ou crypto via Coinvera, sur WordPress : seul ou avec WooCommerce.
 
 == Description ==
 * Cagnottes avec objectif, date limite, montant minimum et montants suggérés.
 * Dons libres et dons anonymes, message du donateur, mur des donateurs.
-* Paiement par carte hébergé par Coinvera : aucune donnée de carte ne transite par votre site.
+* Paiement par carte ou crypto hébergé par Coinvera : aucune donnée de carte ne transite par votre site.
 * Un don n'est compté qu'après relecture du paiement auprès de l'API Coinvera (statut, mode réel, montant, référence).
 * Liste des dons, export CSV, e-mails de notification et de remerciement, outils RGPD de WordPress.
 * Mode WooCommerce : le don passe par le panier et la passerelle de votre choix, et est compté quand la commande est payée (compatible HPOS et blocs).

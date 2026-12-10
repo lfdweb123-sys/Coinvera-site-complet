@@ -8,7 +8,7 @@ final class CVT_Privacy {
     add_filter('wp_privacy_personal_data_erasers', function ($e) { $e['coinvera-tickets'] = ['eraser_friendly_name' => 'Billetterie Coinvera', 'callback' => [__CLASS__, 'erase']]; return $e; });
     add_action('admin_init', function () {
       if (function_exists('wp_add_privacy_policy_content'))
-        wp_add_privacy_policy_content('Coinvera Tickets', wp_kses_post('<p>Lors d’un achat de billets, nous enregistrons le nom, l’adresse e-mail, les billets achetés et le montant. Les billets contiennent un code utilisé pour le contrôle à l’entrée. Le paiement par carte est traité par Coinvera : les données de carte ne passent jamais par ce site.</p>'));
+        wp_add_privacy_policy_content('Coinvera Tickets', wp_kses_post('<p>Lors d’un achat de billets, nous enregistrons le nom, l’adresse e-mail, les billets achetés et le montant. Les billets contiennent un code utilisé pour le contrôle à l’entrée. Le paiement (carte ou crypto) est traité par Coinvera : les données de paiement ne passent jamais par ce site.</p>'));
     });
   }
   public static function export($email, $page = 1) {

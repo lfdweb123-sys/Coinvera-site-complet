@@ -8,7 +8,7 @@ final class CVS_Privacy {
     add_filter('wp_privacy_personal_data_erasers', function ($e) { $e['coinvera-subscriptions'] = ['eraser_friendly_name' => 'Abonnements Coinvera', 'callback' => [__CLASS__, 'erase']]; return $e; });
     add_action('admin_init', function () {
       if (function_exists('wp_add_privacy_policy_content'))
-        wp_add_privacy_policy_content('Coinvera Subscriptions', wp_kses_post('<p>Lors d’une inscription, nous enregistrons le nom, l’adresse e-mail et l’historique des paiements d’abonnement. Un compte est créé après le premier paiement confirmé. Le paiement par carte est traité par Coinvera : les données de carte ne passent jamais par ce site.</p>'));
+        wp_add_privacy_policy_content('Coinvera Subscriptions', wp_kses_post('<p>Lors d’une inscription, nous enregistrons le nom, l’adresse e-mail et l’historique des paiements d’abonnement. Un compte est créé après le premier paiement confirmé. Le paiement (carte ou crypto) est traité par Coinvera : les données de paiement ne passent jamais par ce site.</p>'));
     });
   }
   public static function export($email, $page = 1) {

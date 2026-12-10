@@ -100,7 +100,7 @@ final class CVI_Admin {
     echo '<div class="wrap"><h1>' . ($r ? 'Facture ' . esc_html($r->number) : 'Nouvelle facture') . '</h1>';
     if ($r) {
       echo '<p>Statut : <strong>' . esc_html(CVI_Util::status_label($r)) . '</strong>';
-      if ($r->status === 'paid') echo ' — payée le ' . esc_html(CVI_Util::fmt_gmt($r->paid_at)) . ($r->paid_via === 'manual' ? ' (encaissement manuel)' : ' par carte');
+      if ($r->status === 'paid') echo ' — payée le ' . esc_html(CVI_Util::fmt_gmt($r->paid_at)) . ($r->paid_via === 'manual' ? ' (encaissement manuel)' : ' en ligne');
       if ($r->pay_state === 'review') echo '<br><strong style="color:#b32d2e">Un paiement a été reçu mais n’a pas pu être validé automatiquement (facture annulée ou déjà payée, ou montant différent). Vérifiez-le dans votre tableau de bord Coinvera, remboursez si nécessaire.</strong>';
       echo '</p>';
       if ($r->status !== 'draft') echo '<p>Lien client : <a href="' . esc_url(CVI_Util::public_url($r->token)) . '" target="_blank" rel="noopener noreferrer">' . esc_html(CVI_Util::public_url($r->token)) . '</a></p>';
@@ -134,7 +134,7 @@ final class CVI_Admin {
       echo '<h2>Actions</h2><p>';
       if ($r->status === 'draft') echo self::op_form($r->id, 'send', 'Envoyer au client', '', 'button button-primary') . ' ';
       if ($r->status === 'sent') echo self::op_form($r->id, 'send', 'Renvoyer l’e-mail', '', 'button') . ' ';
-      if ($editable) echo self::op_form($r->id, 'paid', 'Marquer comme payée (encaissement manuel)', 'Marquer cette facture comme payée sans paiement par carte ?', 'button') . ' ';
+      if ($editable) echo self::op_form($r->id, 'paid', 'Marquer comme payée (encaissement manuel)', 'Marquer cette facture comme payée sans paiement en ligne ?', 'button') . ' ';
       if ($editable) echo self::op_form($r->id, 'cancel', 'Annuler la facture', 'Annuler cette facture ? Elle ne pourra plus être payée.', 'button') . ' ';
       echo self::op_form($r->id, 'dup', 'Dupliquer', '', 'button') . ' ';
       if ($r->status === 'draft' && $r->cv_payment_id === '') echo self::op_form($r->id, 'delete', 'Supprimer le brouillon', 'Supprimer ce brouillon définitivement ?', 'button');

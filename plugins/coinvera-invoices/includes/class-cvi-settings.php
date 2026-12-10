@@ -9,9 +9,9 @@ final class CVI_Settings {
       'company_name' => '', 'company_address' => '', 'company_tax_id' => '', 'company_email' => '', 'company_logo' => '',
       'prefix' => 'FAC', 'due_days' => 14, 'default_tax' => '0', 'reminders_on' => 1, 'reminder_days' => '3,7,14',
       'tpl_invoice_subject' => 'Facture {number} de {company}',
-      'tpl_invoice_body' => "Bonjour {customer},\n\nVeuillez trouver votre facture {number} d’un montant de {total}, à régler avant le {due}.\n\nVous pouvez la consulter et la payer par carte en ligne : {link}\n\nCordialement,\n{company}",
+      'tpl_invoice_body' => "Bonjour {customer},\n\nVeuillez trouver votre facture {number} d’un montant de {total}, à régler avant le {due}.\n\nVous pouvez la consulter et la payer en ligne (carte ou crypto) : {link}\n\nCordialement,\n{company}",
       'tpl_reminder_subject' => 'Rappel : facture {number} en retard',
-      'tpl_reminder_body' => "Bonjour {customer},\n\nSauf erreur de notre part, la facture {number} ({total}), échue le {due}, n’est pas encore réglée.\n\nVous pouvez la payer par carte en ligne : {link}\n\nSi vous avez déjà payé, merci d’ignorer ce message.\n\nCordialement,\n{company}",
+      'tpl_reminder_body' => "Bonjour {customer},\n\nSauf erreur de notre part, la facture {number} ({total}), échue le {due}, n’est pas encore réglée.\n\nVous pouvez la payer en ligne (carte ou crypto) : {link}\n\nSi vous avez déjà payé, merci d’ignorer ce message.\n\nCordialement,\n{company}",
       'tpl_receipt_subject' => 'Paiement reçu : facture {number}',
       'tpl_receipt_body' => "Bonjour {customer},\n\nNous avons bien reçu votre paiement de {total} pour la facture {number}. Merci !\n\nVous pouvez consulter votre facture ici : {link}\n\nCordialement,\n{company}",
       'notify_admin' => 1, 'notify_email' => '', 'delete_on_uninstall' => 0];

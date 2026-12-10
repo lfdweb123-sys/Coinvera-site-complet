@@ -89,7 +89,7 @@ final class CVD_Front {
       <div class="cvd-hp" aria-hidden="true"><label>Ne pas remplir<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
       <button type="submit" class="cvd-btn"><?php echo esc_html($a['button']); ?></button>
       <p class="cvd-msg" role="alert" aria-live="polite"><?php echo esc_html($err); ?></p>
-      <p class="cvd-secure"><?php echo $woo ? 'Vous serez dirigé vers la page de paiement de la boutique.' : 'Paiement sécurisé par carte, traité par Coinvera.'; ?></p>
+      <p class="cvd-secure"><?php echo $woo ? 'Vous serez dirigé vers la page de paiement de la boutique.' : 'Paiement sécurisé par carte ou crypto, traité par Coinvera.'; ?></p>
     </form>
     <?php if (!$woo) : ?><noscript><p class="cvd-closed">JavaScript est nécessaire pour effectuer un don.</p></noscript><?php endif; ?></div>
     <?php return ob_get_clean();
@@ -123,7 +123,7 @@ final class CVD_Front {
     return ['c' => $c, 'cid' => $cid, 'cents' => $cents, 'name' => $name, 'mail' => $mail, 'msg' => $msg, 'anon' => !empty($p['anonymous'])];
   }
 
-  // ---------- Création d'un don (mode direct : paiement par carte via l'API Coinvera) ----------
+  // ---------- Création d'un don (mode direct : paiement par carte ou crypto via l'API Coinvera) ----------
   public static function routes() {
     register_rest_route('coinvera-donations/v1', '/donate', ['methods' => 'POST', 'permission_callback' => '__return_true', 'callback' => [__CLASS__, 'donate']]);   // public volontairement : anonyme, protégé par validate()
   }

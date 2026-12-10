@@ -30,7 +30,7 @@ final class CVI_Mail {
   public static function admin_paid($r) {
     if (!CVI_Settings::get('notify_admin')) return;
     wp_mail(self::admin_to(), CVI_Util::one_line('[' . CVI_Settings::company_name() . '] Facture ' . $r->number . ' payée'),
-      sprintf("La facture %s (%s) a été payée par carte par %s.\n\nVoir : %s", $r->number, CVI_Util::money($r->total_cents), CVI_Util::one_line($r->customer_name, 120), admin_url('admin.php?page=cvi-edit&id=' . (int) $r->id)));
+      sprintf("La facture %s (%s) a été payée en ligne par %s.\n\nVoir : %s", $r->number, CVI_Util::money($r->total_cents), CVI_Util::one_line($r->customer_name, 120), admin_url('admin.php?page=cvi-edit&id=' . (int) $r->id)));
   }
   /** Paiement reçu mais à vérifier à la main : toujours notifié, même si les notifications sont coupées. */
   public static function admin_review($r) {

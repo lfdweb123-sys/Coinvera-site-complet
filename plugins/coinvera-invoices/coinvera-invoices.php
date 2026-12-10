@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Coinvera Invoices
- * Description: Factures numérotées avec lien de paiement par carte via Coinvera, statut « payée » automatique et relances automatiques. Utilise la même licence que les autres plugins Coinvera.
- * Version: 1.0.0
+ * Description: Factures numérotées avec lien de paiement (carte ou crypto) via Coinvera, statut « payée » automatique et relances automatiques. Utilise la même licence que les autres plugins Coinvera.
+ * Version: 1.0.1
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Text Domain: coinvera-invoices
@@ -10,7 +10,7 @@
  */
 if (!defined('ABSPATH')) exit;
 
-define('CVI_VERSION', '1.0.0');
+define('CVI_VERSION', '1.0.1');
 define('CVI_FILE', __FILE__);
 define('CVI_DIR', plugin_dir_path(__FILE__));
 define('CVI_URL', plugin_dir_url(__FILE__));

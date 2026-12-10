@@ -8,7 +8,7 @@ final class CVI_Privacy {
     add_filter('wp_privacy_personal_data_erasers', function ($e) { $e['coinvera-invoices'] = ['eraser_friendly_name' => 'Factures Coinvera', 'callback' => [__CLASS__, 'erase']]; return $e; });
     add_action('admin_init', function () {
       if (function_exists('wp_add_privacy_policy_content'))
-        wp_add_privacy_policy_content('Coinvera Invoices', wp_kses_post('<p>Les factures contiennent le nom, l’adresse e-mail et l’adresse postale du client, ainsi que le détail de la prestation. Elles sont conservées pour répondre aux obligations comptables. Le paiement par carte est traité par Coinvera : les données de carte ne passent jamais par ce site.</p>'));
+        wp_add_privacy_policy_content('Coinvera Invoices', wp_kses_post('<p>Les factures contiennent le nom, l’adresse e-mail et l’adresse postale du client, ainsi que le détail de la prestation. Elles sont conservées pour répondre aux obligations comptables. Le paiement (carte ou crypto) est traité par Coinvera : les données de paiement ne passent jamais par ce site.</p>'));
     });
   }
   public static function export($email, $page = 1) {

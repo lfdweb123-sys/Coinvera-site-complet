@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Coinvera Subscriptions
  * Description: Abonnements par lien de paiement : échéances envoyées par e-mail, accès aux contenus réservés tant que la période est payée, relances et expiration automatiques. Utilise la même licence que les autres plugins Coinvera.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Text Domain: coinvera-subscriptions
@@ -10,7 +10,7 @@
  */
 if (!defined('ABSPATH')) exit;
 
-define('CVS_VERSION', '1.0.0');
+define('CVS_VERSION', '1.0.1');
 define('CVS_FILE', __FILE__);
 define('CVS_DIR', plugin_dir_path(__FILE__));
 define('CVS_URL', plugin_dir_url(__FILE__));

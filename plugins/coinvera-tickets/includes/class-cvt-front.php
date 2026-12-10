@@ -37,7 +37,7 @@ final class CVT_Front {
     }
     return $o . '</div><p><label>Nom<br><input type="text" name="name" maxlength="120" required autocomplete="name"></label></p><p><label>E-mail (vos billets y seront envoyés)<br><input type="email" name="email" maxlength="190" required autocomplete="email"></label></p>'
       . '<div class="cvt-hp" aria-hidden="true"><label>Ne pas remplir<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div><p class="cvt-total">Total : <strong>0 $</strong> <span class="cvt-note">(indicatif : recalculé à l’achat)</span></p>'
-      . '<p><button type="submit" class="cvt-btn">Acheter par carte</button></p><p class="cvt-msg" role="alert"></p><p class="cvt-note">Paiement sécurisé par carte, traité par Coinvera. Vos places sont réservées ' . (int) CVT_Settings::get('hold_minutes') . ' minutes.</p></form></div>';
+      . '<p><button type="submit" class="cvt-btn">Acheter</button></p><p class="cvt-msg" role="alert"></p><p class="cvt-note">Paiement sécurisé par carte ou crypto, traité par Coinvera. Vos places sont réservées ' . (int) CVT_Settings::get('hold_minutes') . ' minutes.</p></form></div>';
   }
 
   private static function err($code, $msg, $status) { return new WP_Error($code, $msg, ['status' => $status]); }

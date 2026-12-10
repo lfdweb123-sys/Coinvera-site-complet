@@ -54,7 +54,7 @@ final class CVI_Public {
     elseif (CVI_Util::payable_range($r->total_cents) && CVI_Settings::configured() && CVI_API::licensed()) {
       $o .= '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="cvi_pay"><input type="hidden" name="token" value="' . esc_attr($r->token) . '">'
         . '<input type="hidden" name="_wpnonce" value="' . esc_attr(wp_create_nonce('cvi_pay_' . $r->token)) . '"><div class="hp" aria-hidden="true"><label>Ne pas remplir<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>'
-        . '<button class="pay" type="submit">Payer ' . self::e(CVI_Util::money($r->total_cents)) . ' par carte</button><p class="mut">Paiement sécurisé par carte, traité par Coinvera.</p></form>';
+        . '<button class="pay" type="submit">Payer ' . self::e(CVI_Util::money($r->total_cents)) . </button><p class="mut">Paiement sécurisé par carte ou crypto, traité par Coinvera.</p></form>';
     } else $o .= '<p class="mut">Le paiement en ligne n’est pas disponible pour cette facture. Merci de contacter ' . self::e(CVI_Settings::company_name()) . '.</p>';
     return $o . '<p><button type="button" class="prn" id="cvi-print">Imprimer / Enregistrer en PDF</button></p></div>';
   }

@@ -1,13 +1,13 @@
 === Coinvera Subscriptions ===
 Requires at least: 5.8
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 
 Abonnements par lien de paiement via Coinvera : échéances par e-mail, accès aux contenus réservés tant que la période est payée, relances et expiration automatiques.
 
 == Description ==
 * Plans (semaine, mois, trimestre, an) avec délai de grâce ; le prix est figé à la création de chaque échéance.
-* À chaque échéance, le membre reçoit un lien de paiement par carte (hébergé par Coinvera), avec rappels la veille et le jour même.
+* À chaque échéance, le membre reçoit un lien de paiement (carte ou crypto) (hébergé par Coinvera), avec rappels la veille et le jour même.
 * Une échéance n'est validée qu'après relecture du paiement auprès de l'API Coinvera (statut, mode réel, montant, référence).
 * Payer en avance ne fait perdre aucun jour ; payer après expiration repart de la date du paiement.
 * Compte WordPress créé seulement après le premier paiement réel ; un utilisateur existant garde son rôle.

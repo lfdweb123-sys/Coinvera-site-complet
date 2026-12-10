@@ -37,7 +37,7 @@ final class CVS_Front {
       . '<p><label>E-mail<br><input type="email" name="email" maxlength="190" required autocomplete="email" value="' . esc_attr($u->exists() ? $u->user_email : '') . '"></label></p>'
       . '<div class="cvs-hp" aria-hidden="true"><label>Ne pas remplir<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>';
     if ($consent !== '') $o .= '<p><label><input type="checkbox" name="consent" value="1" required> ' . esc_html($consent) . '</label></p>';
-    return $o . '<p><button type="submit" class="cvs-btn">S’abonner et payer par carte</button></p><p class="cvs-msg" role="alert"></p><p class="cvs-note">Paiement sécurisé par carte, traité par Coinvera.</p></form></div>';
+    return $o . '<p><button type="submit" class="cvs-btn">S’abonner et payer</button></p><p class="cvs-msg" role="alert"></p><p class="cvs-note">Paiement sécurisé par carte ou crypto, traité par Coinvera.</p></form></div>';
   }
 
   private static function err($code, $msg, $status) { return new WP_Error($code, $msg, ['status' => $status]); }
@@ -76,7 +76,7 @@ final class CVS_Front {
       $base = ($s->period_end && $s->period_end > CVS_Util::now()) ? $s->period_end : CVS_Util::now();
       if ($plan) $o .= '<p>Période couverte : jusqu’au <strong>' . esc_html(CVS_Util::date(CVS_Util::add_period($base, $plan['unit']))) . '</strong>.</p>';
       $o .= '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="cvs_pay"><input type="hidden" name="token" value="' . esc_attr($token) . '"><input type="hidden" name="_wpnonce" value="' . esc_attr(wp_create_nonce('cvs_pay_' . $token)) . '">'
-        . '<div class="hp" aria-hidden="true"><label>Ne pas remplir<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div><button class="pay" type="submit">Payer ' . esc_html(CVS_Util::money($c->amount_cents)) . ' par carte</button><p class="mut">Paiement sécurisé par carte, traité par Coinvera.</p></form>';
+        . '<div class="hp" aria-hidden="true"><label>Ne pas remplir<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div><button class="pay" type="submit">Payer ' . esc_html(CVS_Util::money($c->amount_cents)) . </button><p class="mut">Paiement sécurisé par carte ou crypto, traité par Coinvera.</p></form>';
     }
     self::emit(200, 'Paiement de l’abonnement', $o);
   }

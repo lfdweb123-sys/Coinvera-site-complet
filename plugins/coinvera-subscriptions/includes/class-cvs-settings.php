@@ -5,7 +5,7 @@ final class CVS_Settings {
   const OPT = 'cvs_settings';
   /** Modèles d'e-mail (texte brut). Variables : {site} {name} {plan} {amount} {due_date} {period_end} {pay_url} {manage_url}. */
   const TEMPLATES = [
-    'new' => ['Votre échéance « {plan} » ({amount})', "Bonjour {name},\n\nVotre abonnement « {plan} » arrive à échéance le {due_date}. Pour le renouveler ({amount}), payez par carte ici :\n{pay_url}\n\nGérer mon abonnement : {manage_url}\n\n{site}"],
+    'new' => ['Votre échéance « {plan} » ({amount})', "Bonjour {name},\n\nVotre abonnement « {plan} » arrive à échéance le {due_date}. Pour le renouveler ({amount}), payez ici (carte ou crypto) :\n{pay_url}\n\nGérer mon abonnement : {manage_url}\n\n{site}"],
     'remind' => ['Rappel : renouvellement de « {plan} »', "Bonjour {name},\n\nVotre abonnement « {plan} » arrive à échéance le {due_date}. Paiement du renouvellement ({amount}) :\n{pay_url}\n\nSans paiement, votre accès sera interrompu.\n\n{site}"],
     'receipt' => ['Reçu : paiement de {amount}', "Bonjour {name},\n\nNous avons bien reçu votre paiement de {amount} pour « {plan} ». Votre abonnement est valable jusqu’au {period_end}.\n\nGérer mon abonnement : {manage_url}\n\n{site}"],
     'expired' => ['Votre abonnement « {plan} » a expiré', "Bonjour {name},\n\nVotre abonnement « {plan} » a expiré et votre accès est interrompu. Vous pouvez le réactiver en payant ici :\n{pay_url}\n\n{site}"],

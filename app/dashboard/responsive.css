@@ -452,4 +452,4 @@
 }
 
 /* Mes cartes : la carte seule, sans cadre autour ; le reste dans le menu « Détails et actions » */
-@media(max-width:700px){.dash .mc-g{gap:26px}.dash .mc-t{padding:0;border-radius:0}.dash .mc-hs b{font-size:15px}.dash .mc-db{padding:12px}}
+@media(max-width:700px){.dash .mc-g{gap:26px}.dash .mc-t{padding:0;border-radius:0}.dash .mc-db{padding:12px}}

@@ -585,3 +585,9 @@ nav.side a.it.guide-hl{outline:2px solid var(--brand);outline-offset:-2px;border
 .mc-dd.open .mc-dt{border-color:var(--brand);background:var(--brandsoft)}
 .mc-db{display:flex;flex-direction:column;gap:12px;margin-top:10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
 @media(max-width:760px){.mc-hero{grid-template-columns:minmax(0,1fr);padding:18px;border-radius:20px}.mc-hs{gap:8px}.mc-hs>div{padding:10px}}
+
+/* Opérations récentes : miniature de la carte (très petite) à la place de l'icône */
+.cp-mini{display:block;width:44px}.cp-mini .cart{max-width:none;width:44px;padding:5px 6px;border-radius:6px;box-shadow:none}
+.cp-mini .cart:after{display:none}.cp-mini .cart-num,.cp-mini .cart-name,.cp-mini .cart-tag,.cp-mini .cart-top svg{display:none}
+.cp-mini .cart-chip{width:11px;height:8px;border-radius:2px}.cp-mini .cart-visa{font-size:7px}.cp-mini-off{opacity:.45;filter:grayscale(.6)}
+.cp-op-go{cursor:pointer;border-radius:12px;transition:background .15s}.cp-op-go:hover,.cp-op-go:focus-visible{background:var(--brandsoft);outline:none}

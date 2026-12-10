@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight, Clock, Cpu, Download, Globe, Map as MapIcon, RefreshCw, Search, ShoppingBag, SlidersHorizontal, Smartphone, Wallet, X, Zap } from 'lucide-react';
 import QRCode from 'qrcode';
 import { api, msg, useData } from '@/lib/client';
+import { useBulk, oneDayOld } from '@/components/Bulk';
 import { day, Empty, PageHead, RoundAction, Stat } from '@/components/Bits';
 import { CopyRow } from '@/components/CopyBtn';
 import { Err, Modal } from '@/components/Wizard';
@@ -112,9 +113,11 @@ function Mine({ rk, onOpen }: { rk: number; onOpen: (o: any) => void }) {
   useEffect(() => setPage(1), [dq, st]);
   const h = useData(`/api/esim/orders?page=${page}&size=10&q=${encodeURIComponent(dq)}&state=${st}`), rows: any[] = h.data?.items ?? [];
   useEffect(() => { if (rk) h.reload(); }, [rk]); // eslint-disable-line react-hooks/exhaustive-deps
+  const bulk = useBulk({ c: 'esim_orders', mine: true, rows, reload: h.reload, label: 'eSIM', canDelete: (r: any) => oneDayOld(r) && (r.refunded || r.state === 'refunded'), danger: 'Seules les eSIM remboursées de plus d’une journée sont supprimées ; une eSIM achetée ou en cours est conservée.' });
   return <section className="pc-box" aria-label="Mes eSIM"><div className="pc-bar"><span className="pc-count">{h.data ? `${h.data.total} eSIM` : 'Chargement…'}</span>
-    <div className="pc-tools"><label className="pc-search"><Search size={18} aria-hidden /><input type="search" placeholder="Rechercher (destination, ICCID)" aria-label="Rechercher une eSIM" value={q} onChange={e => setQ(e.target.value)} /></label>
+    <div className="pc-tools">{bulk.delAllIds.length > 0 && <button type="button" className="btn sm d" disabled={bulk.busy} onClick={bulk.delAll}>Supprimer les remboursées</button>}<label className="pc-search"><Search size={18} aria-hidden /><input type="search" placeholder="Rechercher (destination, ICCID)" aria-label="Rechercher une eSIM" value={q} onChange={e => setQ(e.target.value)} /></label>
       <Sel icon={SlidersHorizontal} label="Filtrer par statut" value={st} onChange={setSt}><option value="">Tous les statuts</option>{Object.entries(STATES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Sel></div></div>
+    {bulk.status}
     {h.error && !h.data ? <div style={{ padding: 20 }}><Err m={h.error} /></div> : !h.data ? <div style={{ padding: 20, display: 'grid', gap: 14 }}>{[0, 1, 2].map(i => <div key={i} className="skel" style={{ height: 40, width: `${96 - i * 8}%` }} />)}</div>
       : !rows.length ? <Empty title={q || st ? 'Aucune eSIM trouvée' : 'Aucune eSIM pour le moment'} hint={q || st ? 'Modifiez la recherche ou le filtre.' : 'Achetez votre première eSIM depuis l’onglet Boutique.'} />
       : <div className={'pc-scroll' + (h.loading ? ' es-busy' : '')}><table className="pc-t es-t"><thead><tr><th>eSIM</th><th>Statut</th><th>Consommation</th><th>Expire le</th><th>ICCID</th><th>Total</th><th><span className="sr">Action</span></th></tr></thead>
@@ -122,7 +125,7 @@ function Mine({ rk, onOpen }: { rk: number; onOpen: (o: any) => void }) {
           <td data-label="eSIM"><div className="pc-who"><Flag code={o.scope === 'country' ? o.locations[0]?.code : null} /><span><b>{o.title}</b><small>{o.gb} · {o.daily ? `${o.days} j` : o.daysLabel}</small></span></div></td><td data-label="Statut"><Pill s={o.state} /></td>
           <td data-label="Consommation">{o.usage?.total > 0 && ['active', 'installed', 'depleted', 'ready'].includes(o.state) ? <div className="es-mini"><div className="es-bar"><i style={{ width: pct + '%' }} /></div><small className="mut">{pct} %</small></div> : '—'}</td>
           <td data-label="Expire le">{o.expiresAt ? day(o.expiresAt) : '—'}</td><td data-label="ICCID"><span className="mono">{o.iccid ? '…' + o.iccid.slice(-8) : '—'}</span></td><td data-label="Total"><b>{usd(o.total)}</b></td>
-          <td><button className="btn sm" onClick={e => { e.stopPropagation(); onOpen(o); }}>Ouvrir</button></td></tr>; })}</tbody></table></div>}
+          <td><button className="btn sm" onClick={e => { e.stopPropagation(); onOpen(o); }}>Ouvrir</button>{bulk.all.includes(o.id) && <button type="button" className="btn sm d" style={{ marginLeft: 6 }} aria-label="Supprimer cette eSIM" disabled={bulk.busy} onClick={e => { e.stopPropagation(); bulk.delOne(o.id); }}>Supprimer</button>}</td></tr>; })}</tbody></table></div>}
     {h.data && h.data.total > 0 && <Pager page={page} size={10} total={h.data.total} onPage={setPage} />}</section>;
 }
 

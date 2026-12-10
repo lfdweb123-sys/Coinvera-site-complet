@@ -4,11 +4,13 @@ import { Ban, RotateCcw, Trash2 } from 'lucide-react';
 import { api, msg, useData } from '@/lib/client';
 import { useConfirm } from '@/components/Confirm';
 import type { Col } from '@/components/DataTable';
-const REASON: Record<string, string> = { withdrawal_in_progress: 'retrait non terminé', order_in_progress: 'commande en cours', balance_not_zero: 'solde non nul', protected_admin: 'compte protégé', transaction_successful: 'transaction réussie', not_allowed: 'non autorisé', error: 'erreur' };
+const REASON: Record<string, string> = { withdrawal_in_progress: 'retrait non terminé', order_in_progress: 'commande en cours', balance_not_zero: 'solde non nul', protected_admin: 'compte protégé', transaction_successful: 'transaction réussie', not_allowed: 'non autorisé', too_recent: 'créée il y a moins d’un jour', error: 'erreur' };
 // Suppression / révocation à l'unité et en masse, pour les listes admin (`mine` absent) et pour les listes de l'utilisateur (`mine`).
 // Admin : la suppression est réservée à l'administrateur principal (contrôlé aussi côté serveur) ; la révocation et la suspension sont ouvertes à tout administrateur.
 // Utilisateur : uniquement ses propres lignes (propriété contrôlée côté serveur). Le serveur refuse toujours les lignes qui portent de l'argent en cours ou une transaction réussie.
 // Usage : const bulk = useBulk({ c: 'transactions', rows, reload }) puis cols={[...bulk.pre, ...cols, ...bulk.post]} et toolbar={<>{…}{bulk.toolbar}</>}.
+/** Vrai si la ligne a plus d'une journée (le serveur revérifie). */
+export const oneDayOld = (r: any) => { const v = r?.createdAtMs ?? r?.createdAt; const t = typeof v === 'number' ? v : Date.parse(String(v ?? '')); return Number.isFinite(t) && Date.now() - t >= 864e5; };
 export function useBulk({ c, rows, reload, canDelete, canRevoke, remove, label = 'ligne', danger, mine, revoke, suspend }: { c: string; rows: any[]; reload: () => void; canDelete?: (r: any) => boolean; canRevoke?: (r: any) => boolean; remove?: (ids: string[]) => Promise<void>; label?: string; danger?: string; mine?: boolean; revoke?: boolean; suspend?: boolean }) {
   const me = useData('/api/me'); const ask = useConfirm(); const isAdmin = !!me.data?.admin;
   const delOn = !!mine || !!me.data?.superAdmin, actOn = (!!revoke || !!suspend) && (!!mine || isAdmin), on = delOn || actOn;
@@ -52,5 +54,5 @@ export function useBulk({ c, rows, reload, canDelete, canRevoke, remove, label =
     {actOn && suspend && <><button className="btn sm d" disabled={!live.length || busy} onClick={() => susSel('suspend')}><Ban size={14} />Suspendre</button><button className="btn sm" disabled={!live.length || busy} onClick={() => susSel('reactivate')}><RotateCcw size={14} />Réactiver</button></>}
     {delOn && <><button className="btn sm d" disabled={!liveDel.length || busy} onClick={delSel}><Trash2 size={14} />Supprimer la sélection</button><button className="btn sm d" disabled={!delAllIds.length || busy} onClick={delAll}>Tout supprimer</button></>}</div></> : null;
   const status = (err || info) ? <div className={err ? 'err' : 'okm'} role={err ? 'alert' : 'status'}>{err || info}</div> : null;
-  return { on, pre, post, toolbar, status, sel, live, all, busy, delOne, delSel, toggle, clear: () => setSel(new Set()), selectAll: () => setSel(new Set(all)) };
+  return { on, pre, post, toolbar, status, sel, live, all, busy, delOne, delSel, delAll, delAllIds, toggle, clear: () => setSel(new Set()), selectAll: () => setSel(new Set(all)) };
 }

@@ -5,6 +5,7 @@ import { CopyRow } from '@/components/CopyBtn';
 import { api, msg, useData } from '@/lib/client';
 import { day, Empty, PageHead, Stat } from '@/components/Bits';
 import DataTable from '@/components/DataTable';
+import { useBulk, oneDayOld } from '@/components/Bulk';
 import { Err } from '@/components/Wizard';
 import Combo from '@/components/Combo';
 // Numéros virtuels ProxNum, payés uniquement avec le solde disponible. Les prix affichés viennent du serveur (prix prestataire + marge) et sont revérifiés à l'achat.
@@ -85,7 +86,8 @@ function Rental({ avail, onOrder }: { avail: number; onOrder: (o: any) => void }
 }
 export default function ProxNum() {
   const [tab, setTab] = useState<'virtual' | 'rental' | 'history'>('virtual'), [page, setPage] = useState(1), [cur, setCur] = useState<any>(null), [open, setOpen] = useState<any>(null);
-  const curRef = useRef<HTMLDivElement>(null), bal = useData('/api/balance'), h = useData(`/api/proxnum/orders?page=${page}&size=10`); const avail = Number(bal.data?.available ?? 0);
+  const curRef = useRef<HTMLDivElement>(null), bal = useData('/api/balance'), h = useData(`/api/proxnum/orders?page=${page}&size=10`);
+  const bulk = useBulk({ c: 'proxnum_orders', mine: true, rows: h.data?.items ?? [], reload: h.reload, label: 'numéro', canDelete: (r: any) => oneDayOld(r) && (r.refunded || r.status === 'failed'), danger: 'Seuls les numéros remboursés de plus d’une journée sont supprimés.' }); const avail = Number(bal.data?.available ?? 0);
   const refresh = useCallback(() => { bal.reload(); h.reload(); }, [bal.reload, h.reload]); // eslint-disable-line react-hooks/exhaustive-deps
   const done = (o: any) => { setCur(o); refresh(); setTimeout(() => curRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100); };
   if (h.error === msg({ message: 'proxnum_disabled' })) return <div className="stack"><PageHead title="ProxNum" sub="Numéros virtuels pour recevoir vos SMS de vérification." /><Empty title="Service bientôt disponible" hint="Les numéros virtuels ne sont pas encore activés sur ce compte." /></div>;
@@ -96,7 +98,7 @@ export default function ProxNum() {
     {tab === 'rental' && <Rental avail={avail} onOrder={done} />}
     {cur && tab !== 'history' && <div ref={curRef}><Order key={cur.id} first={cur} onChange={refresh} /></div>}
     {tab === 'history' && <>{open && <Order key={open.id} first={open} onChange={refresh} />}
-      <DataTable loading={h.loading} rows={h.data?.items ?? []} empty="Aucun numéro pour le moment" server={{ total: h.data?.total ?? 0, page, size: 10, onPage: setPage }} cols={[
+      {bulk.status}<DataTable loading={h.loading} rows={h.data?.items ?? []} empty="Aucun numéro pour le moment" server={{ total: h.data?.total ?? 0, page, size: 10, onPage: setPage }} toolbar={bulk.toolbar} cols={[...bulk.pre, 
         { key: 'service', label: 'Service', render: (o: any) => `${o.serviceName} · ${o.countryName}` }, { key: 'kind', label: 'Type', render: (o: any) => o.kind === 'rental' ? `Location ${o.hours ?? ''} h` : 'Temporaire' },
         { key: 'phone', label: 'Numéro', render: (o: any) => o.phone ?? '—' }, { key: 'status', label: 'Statut', render: (o: any) => o.refunded ? 'Remboursé' : (ST[o.status] ?? o.status) }, { key: 'createdAt', label: 'Date', render: (o: any) => o.createdAt ? day(new Date(o.createdAt).toISOString()) : '—' },
         { key: 'total', label: 'Total', right: true, num: true, render: (o: any) => money(o.total) }, { key: 'id', label: '', right: true, render: (o: any) => <button className="btn sm" onClick={() => setOpen(o)}>Ouvrir</button> }]} /></>}</div>;

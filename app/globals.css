@@ -587,3 +587,4 @@ nav.side a.it.guide-hl{outline:2px solid var(--brand);outline-offset:-2px;border
 .cp-mini .cart:after{display:none}.cp-mini .cart-num,.cp-mini .cart-name,.cp-mini .cart-tag,.cp-mini .cart-top svg{display:none}
 .cp-mini .cart-chip{width:11px;height:8px;border-radius:2px}.cp-mini .cart-visa{font-size:7px}.cp-mini-off{opacity:.45;filter:grayscale(.6)}
 .cp-op-go{cursor:pointer;border-radius:12px;transition:background .15s}.cp-op-go:hover,.cp-op-go:focus-visible{background:var(--brandsoft);outline:none}
+.cp-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}

@@ -6,6 +6,7 @@ import { CopyRow } from '@/components/CopyBtn';
 import { api, msg, useData } from '@/lib/client';
 import { day, Empty, PageHead, Stat } from '@/components/Bits';
 import DataTable from '@/components/DataTable';
+import { useBulk, oneDayOld } from '@/components/Bulk';
 import { Err } from '@/components/Wizard';
 import Combo from '@/components/Combo';
 import TopupModal from '@/components/TopupModal';
@@ -78,7 +79,8 @@ function Buy({ avail, onOrder, onTopup }: { avail: number; onOrder: (o: any) => 
 }
 export default function Smspva() {
   const ask = useConfirm(); const [tab, setTab] = useState<'buy' | 'rent' | 'history'>('buy'), [page, setPage] = useState(1), [cur, setCur] = useState<any>(null), [open, setOpen] = useState<any>(null), [top, setTop] = useState(false);
-  const curRef = useRef<HTMLDivElement>(null), bal = useData('/api/balance'), h = useData(`/api/smspva/orders?page=${page}&size=10`); const avail = Number(bal.data?.available ?? 0);
+  const curRef = useRef<HTMLDivElement>(null), bal = useData('/api/balance'), h = useData(`/api/smspva/orders?page=${page}&size=10`);
+  const bulk = useBulk({ c: 'smspva_orders', mine: true, rows: h.data?.items ?? [], reload: h.reload, label: 'numéro', canDelete: (r: any) => oneDayOld(r) && (r.refunded || r.status === 'failed'), danger: 'Seuls les numéros remboursés de plus d’une journée sont supprimés.' }); const avail = Number(bal.data?.available ?? 0);
   const refresh = useCallback(() => { bal.reload(); h.reload(); }, [bal.reload, h.reload]); // eslint-disable-line react-hooks/exhaustive-deps
   const done = (o: any) => { setCur(o); refresh(); setTimeout(() => curRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100); };
   if (h.error === msg({ message: 'smspva_disabled' })) return <div className="stack"><PageHead title="Numéros de vérification SMSPVA" sub="Numéros temporaires pour recevoir vos codes de vérification." /><Empty title="Service bientôt disponible" hint="Ce service n’est pas encore activé." /></div>;
@@ -91,7 +93,7 @@ export default function Smspva() {
     {tab === 'rent' && <SmspvaRent avail={avail} onTopup={() => setTop(true)} onChange={() => bal.reload()} />}
     {cur && tab === 'buy' && <div ref={curRef}><Order key={cur.id} first={cur} onChange={refresh} onNew={done} /></div>}
     {tab === 'history' && <>{(h.data?.items ?? []).some((o: any) => o.status === 'failed' && o.refunded) && <div style={{ display: 'flex', justifyContent: 'flex-end' }}><button className="btn sm" onClick={async () => { if (!(await ask({ title: 'Effacer l’historique remboursé ?', message: 'Les commandes déjà remboursées disparaissent de cette liste. Votre solde et vos écritures ne changent pas.' }))) return; try { await api('/api/smspva/history', { method: 'DELETE' }); refresh(); } catch { /* réessayez */ } }}><Trash2 size={14} style={{ verticalAlign: -2, marginRight: 6 }} />Effacer l’historique remboursé</button></div>}{open && <Order key={open.id} first={open} onChange={refresh} onNew={o => { setOpen(o); refresh(); }} />}
-      <DataTable loading={h.loading} rows={h.data?.items ?? []} empty="Aucun numéro pour le moment" server={{ total: h.data?.total ?? 0, page, size: 10, onPage: setPage }} cols={[
+      {bulk.status}<DataTable loading={h.loading} rows={h.data?.items ?? []} empty="Aucun numéro pour le moment" server={{ total: h.data?.total ?? 0, page, size: 10, onPage: setPage }} toolbar={bulk.toolbar} cols={[...bulk.pre, 
         { key: 'service', label: 'Service', render: (o: any) => `${o.serviceName} · ${o.countryName}` }, { key: 'phone', label: 'Numéro', render: (o: any) => o.phone ?? '—' }, { key: 'code', label: 'Code', render: (o: any) => o.code ?? '—' },
         { key: 'status', label: 'Statut', render: (o: any) => ST[o.status] ?? o.status }, { key: 'createdAt', label: 'Date', render: (o: any) => o.createdAt ? day(new Date(o.createdAt).toISOString()) : '—' },
         { key: 'priceUsd', label: 'Prix', right: true, num: true, render: (o: any) => usd(o.priceUsd) }, { key: 'id', label: '', right: true, render: (o: any) => <button className="btn sm" onClick={() => setOpen(o)}>Ouvrir</button> }]} /></>}</div>;

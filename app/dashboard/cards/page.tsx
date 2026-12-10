@@ -14,6 +14,7 @@ import { Err, Modal, Nav, Stepper } from '@/components/Wizard';
 import FiatPay from '@/components/FiatPay';
 import ProCard from '@/components/ProCard';
 import { CardsList, CardRow, StdCardDrawer, money } from '@/components/ProCards';
+import { useBulk, oneDayOld } from '@/components/Bulk';
 const ST: Record<string, string> = { issuing: 'En création', active: 'Active', frozen: 'Gelée', suspended: 'Suspendue', closed: 'Fermée', expired: 'Expirée' };
 const OS: Record<string, string> = { reserved: 'En cours', processing: 'En cours', confirmed: 'Terminée', failed: 'Échouée' };
 const AMT = /^\d{1,6}(\.\d{1,2})?$/;
@@ -125,6 +126,7 @@ function Onboard({ onDone }: { onDone: () => void }) {
 }
 export default function Cards() {
   const d = useData('/api/cards'), pr = useData('/api/cards/products'); const [m, setM] = useState<any>(null); const reload = d.reload;
+  const bulk = useBulk({ c: 'card_orders', mine: true, rows: d.data?.orders ?? [], reload, label: 'opération', canDelete: (r: any) => oneDayOld(r) && r.status === 'failed', danger: 'Seules les opérations échouées (fonds remboursés) de plus d’une journée sont supprimées ; une opération en cours ou terminée est conservée.' });
   const timer = useRef<any>(null); useEffect(() => { timer.current = setInterval(() => { if (!document.hidden) reload(); }, 30000); return () => clearInterval(timer.current); }, [reload]);
   const h = d.data?.holder; const products = pr.data?.products ?? []; const prod = (code: string) => products.find((p: any) => p.code === code);
   const close = useCallback(() => setM(null), []);
@@ -145,12 +147,12 @@ export default function Cards() {
       <div className="cp-h"><h2>Mes cartes</h2></div>
       {d.data.cards.length ? <CardsList cards={d.data.cards.map((c: any) => ({ ...c, status: ({ issuing: 'pending', closed: 'terminated', suspended: 'frozen' } as Record<string, string>)[c.status] ?? c.status, productName: prod(c.productCode)?.title ?? 'Carte virtuelle', terminating: !!c.closing }))} onOpen={(c: any) => setM({ t: 'card', c })} />
         : <Empty title="Aucune carte pour le moment" hint="Créez votre première carte virtuelle en quelques minutes."><button className="btn p" onClick={() => setM({ t: 'issue' })} disabled={d.data?.maintenance || !products.length || noFunds}><Plus size={16} aria-hidden /> Nouvelle carte</button></Empty>}
-      <div className="cp-h"><h2>Opérations récentes</h2></div>
+      <div className="cp-h"><h2>Opérations récentes</h2>{bulk.delAllIds.length > 0 && <button type="button" className="btn sm d" disabled={bulk.busy} onClick={bulk.delAll}><Trash2 size={14} aria-hidden /> Supprimer les remboursées</button>}</div>{bulk.status}
       {d.data.orders.length ? <div className="card cp-ops">{d.data.orders.map((o: any) => { const oc = o.cardId != null ? d.data.cards.find((k: any) => String(k.id) === String(o.cardId)) : null; const lbl = o.kind === 'issue' ? 'Nouvelle carte' : 'Recharge';
         return <div key={o.id} className={'cp-op' + (oc ? ' cp-op-go' : '')} {...(oc ? { role: 'button', tabIndex: 0, 'aria-label': `${lbl} : ouvrir la carte se terminant par ${oc.last4 ?? ''}`, onClick: () => setM({ t: 'card', c: oc }), onKeyDown: (e: any) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setM({ t: 'card', c: oc }); } } } : {})}>
           <span className={'cp-mini' + (oc ? '' : ' cp-mini-off')} aria-hidden><CardArt name={oc ? (prod(oc.productCode)?.title ?? 'Carte virtuelle') : 'Carte virtuelle'} /></span>
           <span><b>{lbl}</b><br /><small>{o.createdAt ? day(new Date(o.createdAt).toISOString()) : ''}{o.status === 'failed' ? ' · remboursée' : ''}</small></span>
-          <span className="cp-oa"><b>{money(o.total)}</b><span className={'pcs ' + (o.status === 'confirmed' ? 'ok' : o.status === 'failed' ? 'bad' : 'warn')}>{OS[o.status] ?? o.status}</span></span></div>; })}</div> : <div className="card"><p className="mut" style={{ margin: 0 }}>Aucune opération pour le moment.</p></div>}</>}
+          <span className="cp-oa"><b>{money(o.total)}</b><span className={'pcs ' + (o.status === 'confirmed' ? 'ok' : o.status === 'failed' ? 'bad' : 'warn')}>{OS[o.status] ?? o.status}</span>{bulk.all.includes(o.id) && <button type="button" className="btn sm d" aria-label="Supprimer cette opération" disabled={bulk.busy} onClick={e => { e.stopPropagation(); bulk.delOne(o.id); }}><Trash2 size={14} aria-hidden /></button>}</span></div>; })}</div> : <div className="card"><p className="mut" style={{ margin: 0 }}>Aucune opération pour le moment.</p></div>}</>}
     {m?.t === 'issue' && <IssuePicker products={products} kyc={h?.kycStatus} onClose={close} onDone={() => { reload(); }} onDeposit={(a: number) => setM({ t: 'deposit', amount: a })} />}
     {m?.t === 'topup' && <Checkout kind="topup" card={m.c} minAmount={prod(m.c.productCode)?.rechargeMin ?? 5} onClose={close} onDone={reload} onDeposit={(a: number) => setM({ t: 'deposit', amount: a })} />}
     {m?.t === 'deposit' && <Deposit amount={m.amount} onClose={close} onDone={reload} />}

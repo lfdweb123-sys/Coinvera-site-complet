@@ -3,9 +3,9 @@ import { db } from '@/lib/firebase-admin';
 import { fail, requireUser } from '@/lib/auth';
 import { rateLimit } from '@/lib/ratelimit';
 import { info } from '@/lib/log';
-import { removeTransaction, type Outcome } from '@/lib/records';
+import { removeTransaction, purgeBlock, ORDER_COLLECTIONS, type Outcome } from '@/lib/records';
 // Suppression et révocation, à l'unité ou en masse, des données PROPRES à l'utilisateur connecté (propriété vérifiée sur chaque ligne côté serveur).
-const OWN = ['notifications', 'support_tickets', 'api_keys', 'woocommerce_licenses', 'transactions'] as const;
+const OWN = ['notifications', 'support_tickets', 'api_keys', 'woocommerce_licenses', 'transactions', 'payment_links', 'withdrawals', ...ORDER_COLLECTIONS] as const;
 const Body = z.object({ c: z.enum(OWN), ids: z.array(z.string().min(1).max(200)).min(1).max(500) });
 async function owned(c: string, uid: string, ids: string[]) {
   const refs = [...new Set(ids)].filter(i => !i.includes('/')).map(i => db.doc(`${c}/${i}`)); if (!refs.length) return [];
@@ -16,6 +16,10 @@ export async function DELETE(req: Request) {
     const out: Outcome[] = [];
     for (const s of await owned(b.c, u.uid, b.ids)) {
       if (b.c === 'transactions') { if (s.data()!.purpose) { out.push({ id: s.id, result: 'skipped', reason: 'not_allowed' }); continue; } out.push(await removeTransaction(s.id, s.data()!)); }
+      else if (b.c === 'payment_links' || b.c === 'withdrawals' || (ORDER_COLLECTIONS as readonly string[]).includes(b.c)) {
+        const why = purgeBlock(b.c, s.data()!); if (why) { out.push({ id: s.id, result: 'skipped', reason: why }); continue; }
+        if (b.c === 'payment_links') await s.ref.update({ deleted: true, active: false }); else await s.ref.delete();   // lien : masqué (les paiements déjà reçus restent rattachés)
+        out.push({ id: s.id, result: 'deleted' }); }
       else { if (b.c === 'woocommerce_licenses') await db.doc(`api_activations/${u.uid}`).set({ licenseIssued: true }, { merge: true });   // une licence supprimée ne peut pas être régénérée (sinon : sites illimités)
         await s.ref.delete(); out.push({ id: s.id, result: 'deleted' }); }
     }

@@ -4,6 +4,7 @@ import { ArrowUpRight, Info, ShieldAlert } from 'lucide-react';
 import { api, msg, useData } from '@/lib/client';
 import { Badge, day, PageHead, usd } from '@/components/Bits';
 import DataTable from '@/components/DataTable';
+import { useBulk, oneDayOld } from '@/components/Bulk';
 import CryptoIcon from '@/components/CryptoIcon';
 import { Err, Modal, Nav, Stepper } from '@/components/Wizard';
 import { OPT, PAYOUT_OPTS } from '@/lib/payout-options';
@@ -11,6 +12,7 @@ const NET = OPT;
 const TH = [50, 100, 250, 500, 1000];
 export default function Wallet() {
   const bal = useData('/api/balance'), pr = useData('/api/pricing'), po = useData('/api/payout'); const [page, setPage] = useState(1); const hist = useData(`/api/withdrawals?page=${page}&size=10`);
+  const bulk = useBulk({ c: 'withdrawals', mine: true, rows: hist.data?.items ?? [], reload: hist.reload, label: 'retrait', canDelete: (r: any) => oneDayOld(r) && (r.status === 'failed'), danger: 'Seuls les retraits échoués (fonds remboursés) de plus d’une journée sont supprimés ; un retrait en attente ou terminé est conservé.' });
   const [chain, setChain] = useState('TRX'), [addr, setAddr] = useState(''), [auto, setAuto] = useState(false), [th, setTh] = useState(50), [m, setM] = useState(''), [e, setE] = useState(''), [busy, setBusy] = useState(false), [modal, setModal] = useState(false);
   useEffect(() => { if (po.data) { setChain(po.data.chain); setAddr(po.data.address); setAuto(po.data.autoPayout); setTh(po.data.threshold); } }, [po.data]);
   const okAddr = NET[chain].re.test(addr.trim()); const avail = Number(bal.data?.available ?? 0);
@@ -29,8 +31,8 @@ export default function Wallet() {
         <div><label style={{ marginTop: 0 }}>Seuil de déclenchement (USD)</label><div className="chips">{TH.map(t => <button type="button" key={t} className={'chip' + (th === t ? ' on' : '')} onClick={() => setTh(t)}>{usd(t).replace(',00', '')}</button>)}</div></div>
         <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}><button className="btn p lg" onClick={save} disabled={busy || (!!addr && !okAddr)}>{busy ? 'Enregistrement…' : 'Enregistrer'}</button>{m && <span className="okm">{m}</span>}{e && <span className="err">{e}</span>}</div></div></div>
     <h3 style={{ fontSize: 20 }}>Retraits récents</h3>
-    <DataTable loading={hist.loading} rows={hist.data?.items ?? []} empty="Aucun retrait pour le moment" emptyHint="Vos retraits manuels et automatiques apparaîtront ici." server={{ total: hist.data?.total ?? 0, page, size: 10, onPage: setPage }}
-      cols={[{ key: 'chain', label: 'Réseau', render: r => { const o = NET[r.option ?? r.chain]; return `${o ? o.name + ' · ' + o.std : r.chain}${r.auto ? ' (auto)' : ''}`; } }, { key: 'amountUnits', label: 'Montant', right: true, num: true, render: r => usd(r.amountUnits) }, { key: 'feeUnits', label: 'Frais', right: true, num: true, render: r => usd((Number(r.feeUnits) || 0) / 1e6) }, { key: 'createdAt', label: 'Date', render: r => day(r.createdAt) }, { key: 'txHash', label: 'Hash', render: r => <span className="mut" style={{ wordBreak: 'break-all' }}>{r.txHash || '—'}</span> }, { key: 'status', label: 'Statut', render: r => <Badge s={r.status} /> }]} />
+    {bulk.status}<DataTable loading={hist.loading} rows={hist.data?.items ?? []} empty="Aucun retrait pour le moment" emptyHint="Vos retraits manuels et automatiques apparaîtront ici." server={{ total: hist.data?.total ?? 0, page, size: 10, onPage: setPage }}
+      toolbar={bulk.toolbar} cols={[...bulk.pre, { key: 'chain', label: 'Réseau', render: r => { const o = NET[r.option ?? r.chain]; return `${o ? o.name + ' · ' + o.std : r.chain}${r.auto ? ' (auto)' : ''}`; } }, { key: 'amountUnits', label: 'Montant', right: true, num: true, render: r => usd(r.amountUnits) }, { key: 'feeUnits', label: 'Frais', right: true, num: true, render: r => usd((Number(r.feeUnits) || 0) / 1e6) }, { key: 'createdAt', label: 'Date', render: r => day(r.createdAt) }, { key: 'txHash', label: 'Hash', render: r => <span className="mut" style={{ wordBreak: 'break-all' }}>{r.txHash || '—'}</span> }, { key: 'status', label: 'Statut', render: r => <Badge s={r.status} /> }]} />
     {modal && <Withdraw avail={avail} min={pr.data?.minWithdrawalUsd ?? 10} fees={pr.data?.fees ?? {}} saved={{ chain, addr: okAddr ? addr : '' }} onClose={() => setModal(false)} onDone={() => { bal.reload(); hist.reload(); }} />}</div>;
 }
 function Withdraw({ avail, min, fees, saved, onClose, onDone }: { avail: number; min: number; fees: Record<string, number>; saved: { chain: string; addr: string }; onClose: () => void; onDone: () => void }) {

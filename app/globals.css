@@ -599,3 +599,7 @@ nav.side a.it.guide-hl{outline:2px solid var(--brand);outline-offset:-2px;border
 .mn-reset{display:inline-flex;align-items:center;gap:6px;height:46px;padding:0 16px;border:1px solid var(--line2);border-radius:14px;background:var(--bg);color:var(--brand);font:600 14px inherit;font-family:inherit;cursor:pointer}.mn-reset:hover{border-color:var(--brand);background:var(--brandsoft)}
 .dash .stack{overflow-x:clip}
 @media(max-width:560px){.mn-filters{padding:12px;gap:10px}.mn-sel{flex-basis:100%}.mn-reset{width:100%;justify-content:center}}
+
+/* Pied de page : chaque colonne de menu l'une sous l'autre, à toutes les largeurs */
+.foot .cols,.foot .cols{grid-template-columns:minmax(0,1fr)!important;gap:32px!important}
+.foot .cols>:first-child{grid-column:auto!important}

@@ -4,12 +4,5 @@ export const HELP = 'https://helpcenter.coinvera.me';
 // Réseaux sociaux affichés en bas de page (à droite). Collez simplement l'adresse complète (https://…) entre les guillemets ; aucun réglage d'environnement.
 // Tant qu'une adresse est vide (''), l'icône s'affiche quand même et renvoie vers la page Contact.
 export const SOCIALS = [
-  { id: 'x', label: 'X', url: '' },
-  { id: 'telegram', label: 'Telegram', url: '' },
-  { id: 'whatsapp', label: 'WhatsApp', url: '' },
-  { id: 'facebook', label: 'Facebook', url: '' },
-  { id: 'instagram', label: 'Instagram', url: '' },
-  { id: 'linkedin', label: 'LinkedIn', url: '' },
-  { id: 'youtube', label: 'YouTube', url: '' },
-  { id: 'github', label: 'GitHub', url: '' },
+  { id: 'facebook', label: 'Facebook', url: 'https://www.facebook.com/profile.php?id=61595001057207' },
 ];

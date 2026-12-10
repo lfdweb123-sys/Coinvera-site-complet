@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
-import { CalendarClock, ChevronLeft, ChevronRight, Phone, PhoneCall } from 'lucide-react';
+import { CalendarClock, ChevronDown, ChevronLeft, ChevronRight, CircleDot, Phone, PhoneCall, RotateCcw, Smartphone } from 'lucide-react';
 import { useData } from '@/lib/client';
 import { day, Empty, PageHead, Stat } from '@/components/Bits';
 import { CopyBtn } from '@/components/CopyBtn';
@@ -17,9 +17,10 @@ export default function MesNumeros() {
   const items: any[] = d.data?.items ?? [], total = d.data?.total ?? 0, pages = Math.max(1, Math.ceil(total / SIZE));
   return <div className="stack"><PageHead title="Mes numéros" sub="Toutes vos commandes et locations de numéros, tous services confondus." />
     <div className="mn-stats"><Stat icon={Phone} label="Numéros commandés" value={String(d.data?.counts?.all ?? 0)} /><Stat icon={PhoneCall} label="Numéros actifs" value={String(d.data?.counts?.active ?? 0)} /></div>
-    <div className="mn-filters">
-      <div className="mn-chips" role="group" aria-label="Fournisseur">{SRC.map(([k, l]) => <button key={k} type="button" aria-pressed={src === k} className={src === k ? 'on' : ''} onClick={() => { setSrc(k); setPage(1); }}>{l}</button>)}</div>
-      <div className="mn-chips" role="group" aria-label="Statut">{STAT.map(([k, l]) => <button key={k} type="button" aria-pressed={st === k} className={st === k ? 'on' : ''} onClick={() => { setSt(k); setPage(1); }}>{l}</button>)}</div>
+    <div className="mn-filters" role="search" aria-label="Filtrer les numéros">
+      <label className="mn-sel"><span className="mn-sl">Fournisseur</span><span className="mn-sw"><Smartphone size={18} aria-hidden /><select value={src} onChange={e => { setSrc(e.target.value); setPage(1); }}>{SRC.map(([k, l]) => <option key={k} value={k}>{k ? l : 'Tous les fournisseurs'}</option>)}</select><ChevronDown size={16} aria-hidden /></span></label>
+      <label className="mn-sel"><span className="mn-sl">Statut</span><span className="mn-sw"><CircleDot size={18} aria-hidden /><select value={st} onChange={e => { setSt(e.target.value); setPage(1); }}>{STAT.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select><ChevronDown size={16} aria-hidden /></span></label>
+      {(src || st) && <button type="button" className="mn-reset" onClick={() => { setSrc(''); setSt(''); setPage(1); }}><RotateCcw size={15} aria-hidden /> Réinitialiser</button>}
     </div>
     {d.loading ? <div className="mn-grid">{[0, 1, 2].map(i => <div key={i} className="card skel" style={{ height: 150 }} />)}</div>
       : !items.length ? <div className="card"><Empty title="Aucun numéro" hint="Vos numéros commandés ou loués apparaîtront ici." /></div>

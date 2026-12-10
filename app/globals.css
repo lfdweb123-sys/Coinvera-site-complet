@@ -560,14 +560,13 @@ nav.side a.it.guide-hl{outline:2px solid var(--brand);outline-offset:-2px;border
 @media(min-width:701px) and (max-width:1000px){.page{padding:20px}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.phead h1{font-size:26px}}
 @media(min-width:1500px){.page{max-width:1440px;margin-inline:auto}}
 
-/* Illustration de la carte dans les listes (tableau des cartes, opérations récentes) */
-.pc-t .pc-art{display:flex;align-items:center}
-.pc-t .pc-art .cart,.cp-op .cart{max-width:120px;width:120px;padding:8px 10px;border-radius:10px;box-shadow:0 4px 10px rgba(10,21,53,.22)}
-.pc-t .pc-art .cart-chip,.cp-op .cart-chip{width:20px;height:15px;border-radius:4px}
-.pc-t .pc-art .cart-num,.cp-op .cart-num{font-size:8.5px}
-.pc-t .pc-art .cart-tag,.pc-t .pc-art .cart-name,.cp-op .cart-tag,.cp-op .cart-name{font-size:7px}
-.pc-t .pc-art .cart-visa,.cp-op .cart-visa{font-size:11px}
-.pc-t .pc-art .cart-top svg,.cp-op .cart-top svg{width:12px;height:12px}
-.cp-op .cp-art{display:block}
-.cp-op-go{cursor:pointer;border-radius:12px;transition:background .15s}
-.cp-op-go:hover,.cp-op-go:focus-visible{background:var(--brandsoft);outline:none}
+/* Listes de cartes : seule la carte est visible, le reste est dans un menu déroulant « Détails » */
+.cl-list{display:grid;gap:12px;padding:6px 16px 16px}.cp-ops.cl-list{padding:0}
+.cl-item{border:1px solid var(--line);border-radius:16px;background:var(--bg);padding:12px 14px;transition:border-color .15s,box-shadow .15s}.cl-item.open{border-color:var(--brand);box-shadow:0 6px 18px -10px rgba(34,85,232,.35)}
+.cl-main{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.cl-art{display:block;width:min(100%,250px);padding:0;border:0;background:none;border-radius:14px;cursor:pointer;text-align:left;font:inherit;transition:transform .15s}
+.cl-art:hover{transform:translateY(-2px)}.cl-art:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+.cl-art .cart{max-width:none;width:100%}.cl-ghost{cursor:default;opacity:.5}.cl-ghost:hover{transform:none}
+.cl-tg{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:9px 14px;font:600 14px inherit;font-family:inherit;cursor:pointer}.cl-tg:hover{border-color:var(--brand)}
+.cl-more{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.cl-dl{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 18px}.cl-dl dt{font-size:12px;color:var(--mut);margin-bottom:2px}.cl-dl dd{margin:0;font-size:15px;overflow-wrap:anywhere}

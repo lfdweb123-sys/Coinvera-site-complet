@@ -1,6 +1,6 @@
 'use client';
 import CardArt from './CardArt';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Calendar, Check, ChevronDown, ChevronUp, CircleCheck, Clock, Copy, Eye, EyeOff, EllipsisVertical, FileDown, List, KeyRound, Search, Send, Snowflake, SlidersHorizontal, X, XCircle } from 'lucide-react';
 import { api, downloadFile, msg, useData } from '@/lib/client';
 import { Err } from '@/components/Wizard';
@@ -22,6 +22,15 @@ const who = (c: any): string => c.holderName || c.nameOnCard || typeOf(c);
 export const money = usd;
 export const StatusPill = ({ s }: { s: string }) => { const u = ST[s] ?? { label: s, cls: 'off', Icon: Clock }; return <span className={'pcs ' + u.cls}><u.Icon size={15} aria-hidden /> {u.label}</span>; };
 
+/** Ligne de liste : seule la carte est visible ; un clic sur la carte ouvre son panneau à droite, le menu déroulant « Détails » affiche les statistiques et les autres informations. */
+export function CardRow({ art, onOpen, openLabel, children }: { art: React.ReactNode; onOpen?: () => void; openLabel?: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false); const id = useId();
+  return <div className={'cl-item' + (open ? ' open' : '')}><div className="cl-main">
+    {onOpen ? <button type="button" className="cl-art" aria-label={openLabel} onClick={onOpen}>{art}</button> : <div className="cl-art cl-ghost" aria-hidden>{art}</div>}
+    <button type="button" className="cl-tg" aria-expanded={open} aria-controls={id} onClick={() => setOpen(o => !o)}>Détails {open ? <ChevronUp size={18} aria-hidden /> : <ChevronDown size={18} aria-hidden />}</button></div>
+    {open && <div id={id} className="cl-more">{children}</div>}</div>;
+}
+
 export function CardsList({ cards, onOpen }: { cards: any[]; onOpen: (c: any) => void }) {
   const [q, setQ] = useState(''), [st, setSt] = useState(''), [per, setPer] = useState('all');
   const rows = useMemo(() => {
@@ -33,12 +42,9 @@ export function CardsList({ cards, onOpen }: { cards: any[]; onOpen: (c: any) =>
     <div className="pc-tools"><label className="pc-search"><Search size={18} aria-hidden /><input type="search" placeholder="Rechercher une carte" aria-label="Rechercher une carte" value={q} onChange={e => setQ(e.target.value)} /></label>
       <label className="pc-sel"><SlidersHorizontal size={18} aria-hidden /><select aria-label="Filtrer par statut" value={st} onChange={e => setSt(e.target.value)}><option value="">Filtres : tous les statuts</option>{Object.entries(ST).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select><ChevronDown size={16} aria-hidden /></label>
       <label className="pc-sel"><Calendar size={18} aria-hidden /><select aria-label="Filtrer par période" value={per} onChange={e => setPer(e.target.value)}><option value="all">Toute la période</option><option value="month">Ce mois-ci</option><option value="30">30 derniers jours</option><option value="90">90 derniers jours</option></select><ChevronDown size={16} aria-hidden /></label></div></div>
-    <div className="pc-scroll"><table className="pc-t"><thead><tr><th>Titulaire</th><th>Type de carte</th><th>Date d’émission</th><th>Recharges ce mois‑ci</th><th>Dépenses ce mois‑ci</th><th>Solde de la carte</th><th>Statut</th><th><span className="sr">Actions</span></th></tr></thead>
-      <tbody>{rows.map(c => <tr key={c.id} tabIndex={0} aria-label={`Ouvrir la carte de ${who(c)} se terminant par ${c.last4 ?? ''}`} onClick={() => onOpen(c)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(c); } }}>
-        <td><div className="pc-who"><span className="pc-av" style={{ background: hue(c.id) }} aria-hidden>{initials(who(c))}</span><span><b>{who(c)}</b><small>****{c.last4 ?? '····'}</small></span></div></td>
-        <td data-label="Type de carte"><div className="pc-art"><CardArt name={typeOf(c)} last4={c.last4} /><span className="sr">{typeOf(c)}</span></div></td><td data-label="Date d’émission">{fdate(c.issuedAt)}</td><td data-label="Recharges ce mois-ci">{usd(c.topupMonth ?? 0)}</td><td data-label="Dépenses ce mois-ci">{c.spentMonth != null ? usd(c.spentMonth) : '—'}</td><td data-label="Solde de la carte"><b>{c.balance != null ? usd(c.balance) : '—'}</b></td>
-        <td data-label="Statut"><StatusPill s={c.status} />{c.terminating ? <small className="mut"> (fermeture)</small> : null}</td>
-        <td><button type="button" className="pc-dots" aria-label="Ouvrir la carte" onClick={e => { e.stopPropagation(); onOpen(c); }}><EllipsisVertical size={20} aria-hidden /></button></td></tr>)}</tbody></table>
+    <div className="cl-list">{rows.map(c => <CardRow key={c.id} art={<CardArt name={typeOf(c)} last4={c.last4} />} onOpen={() => onOpen(c)} openLabel={`Ouvrir la carte de ${who(c)} se terminant par ${c.last4 ?? ''}`}>
+      <dl className="cl-dl"><div><dt>Titulaire</dt><dd>{who(c)}</dd></div><div><dt>Type de carte</dt><dd>{typeOf(c)}{c.last4 ? ` · ****${c.last4}` : ''}</dd></div><div><dt>Date d’émission</dt><dd>{fdate(c.issuedAt)}</dd></div><div><dt>Recharges ce mois‑ci</dt><dd>{usd(c.topupMonth ?? 0)}</dd></div><div><dt>Dépenses ce mois‑ci</dt><dd>{c.spentMonth != null ? usd(c.spentMonth) : '—'}</dd></div><div><dt>Solde de la carte</dt><dd><b>{c.balance != null ? usd(c.balance) : '—'}</b></dd></div><div><dt>Statut</dt><dd><StatusPill s={c.status} />{c.terminating ? <small className="mut"> (fermeture)</small> : null}</dd></div></dl>
+    </CardRow>)}
       {!rows.length && <p className="pc-none" role="status">Aucune carte ne correspond à votre recherche.</p>}</div>
     <div className="pc-foot">Affichage de {plural(rows.length)}</div></section>;
 }

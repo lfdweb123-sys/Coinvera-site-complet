@@ -13,7 +13,7 @@ import DeclineNote from '@/components/DeclineNote';
 import { Err, Modal, Nav, Stepper } from '@/components/Wizard';
 import FiatPay from '@/components/FiatPay';
 import ProCard from '@/components/ProCard';
-import { CardsList, StdCardDrawer, money } from '@/components/ProCards';
+import { CardsList, CardRow, StdCardDrawer, money } from '@/components/ProCards';
 const ST: Record<string, string> = { issuing: 'En création', active: 'Active', frozen: 'Gelée', suspended: 'Suspendue', closed: 'Fermée', expired: 'Expirée' };
 const OS: Record<string, string> = { reserved: 'En cours', processing: 'En cours', confirmed: 'Terminée', failed: 'Échouée' };
 const AMT = /^\d{1,6}(\.\d{1,2})?$/;
@@ -146,11 +146,10 @@ export default function Cards() {
       {d.data.cards.length ? <CardsList cards={d.data.cards.map((c: any) => ({ ...c, status: ({ issuing: 'pending', closed: 'terminated', suspended: 'frozen' } as Record<string, string>)[c.status] ?? c.status, productName: prod(c.productCode)?.title ?? 'Carte virtuelle', terminating: !!c.closing }))} onOpen={(c: any) => setM({ t: 'card', c })} />
         : <Empty title="Aucune carte pour le moment" hint="Créez votre première carte virtuelle en quelques minutes."><button className="btn p" onClick={() => setM({ t: 'issue' })} disabled={d.data?.maintenance || !products.length || noFunds}><Plus size={16} aria-hidden /> Nouvelle carte</button></Empty>}
       <div className="cp-h"><h2>Opérations récentes</h2></div>
-      {d.data.orders.length ? <div className="card cp-ops">{d.data.orders.map((o: any) => { const oc = o.cardId != null ? d.data.cards.find((k: any) => String(k.id) === String(o.cardId)) : null; const lbl = o.kind === 'issue' ? 'Nouvelle carte' : 'Recharge';
-        return <div key={o.id} className={'cp-op' + (oc ? ' cp-op-go' : '')} {...(oc ? { role: 'button', tabIndex: 0, 'aria-label': `${lbl} : ouvrir la carte se terminant par ${oc.last4 ?? ''}`, onClick: () => setM({ t: 'card', c: oc }), onKeyDown: (e: any) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setM({ t: 'card', c: oc }); } } } : {})}>
-        {oc ? <span className="cp-art" title={lbl}><CardArt name={prod(oc.productCode)?.title ?? 'Carte virtuelle'} last4={oc.last4} /></span> : <span className="cp-oi" aria-hidden>{o.kind === 'issue' ? <CreditCard size={18} /> : <ArrowUpRight size={18} />}</span>}
-        <span>{oc ? <small>{o.createdAt ? day(new Date(o.createdAt).toISOString()) : ''}{o.status === 'failed' ? ' · remboursée' : ''}</small> : <><b>{lbl}</b><br /><small>{o.createdAt ? day(new Date(o.createdAt).toISOString()) : ''}{o.status === 'failed' ? ' · remboursée' : ''}</small></>}</span>
-        <span className="cp-oa"><b>{money(o.total)}</b><span className={'pcs ' + (o.status === 'confirmed' ? 'ok' : o.status === 'failed' ? 'bad' : 'warn')}>{OS[o.status] ?? o.status}</span></span></div>; })}</div> : <div className="card"><p className="mut" style={{ margin: 0 }}>Aucune opération pour le moment.</p></div>}</>}
+      {d.data.orders.length ? <div className="cl-list cp-ops">{d.data.orders.map((o: any) => { const oc = o.cardId != null ? d.data.cards.find((k: any) => String(k.id) === String(o.cardId)) : null; const lbl = o.kind === 'issue' ? 'Nouvelle carte' : 'Recharge';
+        return <CardRow key={o.id} art={<CardArt name={oc ? (prod(oc.productCode)?.title ?? 'Carte virtuelle') : 'Carte virtuelle'} last4={oc?.last4} />} onOpen={oc ? () => setM({ t: 'card', c: oc }) : undefined} openLabel={oc ? `${lbl} : ouvrir la carte se terminant par ${oc.last4 ?? ''}` : undefined}>
+          <dl className="cl-dl"><div><dt>Opération</dt><dd>{lbl}</dd></div><div><dt>Date</dt><dd>{o.createdAt ? day(new Date(o.createdAt).toISOString()) : '—'}</dd></div><div><dt>Montant</dt><dd><b>{money(o.total)}</b></dd></div><div><dt>Statut</dt><dd><span className={'pcs ' + (o.status === 'confirmed' ? 'ok' : o.status === 'failed' ? 'bad' : 'warn')}>{OS[o.status] ?? o.status}</span>{o.status === 'failed' ? <small className="mut"> · remboursée</small> : null}</dd></div></dl>
+        </CardRow>; })}</div> : <div className="card"><p className="mut" style={{ margin: 0 }}>Aucune opération pour le moment.</p></div>}</>}
     {m?.t === 'issue' && <IssuePicker products={products} kyc={h?.kycStatus} onClose={close} onDone={() => { reload(); }} onDeposit={(a: number) => setM({ t: 'deposit', amount: a })} />}
     {m?.t === 'topup' && <Checkout kind="topup" card={m.c} minAmount={prod(m.c.productCode)?.rechargeMin ?? 5} onClose={close} onDone={reload} onDeposit={(a: number) => setM({ t: 'deposit', amount: a })} />}
     {m?.t === 'deposit' && <Deposit amount={m.amount} onClose={close} onDone={reload} />}

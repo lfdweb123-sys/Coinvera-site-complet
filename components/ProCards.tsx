@@ -1,4 +1,5 @@
 'use client';
+import CardArt from './CardArt';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar, Check, ChevronDown, ChevronUp, CircleCheck, Clock, Copy, Eye, EyeOff, EllipsisVertical, FileDown, List, KeyRound, Search, Send, Snowflake, SlidersHorizontal, X, XCircle } from 'lucide-react';
 import { api, downloadFile, msg, useData } from '@/lib/client';
@@ -35,7 +36,7 @@ export function CardsList({ cards, onOpen }: { cards: any[]; onOpen: (c: any) =>
     <div className="pc-scroll"><table className="pc-t"><thead><tr><th>Titulaire</th><th>Type de carte</th><th>Date d’émission</th><th>Recharges ce mois‑ci</th><th>Dépenses ce mois‑ci</th><th>Solde de la carte</th><th>Statut</th><th><span className="sr">Actions</span></th></tr></thead>
       <tbody>{rows.map(c => <tr key={c.id} tabIndex={0} aria-label={`Ouvrir la carte de ${who(c)} se terminant par ${c.last4 ?? ''}`} onClick={() => onOpen(c)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(c); } }}>
         <td><div className="pc-who"><span className="pc-av" style={{ background: hue(c.id) }} aria-hidden>{initials(who(c))}</span><span><b>{who(c)}</b><small>****{c.last4 ?? '····'}</small></span></div></td>
-        <td data-label="Type de carte">{typeOf(c)}</td><td data-label="Date d’émission">{fdate(c.issuedAt)}</td><td data-label="Recharges ce mois-ci">{usd(c.topupMonth ?? 0)}</td><td data-label="Dépenses ce mois-ci">{c.spentMonth != null ? usd(c.spentMonth) : '—'}</td><td data-label="Solde de la carte"><b>{c.balance != null ? usd(c.balance) : '—'}</b></td>
+        <td data-label="Type de carte"><div className="pc-art"><CardArt name={typeOf(c)} last4={c.last4} /><span className="sr">{typeOf(c)}</span></div></td><td data-label="Date d’émission">{fdate(c.issuedAt)}</td><td data-label="Recharges ce mois-ci">{usd(c.topupMonth ?? 0)}</td><td data-label="Dépenses ce mois-ci">{c.spentMonth != null ? usd(c.spentMonth) : '—'}</td><td data-label="Solde de la carte"><b>{c.balance != null ? usd(c.balance) : '—'}</b></td>
         <td data-label="Statut"><StatusPill s={c.status} />{c.terminating ? <small className="mut"> (fermeture)</small> : null}</td>
         <td><button type="button" className="pc-dots" aria-label="Ouvrir la carte" onClick={e => { e.stopPropagation(); onOpen(c); }}><EllipsisVertical size={20} aria-hidden /></button></td></tr>)}</tbody></table>
       {!rows.length && <p className="pc-none" role="status">Aucune carte ne correspond à votre recherche.</p>}</div>

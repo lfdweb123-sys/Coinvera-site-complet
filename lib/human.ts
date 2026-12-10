@@ -25,7 +25,7 @@ export function needsGate(r: { method: string; path: string; host: string; ua?: 
   if (r.method !== 'GET' && r.method !== 'HEAD') return false;
   if (r.rsc) return false;                                                                        // navigation interne déjà autorisée par le premier chargement
   if (/^(api|docs|status|helpcenter)\./.test(r.host.toLowerCase())) return false;                  // sous-domaines techniques
-  if (/^\/(api|verification|_next|opengraph-image)(\/|$)/.test(r.path)) return false;
+  if (/^\/(api|verification|_next|opengraph-image|login|register|forgot-password)(\/|$)/.test(r.path)) return false;
   if (r.ua && BOT_UA.test(r.ua)) return false;
   return r.dest ? r.dest === 'document' : (r.accept ?? '').includes('text/html');                // uniquement les pages vues par un navigateur
 }

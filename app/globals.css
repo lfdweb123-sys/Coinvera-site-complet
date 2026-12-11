@@ -603,3 +603,8 @@ nav.side a.it.guide-hl{outline:2px solid var(--brand);outline-offset:-2px;border
 /* Pied de page : chaque colonne de menu l'une sous l'autre, à toutes les largeurs */
 .foot .cols,.foot .cols{grid-template-columns:minmax(0,1fr)!important;gap:32px!important}
 .foot .cols>:first-child{grid-column:auto!important}
+
+/* Boutons d'action ronds : toujours alignés horizontalement, même face aux règles mobiles du tableau de bord (grille en colonne) */
+.dash .phead>div.rbs:last-child,.phead>div.rbs:last-child{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;justify-content:flex-start;align-items:flex-start;width:auto;gap:14px!important;grid-template-columns:none}
+@media(max-width:1000px){.dash .phead>div.rbs:last-child,.phead>div.rbs:last-child{justify-content:center;width:100%}}
+.dash .phead>div.rbs>.rb{width:auto;min-height:0;flex:0 0 auto}

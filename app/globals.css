@@ -600,9 +600,8 @@ nav.side a.it.guide-hl{outline:2px solid var(--brand);outline-offset:-2px;border
 .dash .stack{overflow-x:clip}
 @media(max-width:560px){.mn-filters{padding:12px;gap:10px}.mn-sel{flex-basis:100%}.mn-reset{width:100%;justify-content:center}}
 
-/* Pied de page : chaque colonne de menu l'une sous l'autre, à toutes les largeurs */
-.foot .cols,.foot .cols{grid-template-columns:minmax(0,1fr)!important;gap:32px!important}
-.foot .cols>:first-child{grid-column:auto!important}
+/* Pied de page : colonnes de menu l'une sous l'autre sur mobile et tablette uniquement ; sur ordinateur la disposition d'origine en colonnes est conservée */
+@media(max-width:1000px){.foot .cols{grid-template-columns:minmax(0,1fr)!important;gap:32px!important}.foot .cols>:first-child{grid-column:auto!important}}
 
 /* Boutons d'action ronds : toujours alignés horizontalement, même face aux règles mobiles du tableau de bord (grille en colonne) */
 .dash .phead>div.rbs:last-child,.phead>div.rbs:last-child{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;justify-content:flex-start;align-items:flex-start;width:auto;gap:14px!important;grid-template-columns:none}

@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { api, msg, useData } from '@/lib/client';
 import { usd } from '@/components/Bits';
+import { CARD_PROPOSED, coverage } from '@/lib/cards/pricing';
 const F: [string, string, boolean][] = [['issueFlat', 'Marge fixe à l’émission (USD)', false], ['issueBps', 'Marge à l’émission, sur le solde d’ouverture (points de base, 100 = 1 %)', true], ['loadFlat', 'Marge fixe par recharge (USD)', false], ['loadBps', 'Marge par recharge, sur le montant (points de base, 100 = 1 %)', true]];
 const num = (x: unknown) => Number(String(x ?? '').trim().replace(',', '.'));
 export default function C() {
@@ -35,6 +36,10 @@ export default function C() {
         <label><input type="checkbox" checked={!!v.enabled} onChange={e => setV({ ...v, enabled: e.target.checked })} /> Service de cartes activé pour les utilisateurs</label>
         <label><input type="checkbox" checked={v.refundAdvance !== false} onChange={e => setV({ ...v, refundAdvance: e.target.checked })} /> Créditer le remboursement dès la fermeture de la carte (avance), puis ajuster à l’arrivée du montant réel</label>
         {F.map(([k, l]) => <div key={k}><label htmlFor={k}>{l}</label><input id={k} className="in" inputMode="decimal" value={v[k] ?? ''} onChange={e => setV({ ...v, [k]: e.target.value })} /></div>)}
-        <p className="mut">La marge s’ajoute au total facturé par CryptoInfra et s’affiche dans le total que paie l’utilisateur ; elle est comptabilisée en revenu de la plateforme. Valeurs conseillées : 1.50 · 250 · 0.30 · 250.</p></>}
+        <p className="mut">La marge s’ajoute au total facturé par CryptoInfra et s’affiche dans le total que paie l’utilisateur ; elle est comptabilisée en revenu de la plateforme. Valeurs conseillées : 6.00 · 300 · 1.50 · 500.</p>
+        <div><button type="button" className="btn" onClick={() => { setV({ ...v, ...CARD_PROPOSED }); setOk(false); setM('Tarifs proposés appliqués au formulaire : cliquez sur Enregistrer pour les activer.'); }}>Appliquer les tarifs proposés</button></div>
+        {(() => { const mk = { issueFlat: num(v.issueFlat), issueBps: num(v.issueBps), loadFlat: num(v.loadFlat), loadBps: num(v.loadBps) }; if (!Object.values(mk).every(Number.isFinite)) return null;
+          return <div className="kv"><b>Couverture estimée des frais CryptoInfra</b>{[{ load: 50, payments: 10, months: 3 }, { load: 100, payments: 20, months: 3 }, { load: 200, payments: 20, months: 6 }].map(sc => { const c = coverage(mk, sc); return <div key={sc.load}>Recharge {sc.load} $ · {sc.payments} paiements · {sc.months} mois : coût {c.cost.toFixed(2)} $ · marge {c.revenue.toFixed(2)} $ · <b className={c.net >= 0 ? 'okm' : 'err'}>{c.net >= 0 ? '+' : ''}{c.net.toFixed(2)} $</b></div>; })}
+            <small className="mut">Hors renouvellement annuel de la carte sans KYC (150 $/an), déblocage (2 $) et frais de refus : à répercuter séparément.</small></div>; })()}</>}
       <div><button className="btn p" disabled={!v || busy}>{busy ? 'Enregistrement…' : 'Enregistrer'}</button> <span className={ok ? 'okm' : 'err'} role="status">{m}</span></div></form></div>;
 }

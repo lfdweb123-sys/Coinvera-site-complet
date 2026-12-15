@@ -15,7 +15,7 @@ beforeEach(() => { for (const k of Object.keys(store)) delete store[k]; });
 describe('admin cartes', () => {
   it('GET renvoie les réglages même quand tous les indicateurs échouent', async () => {
     const r = await GET(new Request('http://x/api/admin/cards')); expect(r.status).toBe(200); const j = await r.json();
-    expect(j.settings).toMatchObject({ issueFlat: 1.5, issueBps: 250, loadFlat: 0.3, loadBps: 250, enabled: false, refundAdvance: true }); expect(j.error).toBe('cards_not_configured'); expect(j.advances).toBeNull();
+    expect(j.settings).toMatchObject({ issueFlat: 6, issueBps: 300, loadFlat: 1.5, loadBps: 500, enabled: false, refundAdvance: true }); expect(j.error).toBe('cards_not_configured'); expect(j.advances).toBeNull();
   });
   it('PUT enregistre des valeurs valides', async () => {
     const r = await put({ enabled: true, refundAdvance: true, issueFlat: 1.5, issueBps: 250, loadFlat: 0.3, loadBps: 250 }); expect(r.status).toBe(200); expect(store['card_settings/config']).toMatchObject({ enabled: true, loadBps: 250 });

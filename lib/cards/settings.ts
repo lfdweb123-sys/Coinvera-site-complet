@@ -1,9 +1,10 @@
 import { db } from '../firebase-admin';
 import { bps, toUnits } from '../money';
+import { CARD_PROPOSED } from './pricing';
 // Réglages du module cartes (collection à part). `enabled` est faux par défaut : rien n'est proposé tant que l'administrateur n'a pas activé le service.
-// Marges par défaut : au-dessus du plancher (≈ 155 points de base) que coûtent les frais de recharge de 1,5 % du portefeuille du programme chez CryptoInfra.
+// Marges par défaut (voir pricing.ts) : les frais d'émission et de recharge du devis CryptoInfra sont repris en direct ; la marge couvre en plus la recharge du portefeuille (1,5 %), les frais mensuels (1 $ + 0,30 $) et d'usage (0,25 $ + 0,25 $ par paiement).
 // refundAdvance : à la fermeture effective d'une carte, l'utilisateur est crédité tout de suite sur une estimation fiable ; l'écart est réglé à l'arrivée du remboursement réel.
-export const CARD_DEFAULTS = { enabled: false, refundAdvance: true, issueFlat: 1.5, issueBps: 250, loadFlat: 0.3, loadBps: 250,
+export const CARD_DEFAULTS = { enabled: false, refundAdvance: true, ...CARD_PROPOSED,
   // Alimentation automatique du portefeuille du programme depuis Bybit (lib/cards/refill.ts) : activée, avec plafonds.
   refillAuto: true, refillMin: 25, refillMax: 300, refillDaily: 1500, refillBuffer: 1 };
 export type CardSettings = typeof CARD_DEFAULTS;

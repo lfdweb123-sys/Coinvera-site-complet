@@ -4,6 +4,7 @@ export const CARD_ERR: Record<string, string> = {
   cards_maintenance: 'Émission et recharge de cartes en maintenance : réessayez un peu plus tard. Vous n’avez pas été débité.',
   cards_provider_unreachable: 'Le service de cartes ne répond pas. Si vous avez été débité, l’opération sera confirmée ou remboursée automatiquement.',
   kyc_not_approved: 'Vérifiez d’abord votre identité pour obtenir cette carte.', card_holder_required: 'Créez d’abord votre compte carte.',
+  card_fees_due: 'Des frais de carte sont impayés : ils viennent d’être prélevés quand votre solde le permet. Rechargez votre solde pour les régler, puis réessayez.', card_blocked_for_fees: 'Cette carte est bloquée car des frais sont impayés. Elle sera débloquée automatiquement dès leur règlement.',
   card_not_found: 'Carte introuvable.', product_not_found: 'Ce type de carte n’est plus proposé.', card_state: 'Action impossible dans l’état actuel de la carte.',
   card_issuing: 'La carte est en cours de création (quelques minutes).', provider_rejected: 'La demande a été refusée par l’émetteur. Vous n’avez pas été débité.',
   rail_unfunded: 'Service momentanément indisponible : réessayez plus tard. Vous n’avez pas été débité.', provider_unavailable: 'Service momentanément indisponible : réessayez plus tard.',

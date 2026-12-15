@@ -3,6 +3,7 @@ export const ENTRY_LABELS: Record<string, string> = {
   payment_settled: 'Paiement crédité', topup: 'Recharge du solde', fiat_deposit: 'Dépôt par carte ou mobile money', admin_adjustment: 'Ajustement par Coinvera',
   withdrawal_reserved: 'Retrait réservé', withdrawal_completed: 'Retrait terminé', withdrawal_released: 'Réservation de retrait libérée',
   card_deposit: 'Recharge du crédit cartes', card_reserve: 'Carte virtuelle (montant réservé)', card_done: 'Carte virtuelle (paiement confirmé)', card_release: 'Carte virtuelle (montant remis sur le solde)', card_refund_advance: 'Carte virtuelle (remboursement avancé)', card_refund_settle: 'Carte virtuelle (remboursement confirmé)',
+  card_fee: 'Frais de carte', card_fee_refund: 'Frais de carte remboursés',
   scarab_deposit: 'Recharge du crédit carte pro', scarab_reserve: 'Carte pro (montant réservé)', scarab_done: 'Carte pro (paiement confirmé)', scarab_release: 'Carte pro (montant remis sur le solde)', scarab_refund: 'Carte pro remboursée', scarab_withdraw: 'Retrait du crédit carte pro', scarab_fees: 'Carte pro (frais)', scarab_reserved: 'Carte pro (montant réservé)',
   smspva_reserve: 'WhatsApp et SMS (montant réservé)', smspva_settle: 'WhatsApp et SMS (achat confirmé)', smspva_release: 'WhatsApp et SMS (montant remis sur le solde)', smspva_refund: 'WhatsApp et SMS remboursé',
   numbers_reserve: 'WhatsApp et telegram 1 (montant réservé)', numbers_settle: 'WhatsApp et telegram 1 (achat confirmé)', numbers_release: 'WhatsApp et telegram 1 (montant remis sur le solde)',

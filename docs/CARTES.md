@@ -16,3 +16,13 @@ Module isolé du reste de la plateforme : collections `card_*`, routes `/api/car
 - Les fonds sont réservés dans le registre avant l'appel au prestataire (clé d'idempotence = ordre), dépensés à la confirmation, rendus au solde en cas d'échec définitif. Un état inconnu (timeout) garde la réservation : le cron rejoue.
 - Crédit cartes : recharge en USDT (5 à 10 000 $), dépensé en premier, non retirable. Un paiement USDT arrivé après expiration est détecté pendant 7 jours et crédité automatiquement sur ce crédit.
 - Fermeture : le solde revient au portefeuille du programme. Dès que la carte est réellement fermée (non dépensable), l’utilisateur est crédité de l’estimation lue avant la fermeture (avance, désactivable dans l’admin) ; à l’arrivée du remboursement réel (`close_refund.state = paid`, documenté dans le changelog CryptoInfra 7.10.0) l’écart est réglé : complément si plus élevé, perte absorbée par la plateforme si plus bas. Le remboursement revient dans les mêmes proportions crédit cartes / solde retirable que le financement de la carte.
+
+## Facturation des frais CryptoInfra (lib/cards/fees.ts, lib/cards/pricing.ts)
+Tout est refacturé au client, automatiquement, via le cron `/api/cron/cards` (déjà planifié) :
+- **Carte avec KYC** : 5 $ à l'émission (lu en direct) + marge ; **carte sans KYC** : 150 $/an (première année lue en direct) + marge, renouvellement annuel prélevé (`annualFee`, 155 $ par défaut).
+- **Recharge** : 1,4 % + réseau lus en direct ; marge `loadBps` couvrant le 1,5 % du portefeuille du programme. **Fermeture** : 10 $ déjà déduits du remboursement.
+- **Mensuel** : `monthlyFee` par carte ouverte tous les 30 jours (échéance future seulement, pas de rétro-facturation). Carte fermée : plus facturée.
+- **Usage** (webhook `card.transaction`, une facturation par transaction) : paiement, refus, 3-D Secure, Apple Pay %, Google/Samsung Pay %. Détection Apple/Google Pay et 3-D Secure par champs usuels de la transaction (walletType, payWith, eventType…) à confirmer sur un vrai webhook.
+- **Déblocage** (carte bloquée par l'émetteur) : `unblockFee` prélevé avant l'action, remboursé si elle échoue.
+- **Impayés** : créance `card_fees` (status due), reprise à chaque passage du cron, rappel quotidien, cartes gelées après `feeGraceDays` (7 j), dégelées automatiquement au règlement. Émission/recharge par solde refusées tant que des frais sont dus.
+Réglages : Admin > Cartes (« Appliquer les tarifs proposés » + estimation de couverture).

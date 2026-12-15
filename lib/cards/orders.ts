@@ -12,24 +12,25 @@ import { refillForOrder } from './refill';
 import { getHolder, requireHolder } from './holder';
 import { syncCards, ownedCard } from './cards';
 import { assertCanIssue, assertCanTopup } from './catalog';
+import { assertNoDue } from './fees';
 export type Spec = { kind: 'issue' | 'topup'; productCode?: string; cardId?: number; amount: string; nameOnCard?: string };
 export type Priced = { chargeUnits: number; ciTotalUnits: number; markupUnits: number };
 const acct = (uid: string, a: string) => `merchant:${uid}:${a}`;
 // Prix fiable côté serveur (jamais celui envoyé par le navigateur) : total du prestataire + notre marge.
 export async function quote(uid: string, spec: Spec) {
   const s = await cardSettings(); if (!s.enabled) throw new HttpError(503, 'cards_disabled');
-  const h = await getHolder(uid); let q: any;
+  const h = await getHolder(uid); let q: any; let privacy = false;
   if (spec.kind === 'issue') {
-    if (!spec.productCode) throw new HttpError(400, 'invalid_request'); await assertCanIssue(uid, spec.productCode, spec.amount);
+    if (!spec.productCode) throw new HttpError(400, 'invalid_request'); privacy = !(await assertCanIssue(uid, spec.productCode, spec.amount)).requires_kyc;   // carte sans KYC : tarifée à part
     q = (await ci('GET', '/v1/cards/issue-quote', { query: { product_code: spec.productCode, core_id: CORE(), initial_amount: spec.amount, user_id: h?.registered ? h.externalId : undefined } })).data;
   } else {
     if (!spec.cardId) throw new HttpError(400, 'invalid_request'); await assertCanTopup(uid, spec.cardId); const hh = await requireHolder(uid);
     q = (await ci('GET', '/v1/cards/topup-quote', { query: { amount: spec.amount, card_id: spec.cardId, user_id: hh.externalId } })).data;
   }
-  const ciTotalUnits = toUnits(q.total), markupUnits = markupOf(s, spec.kind, toUnits(spec.amount));
-  return { spec, ciTotalUnits, markupUnits, chargeUnits: ciTotalUnits + markupUnits, gas: q.gas ?? null, dynamic: q.dynamic ?? null } as Priced & { spec: Spec; gas: string | null; dynamic: boolean | null };
+  const ciTotalUnits = toUnits(q.total), markupUnits = markupOf(s, spec.kind, toUnits(spec.amount), privacy);
+  return { spec, ciTotalUnits, markupUnits, chargeUnits: ciTotalUnits + markupUnits, gas: q.gas ?? null, dynamic: q.dynamic ?? null, privacy } as Priced & { spec: Spec; gas: string | null; dynamic: boolean | null; privacy: boolean };
 }
-export const quoteView = (q: Awaited<ReturnType<typeof quote>>) => ({ kind: q.spec.kind, amount: q.spec.amount, fees: fromUnits(q.chargeUnits - toUnits(q.spec.amount)), total: fromUnits(q.chargeUnits), gas: q.gas, dynamic: q.dynamic });
+export const quoteView = (q: Awaited<ReturnType<typeof quote>>) => ({ kind: q.spec.kind, amount: q.spec.amount, fees: fromUnits(q.chargeUnits - toUnits(q.spec.amount)), total: fromUnits(q.chargeUnits), gas: q.gas, dynamic: q.dynamic, ...(q.spec.kind === 'issue' ? { requiresKyc: !q.privacy } : {}) });
 export const orderView = (id: string, o: Record<string, any>) => ({ id, kind: o.kind, status: o.status, source: o.source, amount: fromUnits(o.amount ?? 0), total: fromUnits(o.chargeUnits ?? 0), error: o.error ?? null, cardId: o.ciCardId ?? o.cardId ?? null, createdAt: o.createdAtMs ?? null });
 
 // 1) Réservation : les fonds de l'utilisateur sont mis de côté dans le registre AVANT l'appel au prestataire.
@@ -38,6 +39,7 @@ export async function placeOrder(uid: string, spec: Spec, pr: Priced, o: { sourc
   const id = o.fixedId ?? db.collection('card_orders').doc().id; const ref = db.doc(`card_orders/${id}`); const charge = pr.chargeUnits;
   if (spec.kind === 'issue' && !spec.productCode) throw new HttpError(400, 'invalid_request');
   if (spec.kind === 'topup') await ownedCard(uid, spec.cardId!);
+  if (o.source === 'balance') await assertNoDue(uid);   // frais de carte impayés : à régler d'abord (la commande payée en USDT, elle, n'est jamais bloquée)
   const created = await db.runTransaction(async tx => {
     if ((await tx.get(ref)).exists) return false;
     const bal = await readBal(tx, uid); const fromBal = o.source === 'balance';

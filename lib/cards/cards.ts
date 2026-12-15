@@ -7,6 +7,7 @@ import { info } from '../log';
 import { cardSettings } from './settings';
 import { ci } from './cryptoinfra';
 import { getHolder, requireHolder } from './holder';
+import { collectDue } from './fees';
 // Cartes d'un utilisateur : le prestataire reste la source de vérité, `card_items` ne sert qu'à vérifier à qui appartient chaque carte.
 export async function syncCards(uid: string) {
   const h = await getHolder(uid); if (!h?.registered) return [];
@@ -43,6 +44,7 @@ export async function closeQuote(uid: string, id: number) {
 }
 export async function closeCard(uid: string, id: number) {
   await ownedCard(uid, id); const h = await requireHolder(uid);
+  await collectDue(uid).catch(() => {});   // frais déjà dus : prélevés avant la fermeture ; la carte fermée n'est plus facturée ensuite
   // Estimation lue AVANT la fermeture (la carte ne sera plus lisible ensuite) : elle sert à créditer l'utilisateur dès que la carte est réellement fermée.
   let estimate = 0; try { const q = await closeQuote(uid, id); if (q.live && q.refund != null) estimate = Math.max(0, toUnits(q.refund)); } catch { /* sans estimation : crédit à l'arrivée du remboursement réel */ }
   const r = await ci('DELETE', `/v1/cards/${id}`, { body: { user_id: h.externalId } });

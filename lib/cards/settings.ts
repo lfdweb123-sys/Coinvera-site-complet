@@ -12,5 +12,6 @@ export async function cardSettings(): Promise<CardSettings> {
   try { return { ...CARD_DEFAULTS, ...((await db.doc('card_settings/config').get()).data() ?? {}) }; } catch { return { ...CARD_DEFAULTS }; }
 }
 // Marge Coinvera (en unités 1e-6 USD), ajoutée au total facturé par le prestataire. issue : sur le solde d'ouverture ; topup : sur le montant rechargé.
-export const markupOf = (s: CardSettings, kind: 'issue' | 'topup', amountUnits: number) =>
-  kind === 'issue' ? toUnits(s.issueFlat) + bps(amountUnits, s.issueBps) : toUnits(s.loadFlat) + bps(amountUnits, s.loadBps);
+// `privacy` : carte sans KYC (confidentialité), tarifée à part de la carte avec KYC.
+export const markupOf = (s: CardSettings, kind: 'issue' | 'topup', amountUnits: number, privacy = false) =>
+  kind === 'issue' ? (privacy ? toUnits(s.privacyIssueFlat) + bps(amountUnits, s.privacyIssueBps) : toUnits(s.issueFlat) + bps(amountUnits, s.issueBps)) : toUnits(s.loadFlat) + bps(amountUnits, s.loadBps);

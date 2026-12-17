@@ -28,7 +28,7 @@ const CODE = `Factures Coinvera → Nouvelle facture
   • remise et taxe (optionnelles)
 → Envoyer au client : lien privé + bouton « Payer »`;
 export default async function P() { const s = await getSettings();
-  return <PluginPage eyebrow="Plugin de factures" title="Facturez, encaissez par carte ou crypto et relancez automatiquement" sub="Des factures numérotées avec lien de paiement, statut « payée » automatique et relances des retards, directement dans WordPress." price={s.apiActivationUsd}
+  return <PluginPage path="/factures" eyebrow="Plugin de factures" title="Facturez, encaissez par carte ou crypto et relancez automatiquement" sub="Des factures numérotées avec lien de paiement, statut « payée » automatique et relances des retards, directement dans WordPress." price={s.apiActivationUsd}
     features={F} steps={STEPS} priceNote="Un seul paiement unique : API de production et tous les plugins Coinvera, avec la même licence."
     bullets={['Même licence unique que les autres plugins', 'Factures et clients illimités', 'Mises à jour du plugin', 'Paiement en USD, par carte (Visa, Mastercard) ou crypto']}
     previewTitle="Aperçu d’une facture" preview={<Frame><div style={{ display: 'flex', justifyContent: 'space-between' }}><b>Facture FAC-2026-0042</b><span className="mut">Échéance 30/11/2026</span></div>

@@ -1,4 +1,5 @@
 import { seo } from '@/lib/seo';
+import { SeoBlock, Related } from '@/components/SeoBlock';
 import { Check, Clock, Globe, QrCode, RefreshCw, ShieldCheck, Smartphone, Undo2, Wallet, Wifi, Zap } from 'lucide-react';
 import { Header, Footer } from '@/components/Site';
 import PageHero from '@/components/PageHero';
@@ -18,7 +19,7 @@ const FAQ = [['Qu’est-ce qu’une eSIM ?', 'Une eSIM est une carte SIM intégr
   ['Comment payer ?', 'Uniquement avec votre solde Coinvera disponible. Le prix exact est affiché avant l’achat ; si votre solde est insuffisant, l’achat est refusé sans aucun débit.'],
   ['Que faire en cas de problème sur un achat ?', 'Si le résultat d’un achat est incertain, vos fonds restent réservés puis sont soit débités définitivement, soit remis sur votre solde automatiquement. Le support reste joignable depuis votre tableau de bord.']];
 export default function Esim() {
-  return <><Header /><PageHero v={1} eyebrow="eSIM" title="eSIM de voyage : restez connecté partout" sub="Des forfaits data dans plus de 130 destinations, un QR code livré en quelques secondes, payé avec votre solde Coinvera." />
+  return <><Header /><PageHero v={1} eyebrow="eSIM" title="eSIM de voyage : restez connecté partout" sub="Des forfaits data dans plus de 130 destinations, un QR code livré en quelques secondes, payé avec votre solde Coinvera." /><SeoBlock path="/esim" faq={FAQ} />
     <main><section className="sec"><div className="wrap"><div className="stt c"><span className="ey">Destinations</span><h2>Trouvez votre <em>forfait</em></h2><p>Recherchez votre destination : les prix « à partir de » sont les prix réels, mis à jour en continu.</p></div><EsimExplorer />
       <div style={{ textAlign: 'center', marginTop: 28 }}><CtaLink className="btn p lg" guest={['/register', 'Créer mon compte']} user={['/dashboard/esim', 'Acheter une eSIM']} /></div></div></section>
     <section className="sec soft"><div className="wrap"><div className="split"><div><span className="ey">L’eSIM en bref</span><h2 style={{ fontSize: 'clamp(28px,3.4vw,42px)' }}>Pas de SIM à acheter sur place, <em style={{ fontStyle: 'normal', color: 'var(--brand)' }}>pas de frais d’itinérance</em></h2>
@@ -32,5 +33,5 @@ export default function Esim() {
     <section className="sec"><div className="wrap" style={{ maxWidth: 820 }}><div className="stt c"><span className="ey">Questions fréquentes</span><h2>Vos questions, <em>nos réponses</em></h2></div>
       {FAQ.map(([q, a]) => <details className="faq" key={q}><summary>{q}</summary><p>{a}</p></details>)}</div></section>
     <section className="sec soft"><div className="wrap"><div className="cta"><h2 style={{ color: '#fff' }}>Prêt à voyager connecté ?</h2><p style={{ margin: '14px auto 24px', maxWidth: 520 }}>Créez votre compte gratuitement, alimentez votre solde et recevez votre eSIM en quelques instants.</p>
-      <CtaLink className="btn w lg" guest={['/register', 'Créer mon compte']} user={['/dashboard/esim', 'Acheter une eSIM']} /></div></div></section></main><Footer /></>;
+      <CtaLink className="btn w lg" guest={['/register', 'Créer mon compte']} user={['/dashboard/esim', 'Acheter une eSIM']} /></div></div></section></main><Related path="/esim" /><Footer /></>;
 }

@@ -29,7 +29,7 @@ const CODE = `Checkout → Coinvera Guard vérifie, avant le paiement :
 → Suspect : commande refusée, tentative journalisée
 → Normal : le checkout continue sans aucune friction`;
 export default async function P() { const s = await getSettings();
-  return <PluginPage eyebrow="Plugin anti-fraude" title="Bloquez le card testing avant qu’il n’atteigne votre passerelle de paiement" sub="Une protection invisible du checkout WooCommerce contre les bots de card testing, les adresses jetables et les tentatives répétées, sans CAPTCHA ni friction pour vos clients."
+  return <PluginPage path="/anti-fraude" eyebrow="Plugin anti-fraude" title="Bloquez le card testing avant qu’il n’atteigne votre passerelle de paiement" sub="Une protection invisible du checkout WooCommerce contre les bots de card testing, les adresses jetables et les tentatives répétées, sans CAPTCHA ni friction pour vos clients."
     price={s.apiActivationUsd} features={F} steps={STEPS} priceNote="Un seul paiement unique : API de production et tous les plugins Coinvera, avec la même licence."
     bullets={['Même licence unique que les autres plugins', 'Fonctionne avec toute passerelle WooCommerce', 'Seuils entièrement réglables', 'Mises à jour du plugin']}
     previewTitle="Aperçu du journal" preview={<Frame><div style={{ display: 'flex', justifyContent: 'space-between' }}><b>3 tentatives bloquées</b><span className="mut">Dernières 24 h</span></div>

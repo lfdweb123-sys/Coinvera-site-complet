@@ -1,4 +1,5 @@
 import { seo } from '@/lib/seo';
+import { SeoBlock, Related } from '@/components/SeoBlock';
 import { Check } from 'lucide-react';
 import { Header, Footer } from '@/components/Site';
 import PageHero from '@/components/PageHero';
@@ -9,7 +10,7 @@ export const revalidate = 300;
 export const metadata = seo({ title: 'Tarifs : une commission par paiement réussi', description: 'Une seule commission par paiement réussi, accès API et plugin WooCommerce à tarif fixe. Aucun abonnement mensuel : vous payez uniquement quand vous encaissez.', path: '/pricing', keywords: ['tarifs passerelle de paiement', 'commission paiement par carte', 'frais de paiement en ligne', 'prix API de paiement', 'paiement sans abonnement'] });
 export default async function Pricing() {
   const s = await getSettings(); const f = (b: number) => String(b / 100).replace('.', ','); const t = s.processingFeeBps + s.platformFeeBps;
-  return <><Header /><PageHero v={1} eyebrow="Tarification" title="Des frais clairs, sans surprise" sub="Un seul pourcentage par paiement réussi, détaillé pour chaque transaction." />
+  return <><Header /><PageHero v={1} eyebrow="Tarification" title="Des frais clairs, sans surprise" sub="Un seul pourcentage par paiement réussi, détaillé pour chaque transaction." /><SeoBlock path="/pricing" />
     <main className="sec"><div className="wrap stack"><div className="g3">
       <div className="card price hi"><span className="mut">Commission par paiement</span><div className="big">{f(t)} %</div><p className="mut">{f(s.processingFeeBps)} % de frais de traitement + {f(s.platformFeeBps)} % de frais de plateforme.</p><ul className="ck">{['Aucun abonnement mensuel', 'Détail visible par transaction', 'Rapports exportables en CSV'].map(x => <li key={x}><Check size={18} />{x}</li>)}</ul></div>
       <div className="card price"><span className="mut">Activation du compte</span><div className="big">{s.apiActivationUsd} $</div><p className="mut">Paiement unique, après {s.freeTrials} essais gratuits (opérations de test).</p><ul className="ck">{['Clés API de production', 'Plugin WooCommerce inclus', 'Liens de paiement et webhooks'].map(x => <li key={x}><Check size={18} />{x}</li>)}</ul></div>
@@ -20,5 +21,5 @@ export default async function Pricing() {
         <tr><td><b>Commission totale</b></td><td className="r num">{(100 * t / 10000).toFixed(2)} USDT</td></tr>
         <tr><td><b>Montant net attribué</b></td><td className="r num"><b>{(100 - 100 * t / 10000).toFixed(2)} USDT</b></td></tr></tbody></table></div></div>
         <div className="card"><h3 style={{ marginBottom: 12 }}>Retraits</h3><ul className="ck" style={{ marginTop: 0 }}>{[`Retrait minimum : ${s.minWithdrawalUsd} USD`, `Frais de réseau : ${s.withdrawalFeeTRX} $ (TRC20), ${s.withdrawalFeeBSC} $ (BEP20), ${s.withdrawalFeeETH} $ (ERC20)`, 'Retraits automatiques dès un seuil de votre choix', 'Montant exact affiché avant confirmation'].map(x => <li key={x}><Check size={18} />{x}</li>)}</ul><div style={{ marginTop: 18 }}><CardLogos label="Paiements acceptés :" /></div></div></div>
-      <div style={{ textAlign: 'center' }}><CtaLink className="btn p lg" guest={['/register', 'Commencer gratuitement']} user={['/dashboard', 'Accéder au tableau de bord']} /></div></div></main><Footer /></>;
+      <div style={{ textAlign: 'center' }}><CtaLink className="btn p lg" guest={['/register', 'Commencer gratuitement']} user={['/dashboard', 'Accéder au tableau de bord']} /></div></div></main><Related path="/pricing" /><Footer /></>;
 }

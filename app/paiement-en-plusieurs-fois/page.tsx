@@ -32,7 +32,7 @@ Acompte ou 1re échéance payé → plan enregistré
 Impayé depuis 3 jours → un rappel, et une alerte pour vous
 Tout est payé → la commande peut être terminée et expédiée`;
 export default async function P() { const s = await getSettings();
-  return <PluginPage eyebrow="Plugin paiement en plusieurs fois" title="Vendez plus cher en laissant vos clients payer en plusieurs fois" sub="Proposez un acompte ou le paiement en 2 ou 3 fois dans votre boutique WooCommerce, géré par vous, sans organisme de crédit et avec un lien de paiement à chaque échéance."
+  return <PluginPage path="/paiement-en-plusieurs-fois" eyebrow="Plugin paiement en plusieurs fois" title="Vendez plus cher en laissant vos clients payer en plusieurs fois" sub="Proposez un acompte ou le paiement en 2 ou 3 fois dans votre boutique WooCommerce, géré par vous, sans organisme de crédit et avec un lien de paiement à chaque échéance."
     price={s.apiActivationUsd} features={F} steps={STEPS} priceNote="Un seul paiement unique : API de production et tous les plugins Coinvera, avec la même licence."
     bullets={['Même licence unique que les autres plugins', 'Fonctionne avec toute passerelle WooCommerce', 'Formules, délais et blocage réglables', 'Mises à jour du plugin']}
     previewTitle="Exemple de checkout" preview={<Frame><b>Mode de règlement</b>

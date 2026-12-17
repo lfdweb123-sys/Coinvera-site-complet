@@ -1,7 +1,8 @@
 // Articles du blog Coinvera. Contenu statique : pour ajouter un article, ajoutez un objet à POSTS (le plus récent en premier).
 export type Post = { slug: string; title: string; description: string; keywords: string[]; date: string; min: number; cat: string; intro: string; sections: { h: string; p: string[]; ul?: string[] }[]; more: [string, string][] };
 const D = '2026-11-24';
-export const POSTS: Post[] = [
+import { POSTS_DEC } from './blog-2026-12';
+const BASE: Post[] = [
   { slug: 'accepter-paiements-carte-retirer-usdt', date: D, min: 5, cat: 'Guide',
     title: 'Comment accepter les paiements par carte et retirer en USDT',
     description: 'Le fonctionnement complet : vos clients paient par carte Visa ou Mastercard, vous retirez votre solde en USDT. Étapes, sécurité et bonnes pratiques.',
@@ -102,5 +103,6 @@ export const POSTS: Post[] = [
     ],
     more: [['https://docs.coinvera.me', 'Documentation API'], ['/features', 'API et webhooks'], ['/register', 'Créer un compte']] },
 ];
+export const POSTS: Post[] = [...POSTS_DEC, ...BASE];
 export const bySlug = (s: string) => POSTS.find(p => p.slug === s);
 export const fdate = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });

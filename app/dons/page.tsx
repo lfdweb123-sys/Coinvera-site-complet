@@ -1,4 +1,5 @@
 import { seo } from '@/lib/seo';
+import { SeoBlock, Related } from '@/components/SeoBlock';
 import Link from 'next/link';
 import { Check, CreditCard, FileDown, Heart, ShieldCheck, Target, Users } from 'lucide-react';
 import { Header, Footer } from '@/components/Site';
@@ -32,7 +33,7 @@ const CODE = `[coinvera_campaign id="12"]            cagnotte complète
 [coinvera_progress id="12"]            barre de progression
 [coinvera_donors id="12" limit="10"]   derniers donateurs`;
 export default async function P() { const s = await getSettings();
-  return <><Header /><PageHero v={1} eyebrow="Plugin de dons" title="Collectez des dons et gérez vos cagnottes sur WordPress" sub="Cagnottes avec objectif, paiement sécurisé par carte ou crypto et dons comptés uniquement après confirmation. Fonctionne seul ou avec WooCommerce." />
+  return <><Header /><PageHero v={1} eyebrow="Plugin de dons" title="Collectez des dons et gérez vos cagnottes sur WordPress" sub="Cagnottes avec objectif, paiement sécurisé par carte ou crypto et dons comptés uniquement après confirmation. Fonctionne seul ou avec WooCommerce." /><SeoBlock path="/dons" faq={FAQ} />
     <main className="sec"><div className="wrap stack">
       <div className="g3">{F.map(([I, t, d]) => <div className="card feat" key={t}><div className="ic"><I size={22} /></div><h3>{t}</h3><p>{d}</p></div>)}</div>
       <div className="split"><div className="g2" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}>{STEPS.map(([t, d], i) => <div className="step" key={t}><i>{i + 1}</i><h3 style={{ fontSize: 17 }}>{t}</h3><p className="mut" style={{ margin: 0 }}>{d}</p></div>)}</div>
@@ -49,4 +50,4 @@ export default async function P() { const s = await getSettings();
             <span className="btn p full" aria-hidden="true">Faire un don</span></div></div>
         <div className="card"><h3 style={{ marginBottom: 6 }}>Quelques lignes pour tout afficher</h3><p className="mut" style={{ marginTop: 0 }}>Collez un shortcode dans n’importe quelle page ou article.</p><div className="code"><pre>{CODE}</pre></div></div></div>
       <div><h2 style={{ marginBottom: 14 }}>Questions fréquentes</h2><div className="g2">{FAQ.map(([q, a]) => <div className="card" key={q}><h3 style={{ fontSize: 17, marginBottom: 6 }}>{q}</h3><p className="mut" style={{ margin: 0 }}>{a}</p></div>)}</div></div>
-    </div></main><Footer /></>; }
+    </div></main><Related path="/dons" /><Footer /></>; }

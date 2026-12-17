@@ -1,4 +1,5 @@
 import { seo } from '@/lib/seo';
+import { SeoBlock, Related } from '@/components/SeoBlock';
 import { Check, Clock, Globe, MessageSquare, Phone, RefreshCw, ShieldCheck, Undo2, Wallet, Zap } from 'lucide-react';
 import { Header, Footer } from '@/components/Site';
 import PageHero from '@/components/PageHero';
@@ -18,7 +19,7 @@ const FAQ = [['Quelle est la différence entre un numéro temporaire et une loca
   ['Le SMS n’est pas arrivé, que faire ?', 'Utilisez « Renvoyer le SMS » sur un numéro temporaire, ou annulez si l’annulation est possible. Vérifiez aussi que le service concerné accepte bien les numéros virtuels de ce pays.'],
   ['Que faire en cas de problème sur un achat ?', 'Si le résultat d’un achat est incertain, vos fonds restent réservés puis sont soit débités définitivement, soit remis sur votre solde automatiquement. Le support reste joignable depuis votre tableau de bord.']];
 export default function ProxNum() {
-  return <><Header /><PageHero v={0} eyebrow="ProxNum" title="Numéros virtuels pour vos SMS de vérification" sub="Un numéro temporaire ou une location de plusieurs jours, payé uniquement avec votre solde Coinvera." />
+  return <><Header /><PageHero v={0} eyebrow="ProxNum" title="Numéros virtuels pour vos SMS de vérification" sub="Un numéro temporaire ou une location de plusieurs jours, payé uniquement avec votre solde Coinvera." /><SeoBlock path="/proxnum" faq={FAQ} />
     <main><section className="sec"><div className="wrap stack"><div className="g2">{TYPES.map(c => <div key={c.name} className="card feat" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}><div className="ic" style={{ marginBottom: 0 }}><c.icon size={22} /></div><h2 style={{ fontSize: 'clamp(22px,2.4vw,28px)' }}>{c.name}</h2></div>
         <p>{c.text}</p><ul className="ck" style={{ marginTop: 0 }}>{c.pts.map(p => <li key={p}><Check size={18} /><span>{p}</span></li>)}</ul>
@@ -31,5 +32,5 @@ export default function ProxNum() {
     <section className="sec soft"><div className="wrap" style={{ maxWidth: 820 }}><div className="stt c"><span className="ey">Questions fréquentes</span><h2>Vos questions, <em>nos réponses</em></h2></div>
       {FAQ.map(([q, a]) => <details className="faq" key={q}><summary>{q}</summary><p>{a}</p></details>)}</div></section>
     <section className="sec"><div className="wrap"><div className="cta"><h2 style={{ color: '#fff' }}>Besoin d’un numéro pour recevoir un SMS ?</h2><p style={{ margin: '14px auto 24px', maxWidth: 520 }}>Créez votre compte gratuitement, alimentez votre solde et recevez votre code en quelques instants.</p>
-      <CtaLink className="btn w lg" guest={['/register', 'Créer mon compte']} user={['/dashboard/proxnum', 'Acheter un numéro']} /></div></div></section></main><Footer /></>;
+      <CtaLink className="btn w lg" guest={['/register', 'Créer mon compte']} user={['/dashboard/proxnum', 'Acheter un numéro']} /></div></div></section></main><Related path="/proxnum" /><Footer /></>;
 }

@@ -1,4 +1,5 @@
 import { seo } from '@/lib/seo';
+import { SeoBlock, Related } from '@/components/SeoBlock';
 import { CreditCard, ShieldCheck, Snowflake, Eye, Wallet, Zap, BadgeCheck, Lock, Check } from 'lucide-react';
 import { Header, Footer } from '@/components/Site';
 import PageHero from '@/components/PageHero';
@@ -20,7 +21,7 @@ const FAQ = [['Quelle est la différence entre la Virtuals cards standard et la 
   ['Puis-je récupérer l’argent restant sur ma carte ?', 'Oui. En fermant une carte (au plus tôt 24 heures après sa création), son solde restant, déduction faite des éventuels frais de fermeture, est crédité sur votre solde Coinvera.'],
   ['Les cartes sont-elles disponibles dans mon pays ?', 'Les cartes sont destinées à un usage en ligne. La disponibilité dépend du pays de résidence du titulaire et des règles de notre partenaire émetteur ; la vérification d’identité vous indiquera si votre dossier est accepté.']];
 export default function Cartes() {
-  return <><Header /><PageHero v={0} eyebrow="Cartes" title="Vos cartes virtuelles, en toute simplicité" sub="Payez en ligne avec une carte Visa ou Mastercard virtuelle, rechargeable et sous votre contrôle." />
+  return <><Header /><PageHero v={0} eyebrow="Cartes" title="Vos cartes virtuelles, en toute simplicité" sub="Payez en ligne avec une carte Visa ou Mastercard virtuelle, rechargeable et sous votre contrôle." /><SeoBlock path="/cartes" faq={FAQ} />
     <main><MomoBand what="votre crédit cartes" /><section className="sec"><div className="wrap stack"><div className="g2">{CARDS.map(c => <div key={c.name} className="card feat" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}><div className="ic" style={{ marginBottom: 0 }}><c.icon size={22} /></div><h2 style={{ fontSize: 'clamp(22px,2.4vw,28px)' }}>{c.name}</h2>{c.tag && <span className="badge info" style={{ marginLeft: 'auto' }}>{c.tag}</span>}</div>
         <p>{c.text}</p><ul className="ck" style={{ marginTop: 0 }}>{c.pts.map(p => <li key={p}><Check size={18} /><span>{p}</span></li>)}</ul>
@@ -33,5 +34,5 @@ export default function Cartes() {
     <section className="sec soft"><div className="wrap" style={{ maxWidth: 820 }}><div className="stt c"><span className="ey">Questions fréquentes</span><h2>Vos questions, <em>nos réponses</em></h2></div>
       {FAQ.map(([q, a]) => <details className="faq" key={q}><summary>{q}</summary><p>{a}</p></details>)}</div></section>
     <section className="sec"><div className="wrap"><div className="cta"><h2 style={{ color: '#fff' }}>Prêt à activer votre carte ?</h2><p style={{ margin: '14px auto 24px', maxWidth: 520 }}>Créez votre compte gratuitement et obtenez votre première carte virtuelle en quelques minutes.</p>
-      <CtaLink className="btn w lg" guest={['/register', 'Créer mon compte']} user={['/dashboard', 'Accéder au tableau de bord']} /></div></div></section></main><Footer /></>;
+      <CtaLink className="btn w lg" guest={['/register', 'Créer mon compte']} user={['/dashboard', 'Accéder au tableau de bord']} /></div></div></section></main><Related path="/cartes" /><Footer /></>;
 }

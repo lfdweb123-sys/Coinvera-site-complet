@@ -31,7 +31,7 @@ const CODE = `[coinvera_subscribe plan="12"]            inscription au plan
 // dans un thème :
 if ( cvs_user_has_access( get_current_user_id(), [12] ) ) { … }`;
 export default async function P() { const s = await getSettings();
-  return <PluginPage v={2} eyebrow="Plugin d’abonnements" title="Vendez des abonnements et réservez vos contenus aux membres" sub="Échéances envoyées par e-mail avec lien de paiement, accès aux contenus tant que la période est payée, relances et expiration automatiques." price={s.apiActivationUsd}
+  return <PluginPage path="/abonnements" v={2} eyebrow="Plugin d’abonnements" title="Vendez des abonnements et réservez vos contenus aux membres" sub="Échéances envoyées par e-mail avec lien de paiement, accès aux contenus tant que la période est payée, relances et expiration automatiques." price={s.apiActivationUsd}
     features={F} steps={STEPS} priceNote="Un seul paiement unique : API de production et tous les plugins Coinvera, avec la même licence."
     bullets={['Même licence unique que les autres plugins', 'Plans et abonnés illimités', 'Mises à jour du plugin', 'Paiement en USD, par carte (Visa, Mastercard) ou crypto']}
     previewTitle="Aperçu d’un plan" preview={<Frame><b style={{ fontSize: 17 }}>Club Pro</b><p style={{ margin: '6px 0' }}><b style={{ fontSize: 22 }}>15 $</b> <span className="mut">/ mois</span></p><p className="mut" style={{ margin: '0 0 12px' }}>Accès à tous les contenus réservés.</p>

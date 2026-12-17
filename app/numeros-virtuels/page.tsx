@@ -1,4 +1,5 @@
 import { seo } from '@/lib/seo';
+import { SeoBlock, Related } from '@/components/SeoBlock';
 import { Check, Clock, Globe, MessageCircle, ShieldCheck, Undo2, Wallet, Zap } from 'lucide-react';
 import { Header, Footer } from '@/components/Site';
 import PageHero from '@/components/PageHero';
@@ -30,7 +31,7 @@ const FAQ = [
 export default async function P() {
   let c: Awaited<ReturnType<typeof catalog>> | null = null; try { c = await catalog(); } catch {}
   const price = c?.price; const fmt = (n: number) => n.toLocaleString('fr-FR');
-  return <><Header /><PageHero v={2} eyebrow="WhatsApp et Telegram" title="Numéros pour vos codes de vérification" sub="Recevez le code de vérification de WhatsApp ou de Telegram sur un numéro temporaire, dans le pays de votre choix. Remboursé aussitôt si le code n’arrive pas." />
+  return <><Header /><PageHero v={2} eyebrow="WhatsApp et Telegram" title="Numéros pour vos codes de vérification" sub="Recevez le code de vérification de WhatsApp ou de Telegram sur un numéro temporaire, dans le pays de votre choix. Remboursé aussitôt si le code n’arrive pas." /><SeoBlock path="/numeros-virtuels" faq={FAQ} />
     <main className="sec"><div className="wrap stack">
       <div className="g3">{F.map(([I, t, d]) => <div className="card feat" key={t}><div className="ic"><I size={22} /></div><h3>{t}</h3><p>{d}</p></div>)}</div>
       <div className="card" style={{ display: 'flex', gap: 24, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', marginTop: 'clamp(28px,4vw,48px)' }}>
@@ -44,5 +45,5 @@ export default async function P() {
           : <p className="mut">La liste des pays disponibles s’affiche dans votre espace, au moment de l’achat.</p>}
         <p className="mut" style={{ fontSize: 13.5 }}>La disponibilité change en permanence : tous les pays restent listés, et un pays épuisé redevient disponible dès qu’un numéro se libère. Vous pouvez aussi choisir « N’importe quel pays » pour obtenir le premier numéro disponible.</p></section>
       <section style={{ marginTop: 'clamp(32px,5vw,56px)' }}><h2>Questions fréquentes</h2><div style={{ display: 'grid', gap: 10 }}>{FAQ.map(([q, a]) => <details key={q} className="card"><summary style={{ cursor: 'pointer', fontWeight: 600 }}>{q}</summary><p className="mut" style={{ margin: '10px 0 0' }}>{a}</p></details>)}</div></section>
-    </div></main><Footer /></>;
+    </div></main><Related path="/numeros-virtuels" /><Footer /></>;
 }

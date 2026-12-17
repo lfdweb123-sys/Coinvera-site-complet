@@ -30,7 +30,7 @@ const CODE = `Commande payée (ou terminée, au choix)
 Remboursement WooCommerce
   → avoir AV-2026-000001 rattaché à la facture d’origine`;
 export default async function P() { const s = await getSettings();
-  return <PluginPage eyebrow="Plugin facturation électronique" title="Des factures conformes, sans usine à gaz" sub="Générez automatiquement des factures Factur-X pour vos commandes WooCommerce, avec une TVA calculée en temps réel selon l’adresse et l’IP de vos clients."
+  return <PluginPage path="/facturation-electronique" eyebrow="Plugin facturation électronique" title="Des factures conformes, sans usine à gaz" sub="Générez automatiquement des factures Factur-X pour vos commandes WooCommerce, avec une TVA calculée en temps réel selon l’adresse et l’IP de vos clients."
     price={s.apiActivationUsd} features={F} steps={STEPS} priceNote="Un seul paiement unique : API de production et tous les plugins Coinvera, avec la même licence."
     bullets={['Même licence unique que les autres plugins', 'Factur-X (EN 16931) : PDF + XML structuré', 'TVA, autoliquidation, export et avoirs gérés', 'Mises à jour du plugin']}
     previewTitle="Exemple de facture" preview={<Frame><div style={{ display: 'flex', justifyContent: 'space-between' }}><b>FACTURE FA-2026-000001</b><span className="mut">23/11/2026</span></div>

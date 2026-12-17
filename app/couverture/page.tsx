@@ -1,4 +1,5 @@
 import { seo } from '@/lib/seo';
+import { SeoBlock, Related } from '@/components/SeoBlock';
 import { Banknote, Globe2, CreditCard, Wallet } from 'lucide-react';
 import { Header, Footer } from '@/components/Site';
 import PageHero from '@/components/PageHero';
@@ -13,7 +14,7 @@ const F = [
   [Banknote, 'Une seule offre', 'Une même tarification et une même API pour tous les marchands, partout dans le monde.'],
 ] as const;
 export default function P() {
-  return <><Header /><PageHero v={2} eyebrow="Couverture mondiale" title="Coinvera, pour le monde entier" sub={`Marchands et clients de tous les continents : ${COUNTRY_TOTAL} pays, d’Afrique, d’Amérique, d’Asie, d’Europe et d’Océanie.`} />
+  return <><Header /><PageHero v={2} eyebrow="Couverture mondiale" title="Coinvera, pour le monde entier" sub={`Marchands et clients de tous les continents : ${COUNTRY_TOTAL} pays, d’Afrique, d’Amérique, d’Asie, d’Europe et d’Océanie.`} /><SeoBlock path="/couverture" />
     <main className="sec"><div className="wrap stack">
       <div className="g4">{F.map(([I, t, d]) => <div className="card feat" key={t}><div className="ic"><I size={22} /></div><h3>{t}</h3><p>{d}</p></div>)}</div>
       <div style={{ marginTop: 'clamp(40px,6vw,72px)' }}><SectionTitle eyebrow="Tous les pays" title="Les pays couverts, " em="continent par continent" sub="Coinvera est conçu pour fonctionner partout : voici tous les pays du monde, continent par continent." />
@@ -21,5 +22,5 @@ export default function P() {
         <p className="mut" style={{ marginTop: 28, fontSize: 13.5 }}>Antarctique : aucun État souverain, donc aucun pays à lister.</p></div>
       <div className="card" style={{ marginTop: 'clamp(32px,5vw,56px)' }}><h3 style={{ marginTop: 0 }}>À savoir</h3>
         <p className="mut" style={{ margin: 0 }}>La disponibilité du service reste soumise aux lois applicables, aux programmes de sanctions internationales et aux règles de nos partenaires de paiement et d’émission de cartes. Certaines banques émettrices peuvent aussi refuser une transaction. Pour toute question sur votre pays, écrivez-nous à <a href="mailto:support@coinvera.me">support@coinvera.me</a>.</p></div>
-    </div></main><Footer /></>;
+    </div></main><Related path="/couverture" /><Footer /></>;
 }

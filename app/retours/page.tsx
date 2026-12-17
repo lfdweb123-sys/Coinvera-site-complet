@@ -28,7 +28,7 @@ Avoir → bon d'achat généré et envoyé par e-mail, instantané
 Remboursement / échange → en attente, visible dans votre tableau de bord
   → vous approuvez ou refusez`;
 export default async function P() { const s = await getSettings();
-  return <PluginPage eyebrow="Plugin retours & échanges" title="Un portail retours en libre-service, sans perdre la main sur les remboursements" sub="Vos clients demandent un retour ou un échange en deux clics ; l’avoir immédiat avec bonus réduit vos remboursements, et vous validez vous-même ce qui touche à l’argent."
+  return <PluginPage path="/retours" eyebrow="Plugin retours & échanges" title="Un portail retours en libre-service, sans perdre la main sur les remboursements" sub="Vos clients demandent un retour ou un échange en deux clics ; l’avoir immédiat avec bonus réduit vos remboursements, et vous validez vous-même ce qui touche à l’argent."
     price={s.apiActivationUsd} features={F} steps={STEPS} priceNote="Un seul paiement unique : API de production et tous les plugins Coinvera, avec la même licence."
     bullets={['Même licence unique que les autres plugins', 'Bonus et délais entièrement réglables', 'Fonctionne avec toute passerelle WooCommerce', 'Mises à jour du plugin']}
     previewTitle="Aperçu du formulaire client" preview={<Frame><div style={{ display: 'flex', justifyContent: 'space-between' }}><b>Commande #1042</b><span className="mut">Mon compte → Retours</span></div>

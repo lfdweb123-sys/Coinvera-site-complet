@@ -29,7 +29,7 @@ const CODE = `Commande créée, en attente de paiement
 Commande "terminée" / "annulée" / "remboursée"...
   → WhatsApp « Votre commande chez {{boutique}} est {{statut}} »`;
 export default async function P() { const s = await getSettings();
-  return <PluginPage eyebrow="Plugin relances WhatsApp" title="Récupérez vos commandes en attente, par WhatsApp" sub="Relancez automatiquement les commandes WooCommerce restées en attente de paiement et tenez vos clients informés de leur statut, sans compte WhatsApp à gérer."
+  return <PluginPage path="/relances-whatsapp" eyebrow="Plugin relances WhatsApp" title="Récupérez vos commandes en attente, par WhatsApp" sub="Relancez automatiquement les commandes WooCommerce restées en attente de paiement et tenez vos clients informés de leur statut, sans compte WhatsApp à gérer."
     price={s.apiActivationUsd} features={F} steps={STEPS} priceNote="Un seul paiement unique : API de production et tous les plugins Coinvera, avec la même licence."
     bullets={['Même licence unique que les autres plugins', 'Aucun compte WhatsApp Business à créer', 'Délai et statuts entièrement réglables', 'Mises à jour du plugin']}
     previewTitle="Exemple de relance" preview={<Frame><div style={{ display: 'flex', justifyContent: 'space-between' }}><b>WhatsApp</b><span className="mut">À l’instant</span></div>

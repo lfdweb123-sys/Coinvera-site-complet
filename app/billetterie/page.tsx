@@ -27,7 +27,7 @@ const CODE = `[coinvera_event id="12"]           vitrine et achat de billets
 
 Billetterie Coinvera → Contrôle    même outil dans l'administration`;
 export default async function P() { const s = await getSettings();
-  return <PluginPage v={0} eyebrow="Plugin de billetterie" title="Vendez vos billets avec QR code, sans surbooking" sub="Jauge garantie, billets par e-mail avec QR code et contrôle d’entrée sur téléphone, directement dans WordPress." price={s.apiActivationUsd}
+  return <PluginPage path="/billetterie" v={0} eyebrow="Plugin de billetterie" title="Vendez vos billets avec QR code, sans surbooking" sub="Jauge garantie, billets par e-mail avec QR code et contrôle d’entrée sur téléphone, directement dans WordPress." price={s.apiActivationUsd}
     features={F} steps={STEPS} priceNote="Un seul paiement unique : API de production et tous les plugins Coinvera, avec la même licence."
     bullets={['Même licence unique que les autres plugins', 'Événements et billets illimités', 'Mises à jour du plugin', 'Paiement en USD, par carte (Visa, Mastercard) ou crypto']}
     previewTitle="Aperçu d’un événement" preview={<Frame><b style={{ fontSize: 17 }}>Concert de printemps</b><p className="mut" style={{ margin: '4px 0 12px' }}>12 avril 2027, 20:00 — Salle des Arts</p>

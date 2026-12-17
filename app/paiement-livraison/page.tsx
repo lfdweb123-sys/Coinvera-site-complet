@@ -33,7 +33,7 @@ Le client clique sur le lien
 Livrée et encaissée → score du client en hausse
 Colis refusé       → score du client en baisse`;
 export default async function P() { const s = await getSettings();
-  return <PluginPage eyebrow="Plugin paiement à la livraison" title="Ne préparez que les commandes que vos clients confirment" sub="Confirmez chaque commande payable à la livraison par WhatsApp avant l’expédition et retirez le paiement à la livraison aux clients qui refusent leurs colis." 
+  return <PluginPage path="/paiement-livraison" eyebrow="Plugin paiement à la livraison" title="Ne préparez que les commandes que vos clients confirment" sub="Confirmez chaque commande payable à la livraison par WhatsApp avant l’expédition et retirez le paiement à la livraison aux clients qui refusent leurs colis." 
     price={s.apiActivationUsd} features={F} steps={STEPS} priceNote="Un seul paiement unique : API de production et tous les plugins Coinvera, avec la même licence."
     bullets={['Même licence unique que les autres plugins', 'Aucun compte WhatsApp Business à créer', 'Délai et seuil de score réglables', 'Mises à jour du plugin']}
     previewTitle="Exemple de confirmation" preview={<Frame><div style={{ display: 'flex', justifyContent: 'space-between' }}><b>WhatsApp</b><span className="mut">À l’instant</span></div>

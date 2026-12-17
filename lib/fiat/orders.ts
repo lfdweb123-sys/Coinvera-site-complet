@@ -1,4 +1,5 @@
 import { replenish } from './../numbers/rating';
+import { afterVaultCredit, lockToPay, vaultCredit } from '../vault';
 import { db } from '../firebase-admin';
 import { HttpError } from '../auth';
 import { postEntry, readBal, writeBal } from '../ledger';
@@ -18,10 +19,10 @@ import { banks, bmoCancel, bmoConfirm, buildBody, feexConfigured, history, initi
 // Dépôts en mobile money / virement (FeexPay) pour les cartes virtuelles (scope « cards ») et les Virtuals cards pro (scope « scarab »), uniquement.
 // Le montant crédité est exactement celui demandé, en dollars, sur le crédit réservé aux cartes (jamais retirable). Il sert ensuite à acheter une carte ou à la recharger.
 // Collection fiat_orders ; la référence FeexPay est réservée une seule fois (fiat_refs) : un même paiement ne peut jamais créditer deux commandes.
-export type Scope = 'cards' | 'scarab' | 'balance';
+export type Scope = 'cards' | 'scarab' | 'balance' | 'vault';
 // « balance » : recharge du solde Coinvera (disponible, retirable). « cards » et « scarab » : crédits réservés aux cartes (jamais retirables).
-export const BUCKET: Record<Scope, string> = { cards: 'card_credit', scarab: 'scarab_credit', balance: 'available' };
-export const SCOPE_NAME: Record<Scope, string> = { cards: 'Cartes virtuelles', scarab: 'Virtuals cards pro', balance: 'Solde Coinvera' };
+export const BUCKET: Record<Scope, string> = { cards: 'card_credit', scarab: 'scarab_credit', balance: 'available', vault: 'vault_locked' };
+export const SCOPE_NAME: Record<Scope, string> = { cards: 'Cartes virtuelles', scarab: 'Virtuals cards pro', balance: 'Solde Coinvera', vault: 'Compte bloqué' };
 export const BALANCE_MIN = 5, BALANCE_MAX = 10_000;
 export const VALID_MS = 30 * 60_000, BMO_MS = 3 * 60_000, WATCH_MS = 24 * 3600_000, MAX_PENDING = 5;
 const END = ['fulfilled', 'failed', 'rejected', 'closed', 'review', 'unknown'];
@@ -64,13 +65,15 @@ async function mapRef(reference: string, orderId: string) {
 }
 const names = (merchant: Record<string, any>) => { const full = String(merchant?.fullName ?? merchant?.name ?? merchant?.displayName ?? '').trim().replace(/[^\p{L} '-]/gu, ''); const [f, ...r] = full.split(/\s+/); return { firstName: (f || 'Client').slice(0, 30), lastName: (r.join(' ') || 'Coinvera').slice(0, 30) }; };
 const bodyFor = (m: Method, id: string, o: Record<string, any>, merchant: Record<string, any>, email: string | undefined, otp?: string) => {
-  const n = names(merchant); const back = `${SITE}/dashboard/${o.scope === 'scarab' ? 'carte-pro' : o.scope === 'balance' ? 'balances' : 'cards'}?fiat=${id}`;
-  return buildBody(m, { amount: o.local, phone: o.phone ?? undefined, firstName: m.names || m.flow === 'bmo' ? n.firstName : undefined, lastName: m.names || m.flow === 'bmo' ? n.lastName : undefined, email, description: o.scope === 'balance' ? 'Coinvera recharge solde' : 'Coinvera credit cartes', callbackInfo: id, returnUrl: back, cancelUrl: back, otp, bankCode: o.bankCode });
+  const n = names(merchant); const back = `${SITE}/dashboard/${o.scope === 'scarab' ? 'carte-pro' : o.scope === 'vault' ? 'compte-bloque' : o.scope === 'balance' ? 'balances' : 'cards'}?fiat=${id}`;
+  return buildBody(m, { amount: o.local, phone: o.phone ?? undefined, firstName: m.names || m.flow === 'bmo' ? n.firstName : undefined, lastName: m.names || m.flow === 'bmo' ? n.lastName : undefined, email, description: o.scope === 'vault' ? 'Coinvera compte bloque' : o.scope === 'balance' ? 'Coinvera recharge solde' : 'Coinvera credit cartes', callbackInfo: id, returnUrl: back, cancelUrl: back, otp, bankCode: o.bankCode });
 };
 
 type U = { uid: string; email?: string; merchant: Record<string, any> };
-export async function createFiatOrder(u: U, scope: Scope, methodId: string, amount: string, input: { phone?: string; otp?: string; bankCode?: string }) {
-  if (scope === 'balance' && !(Number(amount) >= BALANCE_MIN && Number(amount) <= BALANCE_MAX)) throw new HttpError(400, 'invalid_amount');
+export async function createFiatOrder(u: U, scope: Scope, methodId: string, amount: string, input: { phone?: string; otp?: string; bankCode?: string; vaultId?: string }) {
+  if (scope === 'vault') { if (!input.vaultId) throw new HttpError(400, 'invalid_request'); amount = fromUnits(await lockToPay(u.uid, input.vaultId)); }   // montant exact du compte bloqué
+  else if (input.vaultId) throw new HttpError(400, 'invalid_request');
+  if ((scope === 'balance' || scope === 'vault') && !(Number(amount) >= BALANCE_MIN && Number(amount) <= BALANCE_MAX)) throw new HttpError(400, 'invalid_amount');
   const { m, s, u: units, live, rate, local } = await quoteFiat(methodId, amount);
   let phone: string | null = null;
   if (needsPhone(m)) { phone = normalizePhone(m, input.phone ?? ''); if (!phone) throw new HttpError(400, 'invalid_phone'); }
@@ -79,7 +82,7 @@ export async function createFiatOrder(u: U, scope: Scope, methodId: string, amou
   const pending = (await db.collection('fiat_orders').where('merchantId', '==', u.uid).where('status', 'in', ['creating', 'awaiting', 'otp']).get()).docs.filter(d => (d.data().expiresAt ?? 0) > Date.now()).length;
   if (pending >= MAX_PENDING) throw new HttpError(429, 'too_many_pending');
   const id = db.collection('fiat_orders').doc().id, now = Date.now();
-  const o: Record<string, any> = { merchantId: u.uid, scope, methodId: m.id, cc: m.cc, cur: m.cur, label: m.label, local, creditUnits: units, rate, liveRate: live, feeBps: s.feeBps, phone, bankCode: input.bankCode ?? null, status: 'creating', reference: null, createdAt: now, expiresAt: now + (m.flow === 'bmo' ? BMO_MS : VALID_MS) };
+  const o: Record<string, any> = { merchantId: u.uid, scope, methodId: m.id, cc: m.cc, cur: m.cur, label: m.label, local, creditUnits: units, rate, liveRate: live, feeBps: s.feeBps, phone, bankCode: input.bankCode ?? null, ...(scope === 'vault' ? { vaultId: input.vaultId } : {}), status: 'creating', reference: null, createdAt: now, expiresAt: now + (m.flow === 'bmo' ? BMO_MS : VALID_MS) };
   await ref(id).set(o);
   let r: Init;
   try { r = await initiate(m, bodyFor(m, id, o, u.merchant, u.email, input.otp)); }
@@ -131,16 +134,17 @@ async function expire(id: string, o: Record<string, any>) {
 // Crédite le crédit cartes (cards) ou le crédit Virtuals cards pro (scarab) du montant EXACT demandé. Une seule fois : transition de statut et écriture comptable dans la même transaction,
 // identifiant d'écriture fixe (la création échoue si elle existe déjà).
 export async function creditFiat(id: string, via: string) {
-  let uid = '', amt = 0, scope = 'cards' as Scope;
+  let uid = '', amt = 0, scope = 'cards' as Scope, vault: string | undefined, locked = false;
   const ok = await db.runTransaction(async tx => {
     const o = (await tx.get(ref(id))).data(); if (!o || ['fulfilled', 'failed', 'rejected'].includes(o.status)) return false;
     uid = o.merchantId; amt = o.creditUnits as number; scope = o.scope; if (!Number.isInteger(amt) || amt <= 0) throw new Error('bad_credit');
-    const bal = await readBal(tx, uid), b = BUCKET[scope as Scope];
-    postEntry(tx, `fiat_deposit_${id}`, uid, 'fiat_deposit', [{ account: 'central:funds', dir: 'debit', amount: amt }, { account: `merchant:${uid}:${b}`, dir: 'credit', amount: amt }], { fiatOrderId: id, local: o.local, cur: o.cur, via });
-    writeBal(tx, uid, { ...bal, [b]: (bal[b] ?? 0) + amt });
+    const bal = await readBal(tx, uid); vault = o.vaultId; const vc = await vaultCredit(tx, o.vaultId, uid, amt, { type: 'mobile_money', method: methodById(o.methodId)?.name ?? o.methodId, ref: String(o.reference ?? ''), label: o.label }), b = scope === 'vault' ? (vc.bucket ?? 'available') : BUCKET[scope as Scope];
+    postEntry(tx, `fiat_deposit_${id}`, uid, 'fiat_deposit', [{ account: 'central:funds', dir: 'debit', amount: amt }, { account: `merchant:${uid}:${b}`, dir: 'credit', amount: amt }], { fiatOrderId: id, local: o.local, cur: o.cur, via, ...(vc.bucket ? { vault: true } : {}) });
+    writeBal(tx, uid, { ...bal, [b]: (bal[b] ?? 0) + amt }); vc.mark(); locked = !!vc.bucket;
     tx.update(ref(id), { status: 'fulfilled', creditedUnits: amt, paidAt: Date.now(), via, gainUsd: Number(gainEstimateUsd(o.local, o.liveRate ?? o.rate, o.feeBps ?? 0, amt).toFixed(4)) }); return true;
   });
-  if (ok) { info('fiat.credited', { orderId: id, merchantId: uid, scope, amount: amt, via }); if (scope === 'balance') await replenish(uid).catch(() => {}); /* note des numéros : +8 points à chaque recharge du solde */ await notify(uid, scope === 'scarab' ? 'Crédit Virtuals cards pro rechargé' : scope === 'balance' ? 'Solde rechargé' : 'Crédit cartes rechargé', scope === 'balance' ? `${fromUnits(amt).replace(/0+$/, '').replace(/\.$/, '')} $ ont été ajoutés à votre solde.` : `${fromUnits(amt).replace(/0+$/, '').replace(/\.$/, '')} $ ajoutés : vous pouvez maintenant payer votre carte.`).catch(() => {}); await receiptFiatDeposit(id); await alertAdmin(id, 'credited'); }
+  if (ok && locked && vault) { info('fiat.credited', { orderId: id, merchantId: uid, scope, amount: amt, via, vault }); await afterVaultCredit(vault, uid, amt); await alertAdmin(id, 'credited'); return ok; }
+  if (ok) { info('fiat.credited', { orderId: id, merchantId: uid, scope, amount: amt, via }); if (scope === 'balance' || scope === 'vault') await replenish(uid).catch(() => {}); /* note des numéros : +8 points à chaque recharge du solde */ await notify(uid, scope === 'scarab' ? 'Crédit Virtuals cards pro rechargé' : scope === 'balance' || scope === 'vault' ? 'Solde rechargé' : 'Crédit cartes rechargé', scope === 'balance' || scope === 'vault' ? `${fromUnits(amt).replace(/0+$/, '').replace(/\.$/, '')} $ ont été ajoutés à votre solde.` : `${fromUnits(amt).replace(/0+$/, '').replace(/\.$/, '')} $ ajoutés : vous pouvez maintenant payer votre carte.`).catch(() => {}); await receiptFiatDeposit(id); await alertAdmin(id, 'credited'); }
   return ok;
 }
 

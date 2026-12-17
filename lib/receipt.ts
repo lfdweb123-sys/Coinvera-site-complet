@@ -16,6 +16,8 @@ export type ReceiptRow = [label: string, value: string];
 export type Receipt = {
   number: string; date: Date; heading: string; description: string;
   rows: ReceiptRow[]; totalLabel: string; total: string; footnote?: string;
+  /** Si présent : bloc de signature électronique de l'émetteur (nom + qualité) en bas du document. */
+  signed?: { by: string; role: string };
 };
 
 /** Montant en unités internes (1 USD = 1 000 000) -> « 12.50 USD » (2 décimales, davantage seulement si nécessaire). */
@@ -51,7 +53,13 @@ export function renderReceiptPdf(r: Receipt): Buffer {
   y -= 14; p.rect(L, y - 10, R - L, 30, 0.95);
   p.text(L + 10, y, r.totalLabel, 12, 'F2'); p.textRight(R - 10, y, r.total, 12, 'F2'); y -= 44;
   if (r.footnote) for (const l of wrap(r.footnote, 9, R - L)) { p.text(L, y, l, 9, 'F1', 0.45); y -= 12; }
-  pages.forEach((pg, i) => pg.text(L, 40, `Coinvera LLC — reçu généré automatiquement, valable sans signature.${pages.length > 1 ? `  Page ${i + 1}/${pages.length}` : ''}`, 8, 'F1', 0.5));
+  if (r.signed) {
+    if (y < 150) { p = new Page(); pages.push(p); y = 790; }
+    y -= 6; p.text(L, y, 'Émis et signé par', 9, 'F1', 0.4); y -= 46;
+    p.stroke(`${L} ${y} m ${L + 18} ${y + 26} ${L + 30} ${y + 30} ${L + 38} ${y + 14} c ${L + 44} ${y + 2} ${L + 52} ${y - 4} ${L + 62} ${y + 8} c ${L + 70} ${y + 18} ${L + 80} ${y + 22} ${L + 92} ${y + 6} c ${L + 100} ${y - 4} ${L + 112} ${y - 6} ${L + 126} ${y + 12} c ${L + 136} ${y + 24} ${L + 150} ${y + 6} ${L + 168} ${y + 10}`);
+    p.line(L, y - 8, L + 190, y - 8, 0.6); p.text(L, y - 22, r.signed.by, 11, 'F2'); p.text(L, y - 35, r.signed.role, 9, 'F1', 0.4);
+  }
+  pages.forEach((pg, i) => pg.text(L, 40, r.signed ? `Coinvera LLC — document émis et signé électroniquement.${pages.length > 1 ? `  Page ${i + 1}/${pages.length}` : ''}` : `Coinvera LLC — reçu généré automatiquement, valable sans signature.${pages.length > 1 ? `  Page ${i + 1}/${pages.length}` : ''}`, 8, 'F1', 0.5));
   return buildPdf(pages, { title: `${r.heading} ${r.number}` });
 }
 

@@ -12,7 +12,7 @@ import { warn } from '@/lib/log';
 // Soldes actuels d'un marchand tenus par Coinvera (pour l'assistant d'ajustement) : trois soldes ajustables + les montants réservés, en lecture seule.
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try { await requireAdmin(req); const { id } = await params; const b = (await db.doc(`balances/${id}`).get()).data() ?? {};
-    return Response.json({ available: fromUnits(b.available ?? 0), card_credit: fromUnits(b.card_credit ?? 0), scarab_credit: fromUnits(b.scarab_credit ?? 0), reserved: fromUnits((b.reserved ?? 0) + (b.card_reserved ?? 0) + (b.scarab_reserved ?? 0)) });
+    return Response.json({ available: fromUnits(b.available ?? 0), card_credit: fromUnits(b.card_credit ?? 0), scarab_credit: fromUnits(b.scarab_credit ?? 0), vault_locked: fromUnits(b.vault_locked ?? 0), reserved: fromUnits((b.reserved ?? 0) + (b.card_reserved ?? 0) + (b.scarab_reserved ?? 0)) });
   } catch (e) { return fail(e); }
 }
 // Crédit / retrait manuel : code 2FA de l'administrateur obligatoire, motif obligatoire, journal d'audit, notification au marchand.

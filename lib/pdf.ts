@@ -41,6 +41,8 @@ export class Page {
   text(x: number, y: number, s: string, size = 10, f: Font = 'F1', gray = 0) { this.ops.push(`${n2(gray)} g BT /${f} ${size} Tf ${n2(x)} ${n2(y)} Td ${hex(winAnsi(s))} Tj ET`); }
   textRight(xr: number, y: number, s: string, size = 10, f: Font = 'F1', gray = 0) { this.text(xr - textWidth(s, size, f), y, s, size, f, gray); }
   line(x1: number, y1: number, x2: number, y2: number, gray = 0.8) { this.ops.push(`${n2(gray)} G 0.6 w ${n2(x1)} ${n2(y1)} m ${n2(x2)} ${n2(y2)} l S`); }
+  /** Trait libre (courbes de Bézier) : `d` = opérateurs de chemin PDF (m, c, l) ; utilisé pour la signature manuscrite stylisée. */
+  stroke(d: string, gray = 0.15, width = 1.4) { this.ops.push(`${n2(gray)} G ${width} w 1 J 1 j ${d} S`); }
   rect(x: number, y: number, w: number, h: number, gray: number) { this.ops.push(`${n2(gray)} g ${n2(x)} ${n2(y)} ${n2(w)} ${n2(h)} re f`); }
 }
 /** Assemble un PDF 1.4 (A4) à partir des pages ; renvoie les octets. Métadonnées : titre et auteur (nettoyés). */

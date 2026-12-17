@@ -73,7 +73,7 @@ export const receiptFiatDeposit = (id: string) => safe('fiat_deposit', async () 
   const path = `fiat_orders/${id}`; const o = (await db.doc(path).get()).data();
   if (!o || o.status !== 'fulfilled') return;
   const local = `${String(Math.round(o.local ?? 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ${o.label ?? ''}`.trim();
-  await sendReceipt(path, { number: receiptNumber(id), date: new Date(), heading: 'Reçu de dépôt', description: o.scope === 'scarab' ? 'Dépôt sur votre crédit Virtuals cards pro' : o.scope === 'balance' ? 'Recharge de votre solde Coinvera' : 'Dépôt sur votre crédit cartes',
+  await sendReceipt(path, { number: receiptNumber(id), date: new Date(), heading: 'Reçu de dépôt', description: o.scope === 'scarab' ? 'Dépôt sur votre crédit Virtuals cards pro' : o.scope === 'balance' || o.scope === 'vault' ? 'Recharge de votre solde Coinvera' : 'Dépôt sur votre crédit cartes',
     rows: [['Montant payé', local]], totalLabel: 'Crédit ajouté', total: usd(o.creditedUnits ?? 0) }, [], { merchantId: o.merchantId });
 });
 
@@ -83,4 +83,19 @@ export const receiptTopup = (id: string) => safe('topup', async () => {
   if (!o || o.status !== 'confirmed') return;
   await sendReceipt(path, { number: receiptNumber(id), date: new Date(), heading: 'Reçu de recharge', description: 'Recharge de votre solde Coinvera',
     rows: [['Crypto', String(o.cur ?? '').toUpperCase()], ['Transaction', String(o.txid ?? '—')]], totalLabel: 'Solde ajouté', total: usd(o.usd ?? 0) }, [], { merchantId: o.merchantId });
+});
+
+/** Reçu de dépôt en compte bloqué : uniquement pour un dépôt RÉELLEMENT payé (statut bloqué ou débloqué), avec la vraie date d'encaissement. Jamais stocké : généré à la demande ou joint à l'e-mail. */
+export function vaultReceipt(id: string, o: Record<string, any>): Receipt | null {
+  if (!o || !['locked', 'released'].includes(o.status) || !o.paidAt || !o.paidVia) return null;
+  const via = o.paidVia as Record<string, string>, crypto = via.type === 'crypto';
+  const d = (ms: number) => new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(ms));
+  const rows: [string, string][] = [['Déposant', String(o.depositorName)], ['Montant déposé', usd(o.amountUnits)], ['Mode de paiement', crypto ? `Cryptomonnaie (${via.cur})` : `Mobile money (${via.method}) via FeexPay`],
+    [crypto ? 'Hash de la transaction' : 'Référence du paiement', String(crypto ? via.txid : via.ref || '—')], ['Date du dépôt', new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(o.paidAt)) + ' UTC'], ['Date de déblocage', d(o.unlockAt)]];
+  return { number: o.receiptNo ?? receiptNumber(id), date: new Date(o.paidAt), heading: 'Reçu de dépôt en compte bloqué', description: `Dépôt de ${String(o.depositorName)} en compte bloqué chez Coinvera LLC`, rows, totalLabel: 'Montant bloqué', total: usd(o.amountUnits),
+    footnote: 'Les fonds restent bloqués jusqu’à la date de déblocage ci-dessus, fixée lors du dépôt et non modifiable. À cette date, ils sont ajoutés au solde disponible du titulaire du compte.', signed: { by: 'Coinvera LLC', role: 'Émetteur du reçu · www.coinvera.me' } };
+}
+export const receiptVault = (id: string) => safe('vault', async () => {
+  const path = `vault_locks/${id}`; const o = (await db.doc(path).get()).data(); const r = o ? vaultReceipt(id, o) : null; if (!r) return;
+  await sendReceipt(path, r, [], { merchantId: o!.merchantId });
 });

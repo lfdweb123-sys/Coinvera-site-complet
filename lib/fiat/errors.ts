@@ -1,5 +1,7 @@
 // Messages d'erreur des dépôts mobile money / virement (sûr côté client : aucune dépendance serveur, aucun nom de prestataire).
 export const FIAT_ERR: Record<string, string> = {
+  invalid_date: 'Date invalide : choisissez une date de déblocage dans le futur.', date_in_past: 'La date de déblocage doit être au moins demain : une date passée ou trop proche est refusée.', date_too_far: 'La date de déblocage ne peut pas dépasser 10 ans.', invalid_name: 'Indiquez le nom du déposant (2 caractères au minimum).',
+  already_paid: 'Ce dépôt est déjà payé.', still_locked: 'Ce dépôt est bloqué : la date de déblocage n’est pas encore atteinte. Elle ne peut pas être modifiée.', not_paid: 'Ce dépôt n’est pas encore payé : le reçu est disponible après le paiement.',
   fiat_disabled: 'Le paiement par mobile money n’est pas encore disponible.', fiat_unavailable: 'Le paiement par mobile money est momentanément indisponible. Réessayez plus tard ou payez en crypto.',
   fx_unavailable: 'Le taux de change est momentanément indisponible. Réessayez dans quelques minutes.', invalid_method: 'Moyen de paiement inconnu.',
   invalid_phone: 'Numéro de téléphone invalide pour ce moyen de paiement. Vérifiez le pays et le nombre de chiffres.', otp_required: 'Saisissez le code OTP.', invalid_otp: 'Code incorrect ou expiré. Recommencez le paiement.',

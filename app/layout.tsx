@@ -8,7 +8,7 @@ import { headers } from 'next/headers';
 import { THEME_SCRIPT } from '@/lib/theme';
 import { CONSENT_SCRIPT } from '@/lib/consent';
 import CookieBanner from '@/components/CookieBanner';
-const GTM_IDS = ['GTM-PPT8XWXQ', 'GTM-TGLLVTVS'];   // conteneurs Google Tag Manager (dataLayer partagé)
+const GTM_IDS = ['GTM-PPT8XWXQ', 'GTM-TGLLVTVS', 'GTM-TKFLP457'];   // conteneurs Google Tag Manager (dataLayer partagé)
 const gtm = (id: string) => `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;var n=d.querySelector('script[nonce]');if(n&&n.nonce)j.nonce=n.nonce;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${id}');`;
 const GTM_SCRIPT = GTM_IDS.map(gtm).join('');
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#0A1535' };

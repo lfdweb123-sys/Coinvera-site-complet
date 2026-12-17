@@ -50,3 +50,9 @@ describe('reçu', () => {
     expect(r.signed?.by).toBe('Coinvera LLC'); const t = JSON.stringify(r); expect(t).toContain('Awa Kone'); expect(t).toContain('Cryptomonnaie (USDT)'); expect(t).toContain('abc123'); expect(t).toContain('10 décembre 2026'); expect(t).not.toMatch(/test/i);
   });
 });
+describe('spécimen admin', () => {
+  it('le rendu marque le document comme spécimen', async () => {
+    const { renderReceiptPdf } = await import('@/lib/receipt'); const r = vaultReceipt('S', { depositorName: 'X Y', amountUnits: 5e6, unlockAt: 1, createdAt: 1, status: 'locked', paidAt: 1, paidVia: { type: 'crypto', cur: 'USDT', txid: 'E' } })!;
+    expect(renderReceiptPdf({ ...r, specimen: true }).toString('latin1')).not.toBe(renderReceiptPdf(r).toString('latin1'));
+  });
+});

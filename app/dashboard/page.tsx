@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Percent, Wallet, Lock, CreditCard, ShieldCheck, ArrowRight, KeyRound } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight, Percent, Wallet, Lock, CreditCard, ShieldCheck, ArrowRight, KeyRound, Landmark } from 'lucide-react';
 import { useData } from '@/lib/client';
 import { Badge, day, Empty, PageHead, RoundAction, Stat, usd } from '@/components/Bits';
 import DataTable from '@/components/DataTable';
@@ -10,7 +10,7 @@ export default function Overview() {
   const tx: any[] = t.data?.items ?? [], wd: any[] = w.data?.items ?? [];
   const per: Record<string, number> = {}; tx.filter(x => x.status === 'confirmed').forEach(x => { const k = x.createdAt?.slice(0, 10); per[k] = (per[k] ?? 0) + Number(x.amount); });
   const chart = Object.entries(per).sort().map(([d, v]) => ({ d: d.slice(5), v })); const d = b.data;
-  return <div className="stack"><PageHead title="Vue d’ensemble" sub="L’activité de votre compte en un coup d’œil."><RoundAction icon={ArrowUpFromLine} label="retirer" href="/dashboard/withdrawals" /><RoundAction icon={KeyRound} label="clés api" href="/dashboard/api" primary /><RoundAction icon={CreditCard} label="cartes" href={cs.data?.standard > 0 || cs.data?.pro > 0 ? '/dashboard/mes-cartes' : '/dashboard/cards'} /></PageHead>
+  return <div className="stack"><PageHead title="Vue d’ensemble" sub="L’activité de votre compte en un coup d’œil."><RoundAction icon={ArrowUpFromLine} label="retirer" href="/dashboard/withdrawals" /><RoundAction icon={KeyRound} label="clés api" href="/dashboard/api" primary /><RoundAction icon={CreditCard} label="cartes" href={cs.data?.standard > 0 || cs.data?.pro > 0 ? '/dashboard/mes-cartes' : '/dashboard/cards'} /><RoundAction icon={Landmark} label="compte bancaire" href="/dashboard/comptes-bancaires" /></PageHead>
     {(() => { const has = cs.data?.standard > 0 || cs.data?.pro > 0;   // au moins une carte : plus de cadres de présentation, juste le bouton « Mes cartes »
       if (cs.loading) return null;
       if (has) return null;   // le bouton « cartes » est dans la rangée d'actions en haut de page

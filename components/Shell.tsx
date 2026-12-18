@@ -16,6 +16,7 @@ import IdleLogout from '@/components/IdleLogout';
 import AppLock from '@/components/AppLock';
 import OtpInput from '@/components/OtpInput';
 import SidebarGuide from '@/components/SidebarGuide';
+import PageSwipe from '@/components/PageSwipe';
 import { HELP } from '@/lib/site';
 const ICONS: Record<string, any> = { dash: LayoutDashboard, tx: ArrowLeftRight, pay: CreditCard, link: Link2, wd: Landmark, bal: Wallet, key: KeyRound, shop: Store, hook: Webhook, rep: FileBarChart, help: LifeBuoy, set: UserCog, users: Users, shield: ShieldCheck, log: ScrollText, bell: Bell, tag: Tag, badge: BadgeCheck, coin: Coins, phone: Smartphone, esim: Cpu };
 export type NavItem = { href: string; label: string; icon: string; superOnly?: boolean };
@@ -81,6 +82,7 @@ export default function Shell({ groups, admin, quick, children }: { groups: NavG
               <button onClick={out}><LogOut size={15} style={{ verticalAlign: -3, marginRight: 8 }} />Déconnexion</button></div>}</div>
         </div>
       </header>
+      <PageSwipe hrefs={groups.flatMap(g => g.items.map(n => n.href))} path={path} />
       <div className="page">{(settled !== path || pending > 0) && <PageLoader />}<div style={{ display: settled !== path || pending > 0 ? 'none' : 'block' }}>{off.some(h => path === h || path.startsWith(h + '/')) ? <div className="card" role="status"><h2 style={{ marginTop: 0 }}>Service momentanément indisponible</h2><p className="mut">Cette section est désactivée pour le moment. Contactez le support si vous avez besoin d’aide.</p></div> : children}</div></div>
     </div>
     <nav className="bnav" aria-label="Menu rapide">{quick.map(h => { const n = all.find(x => x.href === h); if (!n) return null; const I = ICONS[n.icon] ?? LayoutDashboard; return <Link key={h} href={h} className={on(h) ? 'on' : ''}><I size={20} />{n.label.split(' ')[0]}</Link>; })}<button onClick={() => setMob(true)}><Ellipsis size={20} />Menu</button></nav>

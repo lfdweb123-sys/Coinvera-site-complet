@@ -22,10 +22,10 @@ async function recipientName(to: string): Promise<string> {
 }
 export type MailAttachment = { name: string; content: Buffer };
 // `attachments` : joints envoyés tels quels (base64 dans la requête) ; rien n'est écrit sur disque.
-export async function sendMail(to: string, subject: string, html: string, attachments?: MailAttachment[]) {
+export async function sendMail(to: string, subject: string, html: string, attachments?: MailAttachment[], replyTo?: { email: string; name?: string }) {
   if (html.includes(NAME_MARK)) html = html.split(NAME_MARK).join(esc(await recipientName(to)));
   const r = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', signal: AbortSignal.timeout(attachments?.length ? 20_000 : 10_000),
     headers: { 'api-key': process.env.BREVO_API_KEY!, 'content-type': 'application/json' },
-    body: JSON.stringify({ sender: { email: process.env.SUPPORT_EMAIL, name: 'Coinvera' }, to: [{ email: to }], subject, htmlContent: html, ...(attachments?.length ? { attachment: attachments.map(a => ({ name: a.name, content: a.content.toString('base64') })) } : {}) }) });
+    body: JSON.stringify({ sender: { email: process.env.SUPPORT_EMAIL, name: 'Coinvera' }, to: [{ email: to }], subject, htmlContent: html, ...(replyTo ? { replyTo } : {}), ...(attachments?.length ? { attachment: attachments.map(a => ({ name: a.name, content: a.content.toString('base64') })) } : {}) }) });
   if (!r.ok) throw new Error('brevo_' + r.status);
 }

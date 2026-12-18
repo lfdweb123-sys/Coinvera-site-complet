@@ -45,6 +45,25 @@ export function Md({ t, onNav }: { t: string; onNav?: () => void }) {
   }); flush(); return <>{out}</>;
 }
 const ago = (t: number) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'À l’instant' : m < 60 ? `Il y a ${m} min` : m < 1440 ? `Il y a ${Math.round(m / 60)} h` : new Date(t).toLocaleDateString('fr-FR'); };
+// Message préparé par l'assistant pour le support ou l'administrateur : jamais envoyé sans clic de confirmation. Pas de carte en mode visiteur (sans compte).
+type Card = { to: 'support' | 'admin'; subject: string; message: string };
+function splitContact(t: string, keep: boolean): { text: string; card?: Card } {
+  const i = t.indexOf('[[CONTACT'); if (i < 0) return { text: t };
+  const m = t.match(/\[\[CONTACT\s*(\{[\s\S]*?\})\s*\]\]/); if (!m || !keep) return { text: t.slice(0, i).trimEnd() };
+  try { const j = JSON.parse(m[1]); if ((j.to === 'support' || j.to === 'admin') && typeof j.subject === 'string' && typeof j.message === 'string') return { text: (t.slice(0, i) + t.slice(i + m[0].length)).trim(), card: { to: j.to, subject: j.subject.slice(0, 120), message: j.message.slice(0, 2000) } }; } catch { /* JSON invalide : ignoré */ }
+  return { text: t.slice(0, i).trimEnd() };
+}
+function ContactCard({ card }: { card: Card }) {
+  const [subject, setSubject] = useState(card.subject), [message, setMessage] = useState(card.message), [st, setSt] = useState<'idle' | 'sending' | 'sent' | 'off'>('idle'), [err, setErr] = useState('');
+  const who = card.to === 'support' ? 'au support' : 'à l’administrateur';
+  if (st === 'off') return <div className="ai-contact mut">Envoi annulé.</div>;
+  if (st === 'sent') return <div className="ai-contact ok" role="status">Message transmis {who}. Une copie vous a été envoyée par e-mail ; la réponse arrivera sur votre adresse.</div>;
+  const ok = subject.trim().length >= 3 && message.trim().length >= 5 && st !== 'sending';
+  const send = async () => { setErr(''); setSt('sending'); try { await api('/api/ai/contact', { method: 'POST', body: JSON.stringify({ to: card.to, subject, message }) }); setSt('sent'); } catch (e) { setErr(msg(e)); setSt('idle'); } };
+  return <div className="ai-contact"><b>Message {who}</b><small className="mut">Relisez et modifiez-le avant l’envoi.</small>
+    <input className="in" aria-label="Objet" maxLength={120} value={subject} onChange={e => setSubject(e.target.value)} /><textarea className="in" aria-label="Message" rows={5} maxLength={2000} value={message} onChange={e => setMessage(e.target.value)} />
+    {err && <p className="err" role="alert" style={{ margin: 0 }}>{err}</p>}<div className="ai-contact-b"><button type="button" className="btn p" disabled={!ok} onClick={send}>{st === 'sending' ? 'Envoi…' : `Envoyer ${who}`}</button><button type="button" className="btn" disabled={st === 'sending'} onClick={() => setSt('off')}>Annuler</button></div></div>;
+}
 // visitor : version publique (accueil, contact) : sans compte, sans historique enregistré, conversation gardée dans le navigateur uniquement.
 export default function CoinveraAI({ visitor = false }: { visitor?: boolean }) {
   const ask = useConfirm(); const [open, setOpen] = useState(false), [big, setBig] = useState(false), [view, setView] = useState<'chat' | 'history'>('chat');
@@ -89,7 +108,7 @@ export default function CoinveraAI({ visitor = false }: { visitor?: boolean }) {
       {view === 'history' ? <div className="ai-body"><div className="ai-hist">{visitor && <p className="mut" style={{ fontSize: 12.5, margin: '0 2px 4px' }}>Vos conversations sont gardées sur cet appareil uniquement.</p>}{hist == null ? <div className="skel" style={{ height: 52 }} /> : !hist.length ? <p className="mut" style={{ textAlign: 'center', padding: '30px 10px' }}>Aucune conversation pour le moment.</p> : hist.map(h => <div key={h.id} className={'ai-hi' + (h.id === chatId ? ' cur' : '')}><button className="ai-hi-b" onClick={() => openChat(h.id)}><b>{h.title}</b><span>{ago(h.updatedAt)}</span></button><button className="ai-hi-d" aria-label="Supprimer" onClick={() => delChat(h.id)}><Trash2 size={15} /></button></div>)}
         {!!hist?.length && <button className="btn sm d" style={{ margin: '12px auto 0' }} onClick={delAll}>Effacer tout l’historique</button>}</div></div> :
         <div className="ai-body"><div className="ai-msgs">{!msgs.length && <div className="ai-empty"><div className="ai-logo lg"><AiAvatar size={72} /></div><h3>Bonjour, comment puis-je vous aider ?</h3><p>{visitor ? 'Posez-moi vos questions sur Coinvera : tarifs, fonctionnalités, plugins, cartes virtuelles, API et pays couverts.' : 'Posez-moi vos questions sur vos paiements, retraits, cartes virtuelles, API ou la sécurité de votre compte.'}</p><div className="ai-sg">{(visitor ? SUGGEST_V : SUGGEST).map(s => <button key={s} onClick={() => send(s)}>{s}</button>)}</div></div>}
-          {msgs.map((m, i) => <div key={i} className={'ai-m ' + (m.r === 'u' ? 'u' : 'a')}>{m.r === 'a' && <div className="ai-av"><AiAvatar size={26} /></div>}<div className="ai-bub">{m.r === 'u' ? m.t : m.t ? <Md t={m.t} onNav={() => { if (window.innerWidth <= 560) setOpen(false); }} /> : <span className="ai-dots" aria-label="Rédaction"><i /><i /><i /></span>}</div></div>)}
+          {msgs.map((m, i) => <div key={i} className={'ai-m ' + (m.r === 'u' ? 'u' : 'a')}>{m.r === 'a' && <div className="ai-av"><AiAvatar size={26} /></div>}<div className="ai-bub">{m.r === 'u' ? m.t : m.t ? (() => { const c = splitContact(m.t, !visitor && !(busy && i === msgs.length - 1)); return <>{c.text && <Md t={c.text} onNav={() => { if (window.innerWidth <= 560) setOpen(false); }} />}{c.card && <ContactCard card={c.card} />}</>; })() : <span className="ai-dots" aria-label="Rédaction"><i /><i /><i /></span>}</div></div>)}
           {err && <div className="err" role="alert" style={{ textAlign: 'center' }}>{err}</div>}<div ref={end} /></div></div>}
       {view === 'chat' && <form className="ai-f" onSubmit={e => { e.preventDefault(); send(); }}><textarea ref={inp} rows={1} value={text} maxLength={2000} placeholder="Écrivez votre question…" aria-label="Votre message" onChange={e => { setText(e.target.value); e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px'; }} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
         {busy ? <button type="button" className="ai-send stop" aria-label="Arrêter" onClick={() => abort.current?.abort()}><Square size={15} /></button> : <button className="ai-send" aria-label="Envoyer" disabled={!text.trim()}><ArrowUp size={18} /></button>}</form>}

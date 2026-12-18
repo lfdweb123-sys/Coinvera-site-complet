@@ -5,7 +5,9 @@ import { notificationEmail, greetName } from './mail';
 export const audit = async (adminUid: string, action: string, details: object = {}) => {
   let adminEmail = ''; try { adminEmail = (await adminAuth.getUser(adminUid)).email ?? ''; } catch {}
   info('admin.' + action, { adminUid, adminEmail, ...details });
-  return db.collection('audit_logs').add({ adminUid, adminEmail, action, details, createdAt: new Date() });
+  // Firestore refuse les valeurs `undefined` : on les retire (un champ facultatif absent ne doit jamais faire échouer l'action d'un admin).
+  const clean = JSON.parse(JSON.stringify(details ?? {}));
+  return db.collection('audit_logs').add({ adminUid, adminEmail, action, details: clean, createdAt: new Date() });
 };
 // Chaque notification est enregistrée dans le tableau de bord ET envoyée par e-mail à l'utilisateur. L'échec de l'e-mail ne bloque jamais l'opération.
 export async function merchantEmail(merchantId: string) {

@@ -16,4 +16,4 @@ export const guard = (fn: (req: Request, ctx: any, u: U) => Promise<Response>, o
 };
 export const idOf = async (ctx: any) => z.string().regex(/^[0-9A-Za-z]{26}$/).parse((await ctx.params).id);
 export const AMOUNT = z.string().regex(/^\d{1,6}(\.\d{1,2})?$/);
-export const SPEC = z.object({ kind: z.enum(['issue', 'topup']), productId: z.string().length(26).optional(), cardId: z.string().length(26).optional(), amount: AMOUNT, nameOnCard: z.string().trim().regex(/^[A-Za-z][A-Za-z .'-]{1,49}$/).optional() });
+export const SPEC = z.object({ kind: z.enum(['issue', 'topup']), productId: z.string().length(26).optional(), cardId: z.string().length(26).optional(), amount: AMOUNT, network: z.enum(['VISA', 'MASTERCARD']).optional(), nameOnCard: z.string().trim().regex(/^[A-Za-z][A-Za-z .'-]{1,49}$/).optional() });

@@ -13,7 +13,7 @@ export const SCARAB_ERR: Record<string, string> = {
   scarab_details_unavailable: 'Les détails de la carte sont momentanément indisponibles. Réessayez dans une minute.',
   scarab_wrong_state: 'Action impossible dans l’état actuel.', kyc_not_approved: 'Votre identité doit d’abord être vérifiée avant de créer une carte.',
   customer_required: 'Complétez d’abord votre vérification d’identité.', name_required: 'Indiquez le nom à afficher sur la carte (2 à 50 lettres).',
-  card_not_found: 'Carte introuvable.', product_not_found: 'Ce type de carte n’est plus proposé.', card_state: 'Action impossible dans l’état actuel de la carte.',
+  network_unavailable: 'Ce réseau (Visa ou Mastercard) n’est pas proposé pour cette carte. Choisissez l’autre réseau ou laissez le choix par défaut. Vous n’avez pas été débité.', card_not_found: 'Carte introuvable.', product_not_found: 'Ce type de carte n’est plus proposé.', card_state: 'Action impossible dans l’état actuel de la carte.',
   provider_rejected: 'La demande a été refusée par l’émetteur. Vous n’avez pas été débité.', invalid_amount: 'Montant invalide, ou hors des limites de cette carte.',
   validation_error: 'Certaines informations sont invalides ou manquantes : vérifiez le formulaire.', underage: 'Vous devez avoir au moins 18 ans.',
   document_required: 'La photo de la pièce d’identité est obligatoire pour ce type de document.', document_not_allowed: 'Ce type de pièce ne se vérifie pas avec une photo.', country_mismatch: 'Ce type de pièce exige le pays Nigéria (NGA).',

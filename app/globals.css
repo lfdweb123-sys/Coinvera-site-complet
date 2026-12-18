@@ -619,3 +619,7 @@ nav.side a.it.guide-hl{outline:2px solid var(--brand);outline-offset:-2px;border
 @media(max-width:900px){.cb-grid{grid-template-columns:1fr}}
 /* Compte bloqué : total bloqué seul sur la 1re ligne, les deux autres dessous sur une même ligne */
 .cb-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cb-stats>:first-child{grid-column:1/-1}
+/* eSIM publique : la rangée de filtres ne doit jamais élargir la page (débordait des deux côtés sur mobile) */
+.es-xbar{grid-template-columns:minmax(0,1fr);justify-items:stretch;min-width:0;max-width:100%}.es-xbar .pc-search{margin-inline:auto;min-width:0}.es-xbar .pc-search input{min-width:0;width:100%}.es-xbar .es-chips{min-width:0;max-width:100%}
+@media(max-width:520px){.es-xbar .es-chips{overflow-x:auto;-webkit-overflow-scrolling:touch}.es-xbar .pc-search{max-width:100%}}
+.bk-dep{list-style:none;margin:0;padding:0;display:grid;gap:8px}.bk-dep li{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:space-between;align-items:center;font-size:14px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.cb-dl dd{overflow-wrap:anywhere}

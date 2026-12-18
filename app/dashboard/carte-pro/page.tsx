@@ -150,9 +150,9 @@ function Deposit({ amount: a0, onClose, onDone }: { amount?: number; onClose: ()
   </div>{st === 0 ? <Nav onNext={() => setSt(1)} disabled={!ok} /> : stage === 'choose' ? <Nav onBack={() => via && momo ? setVia('') : setSt(0)} /> : null}</Modal>;
 }
 function Checkout({ kind, product, card, mode, minAmount, onClose, onDone, onDeposit }: any) {
-  const [amount, setAmount] = useState(String(minAmount ?? 5)), [name, setName] = useState(''), [q, setQ] = useState<any>(null), [e, setE] = useState(''), [pay, setPay] = useState(false), [orderId, setOrderId] = useState(''), [busy, setBusy] = useState(false), [st, setSt] = useState(0), [stage, setStage] = useState<'choose' | 'pay' | 'done'>('choose');
+  const [amount, setAmount] = useState(String(minAmount ?? 5)), [name, setName] = useState(''), [net, setNet] = useState<'' | 'VISA' | 'MASTERCARD'>(''), [q, setQ] = useState<any>(null), [e, setE] = useState(''), [pay, setPay] = useState(false), [orderId, setOrderId] = useState(''), [busy, setBusy] = useState(false), [st, setSt] = useState(0), [stage, setStage] = useState<'choose' | 'pay' | 'done'>('choose');
   const nameOk = /^[A-Za-z][A-Za-z .'-]{1,49}$/.test(name.trim());
-  const spec = { kind, ...(kind === 'issue' ? { productId: product.id, ...(nameOk ? { nameOnCard: name.trim() } : {}) } : { cardId: card.id }), amount };
+  const spec = { kind, ...(kind === 'issue' ? { productId: product.id, ...(nameOk ? { nameOnCard: name.trim() } : {}), ...(net ? { network: net } : {}) } : { cardId: card.id }), amount };
   const need = kind === 'issue' && mode === 'platform' && !nameOk;
   useEffect(() => { setQ(null); setE(''); if (need || !AMT.test(amount) || orderId) return; const t = setTimeout(async () => { try { setQ(await api('/api/scarab/quote', { method: 'POST', body: JSON.stringify(spec) })); } catch (x) { setE(msg(x)); } }, 450); return () => clearTimeout(t); }, [amount, need, name]); // eslint-disable-line react-hooks/exhaustive-deps
   const keys = ['amount', ...(kind === 'issue' ? ['name'] : []), 'recap', 'pay', 'done'], labels: Record<string, string> = { amount: 'Montant', name: 'Carte', recap: 'Récapitulatif', pay: 'Paiement', done: 'Confirmation' };
@@ -164,8 +164,10 @@ function Checkout({ kind, product, card, mode, minAmount, onClose, onDone, onDep
       {!okAmount && amount !== '' && <p className="err" role="alert">{kind === 'issue' ? `Saisissez un montant d’au moins ${usd(product.minInitial)} (deux décimales au plus).` : 'Saisissez un montant valide (deux décimales au plus).'}</p>}
       {kind === 'topup' && <p className="mut" style={{ margin: 0 }}>Deux recharges d’une même carte doivent être espacées d’environ 2 minutes.</p>}</>}
     {key === 'name' && <><label htmlFor="nm">Nom sur la carte{mode === 'platform' ? '' : ' (facultatif)'}</label><input id="nm" className="in" maxLength={50} autoFocus value={name} onChange={x => setName(x.target.value)} onKeyDown={x => x.key === 'Enter' && (!need || nameOk) && next()} placeholder="JEAN DUPONT" />
-      {mode === 'platform' && !nameOk && name !== '' && <p className="err" role="alert">Utilisez des lettres uniquement (2 caractères au moins).</p>}</>}
-    {key === 'recap' && (q ? <div className="kv">{kind === 'issue' && <div>Carte <b>{product.name}</b></div>}{kind === 'issue' && nameOk && <div>Nom sur la carte <b>{name.trim().toUpperCase()}</b></div>}<div>Montant sur la carte <b>{usd(q.amount)}</b></div><div>Frais <b>{usd(q.fees)}</b></div><div className="tot">Total à payer <b>{usd(q.total)}</b></div><div className="mut">Votre solde : {usd(q.balance)}</div></div> : e ? <Err m={e} /> : <p className="mut" role="status">Calcul des frais en cours…</p>)}
+      {mode === 'platform' && !nameOk && name !== '' && <p className="err" role="alert">Utilisez des lettres uniquement (2 caractères au moins).</p>}
+      <label htmlFor="nt">Réseau de la carte</label><select id="nt" className="in" value={net} onChange={x => setNet(x.target.value as any)}><option value="">Par défaut</option><option value="VISA">Visa</option><option value="MASTERCARD">Mastercard</option></select>
+      <p className="mut" style={{ margin: 0 }}>Si le réseau choisi n’est pas proposé pour cette carte, la demande est refusée et vous n’êtes pas débité.</p></>}
+    {key === 'recap' && (q ? <div className="kv">{kind === 'issue' && <div>Carte <b>{product.name}</b></div>}{kind === 'issue' && net && <div>Réseau <b>{net === 'VISA' ? 'Visa' : 'Mastercard'}</b></div>}{kind === 'issue' && nameOk && <div>Nom sur la carte <b>{name.trim().toUpperCase()}</b></div>}<div>Montant sur la carte <b>{usd(q.amount)}</b></div><div>Frais <b>{usd(q.fees)}</b></div><div className="tot">Total à payer <b>{usd(q.total)}</b></div><div className="mut">Votre solde : {usd(q.balance)}</div></div> : e ? <Err m={e} /> : <p className="mut" role="status">Calcul des frais en cours…</p>)}
     {key === 'pay' && (!q ? <p className="mut" role="status">Calcul des frais en cours…</p> : <>
       {!pay && <div className="kv"><div className="tot">Total à payer <b>{usd(q.total)}</b></div></div>}<Err m={e} />
       {!pay && <>{!q.covers && <p role="status" style={{ margin: 0 }}>Votre solde ne couvre pas encore cette carte : il manque <b>{usd(q.missing)}</b>. Déposez ce montant, puis le bouton de paiement s’active.</p>}
@@ -198,7 +200,7 @@ export default function CartePro() {
   const spend = x ? Number(x.balance) + Number(x.credit ?? 0) : 0;
   const ready = x && !x.unavailable && (x.mode === 'platform' || x.customer?.kycStatus === 'approved');
   return <>
-    <PageHead title="Virtuals cards pro" sub="Cartes Visa rechargeables pour payer en ligne, avec des frais fixes affichés avant chaque paiement."></PageHead>
+    <PageHead title="Virtuals cards pro" sub="Cartes Visa ou Mastercard rechargeables pour payer en ligne, avec des frais fixes affichés avant chaque paiement."></PageHead>
     <ReserveBanner />
     <DeclineNote />
     {x?.unavailable && <p className="err" role="status">Création et recharge de cartes momentanément indisponibles. Vos cartes existantes restent utilisables.</p>}

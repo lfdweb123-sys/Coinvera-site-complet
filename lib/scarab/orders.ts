@@ -14,7 +14,7 @@ import { ensureScarabFunds } from './refill';
 import { receiptScarabOrder } from '../receipt-events';
 import { ownedCard, saveCard, cardRef, cardPatch, liveCount, refreshCard } from './cards';
 
-export type Spec = { kind: Kind; productId?: string; cardId?: string; amount: string; nameOnCard?: string };
+export type Spec = { kind: Kind; productId?: string; cardId?: string; amount: string; nameOnCard?: string; network?: 'VISA' | 'MASTERCARD' };
 export type Quote = Awaited<ReturnType<typeof quote>>;
 export const NAME_ON_CARD = /^[A-Za-z][A-Za-z .'-]{1,49}$/;
 const acct = (uid: string, a: string) => `merchant:${uid}:${a}`;
@@ -56,7 +56,7 @@ export const orderView = (id: string, o: Record<string, any>) => ({ id, kind: o.
 // Corps JSON sérialisé UNE fois et conservé : chaque rejeu (timeout, cron) renvoie exactement les mêmes octets, condition de la clé d'idempotence.
 function payloadOf(spec: Spec, q: Quote) {
   if (spec.kind === 'topup') return JSON.stringify({ amount_minor: q.amountMinor });
-  const b: Record<string, unknown> = { product_id: spec.productId }; if (q.customerId) b.customer_id = q.customerId; if (spec.nameOnCard) b.name_on_card = spec.nameOnCard; b.amount_minor = q.amountMinor; return JSON.stringify(b);
+  const b: Record<string, unknown> = { product_id: spec.productId }; if (q.customerId) b.customer_id = q.customerId; if (spec.nameOnCard) b.name_on_card = spec.nameOnCard; if (spec.network) b.network = spec.network; b.amount_minor = q.amountMinor; return JSON.stringify(b);
 }
 async function setIf(ref: FirebaseFirestore.DocumentReference, from: string[], patch: Record<string, unknown>) {
   await db.runTransaction(async tx => { const s = (await tx.get(ref)).data(); if (!s || !from.includes(s.status)) return; tx.update(ref, patch); });
@@ -76,7 +76,7 @@ export async function placeOrder(uid: string, spec: Spec, q: Quote, o: { source:
     const debit: any[] = fromBal ? [...(creditPart ? [{ account: acct(uid, 'scarab_credit'), dir: 'debit', amount: creditPart }] : []), ...(availPart ? [{ account: acct(uid, 'available'), dir: 'debit', amount: availPart }] : [])] : [{ account: 'central:funds', dir: 'debit', amount: charge }];
     postEntry(tx, `scarab_reserve_${id}`, uid, 'scarab_reserve', [...debit, { account: acct(uid, 'scarab_reserved'), dir: 'credit', amount: charge }], { orderId: id });
     writeBal(tx, uid, { ...bal, available: bal.available - availPart, scarab_credit: (bal.scarab_credit ?? 0) - creditPart, scarab_reserved: (bal.scarab_reserved ?? 0) + charge });
-    tx.create(ref, { merchantId: uid, kind: spec.kind, source: o.source, payOrderId: o.payOrderId ?? null, productId: spec.productId ?? null, customerId: q.customerId, spCardId: spec.cardId ?? null, nameOnCard: spec.nameOnCard ?? null,
+    tx.create(ref, { merchantId: uid, kind: spec.kind, source: o.source, payOrderId: o.payOrderId ?? null, productId: spec.productId ?? null, customerId: q.customerId, spCardId: spec.cardId ?? null, nameOnCard: spec.nameOnCard ?? null, network: spec.network ?? null,
       amountMinor: q.amountMinor, feeMinor: q.feeMinor, costFeeMinor: q.costFeeMinor, chargeUnits: charge, creditPart, availPart, payloadJson: payloadOf(spec, q), status: 'reserved', attempts: 0, createdAt: FieldValue.serverTimestamp(), createdAtMs: Date.now() });
     return true;
   });

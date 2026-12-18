@@ -40,6 +40,7 @@ export function publicCode(e: unknown): string {
   if (c === 'card:provider_error') return 'provider_rejected';
   if (c.startsWith('card:details')) return 'scarab_details_unavailable';
   if (c === 'name_on_card:required') return 'name_required';
+  if (c.startsWith('network:')) return 'network_unavailable';
   if (e.status === 404) return 'card_not_found';
   return 'scarab_unavailable';   // 401/402/403, solde du programme, plan, produit indisponible : c'est à nous de corriger, pas à l'utilisateur
 }

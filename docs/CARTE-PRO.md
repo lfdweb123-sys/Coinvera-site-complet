@@ -28,3 +28,10 @@ Le prix client = tarif **Starter** (pire cas, toutes les offres supérieures son
 ## Carte Standard (CryptoInfra)
 - Adresses de dépôt : `GET /v1/cards/wallet` (portefeuille du programme). Montant majoré de `recharge_fee_bps` et, pour USDT TRC20, du network charge (devis réseau en direct, plafonné à 5 $, repli `CARDS_TRC20_CHARGE_USD`, 2 $ par défaut). Le solde carte crédité = ce que le portefeuille a réellement reçu.
 - Pas de retrait de carte chez CryptoInfra (supprimé) : fermer la carte rembourse le portefeuille du programme.
+
+## Réseau Visa / Mastercard
+Le champ optionnel `network` (`VISA` ou `MASTERCARD`) est envoyé à `POST /cards` quand l'utilisateur le choisit à l'achat (étape « Carte »). Sans choix : réseau par défaut du produit. Un réseau non proposé pour le produit est refusé par le prestataire (422 `network`) : aucun débit, fonds rendus (message `network_unavailable`).
+
+## Comptes bancaires (USD, GBP, EUR)
+Page `/dashboard/comptes-bancaires`, routes `app/api/bank/*`, code `lib/bank/`. Activés **par commerçant** chez ScarabPay (sinon 403 → « pas encore ouverts »). Clé live uniquement, scopes `customers.read/write` et `deposits.read/write`.
+Ordre : client (`/bank-customers`) → vérification (`/kyc`, photos compressées côté navigateur puis transmises, **jamais conservées**) → approbation → compte par devise (justificatif de domicile + relevé). Coordonnées et virements reçus relus à la source à chaque affichage ; seuls les identifiants, la devise et le statut sont gardés (`bank_customers`, `bank_customer_ids`, `bank_accounts`). Aucun frais ni crédit de solde Coinvera pour l'instant.

@@ -2,10 +2,10 @@ import { z } from 'zod';
 import { db } from './firebase-admin';
 import { HttpError } from './auth';
 import { announcementEmail } from './mail';
-import { esc, NAME_MARK, sendMail } from './brevo';
+import { esc, greetName, NAME_MARK, sendMail } from './brevo';
 // Envoi d'e-mails par l'administration. RIEN n'est conservé : ni le sujet, ni le texte, ni la liste des destinataires (aucune écriture en base).
 export const MAIL = z.object({
-  mode: z.enum(['all', 'some', 'me']), ids: z.array(z.string().min(1).max(128)).max(2000).optional(), onlyActive: z.boolean().optional(),
+  mode: z.enum(['all', 'some', 'custom']), emails: z.array(z.string().trim().toLowerCase().email().max(254)).max(200).optional(), ids: z.array(z.string().min(1).max(128)).max(2000).optional(), onlyActive: z.boolean().optional(),
   subject: z.string().trim().min(2).max(150), title: z.string().trim().min(2).max(150), message: z.string().trim().min(2).max(10_000),
   buttonLabel: z.string().trim().max(40).optional(), buttonUrl: z.string().trim().max(500).optional(), preview: z.boolean().optional(),
 });
@@ -19,8 +19,9 @@ export const htmlOf = (i: MailInput) => {
 type R = { email: string; name: string };
 const nameOf = (m: Record<string, any>) => String([m.fullName, m.name, m.displayName, m.businessName].find(x => typeof x === 'string' && x.trim()) ?? '').trim().slice(0, 80) || 'cher client';
 // Destinataires : comptes marchands (jamais les administrateurs), adresse valide, sans doublon.
-export async function recipients(i: MailInput, me: { email: string; fullName?: string }): Promise<R[]> {
-  if (i.mode === 'me') return [{ email: me.email, name: me.fullName || 'cher administrateur' }];
+export async function recipients(i: MailInput): Promise<R[]> {
+  // Adresses saisies à la main (clients, partenaires…) : pas besoin d'avoir un compte.
+  if (i.mode === 'custom') return [...new Set(i.emails ?? [])].map(email => ({ email, name: greetName('', email) ?? 'cher client' }));
   const admins = new Set((await db.collection('admins').get()).docs.map(d => d.id));
   let docs = (await db.collection('merchants').get()).docs.filter(d => !admins.has(d.id));
   if (i.mode === 'some') { const w = new Set(i.ids ?? []); docs = docs.filter(d => w.has(d.id)); }

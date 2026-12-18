@@ -1,4 +1,5 @@
 'use client';
+import { PasteCode } from '@/components/OtpInput';
 import { useState } from 'react';
 import { api, msg, useData } from '@/lib/client';
 import { usd } from '@/components/Bits';
@@ -23,6 +24,6 @@ export default function BalanceAdjust({ m, onClose, onDone }: { m: any; onClose:
         {dir === 'debit' && <p className="mut" style={{ margin: 0 }}>Maximum retirable : {usd(String(avail))} (un solde ne peut pas devenir négatif).</p>}{amount !== '' && !okAmt && <p className="err" role="alert">{a > 100000 ? 'Maximum 100 000 $ par opération.' : dir === 'debit' && a > avail ? 'Montant supérieur au solde.' : 'Saisissez un montant valide (deux décimales au plus).'}</p>}</>}
       {st === 2 && <><label htmlFor="br">Motif (obligatoire, visible par le marchand)</label><textarea id="br" className="in" rows={3} maxLength={200} autoFocus value={reason} onChange={e => setReason(e.target.value)} placeholder="Ex. Remboursement du paiement n°… / Correction d’une erreur" />{reason !== '' && !okReason && <p className="err" role="alert">5 caractères au moins.</p>}</>}
       {st === 3 && <><div className="kv"><div>Marchand <b>{m.email}</b></div><div>Solde <b>{title}</b></div><div>Opération <b>{dir === 'credit' ? 'Crédit' : 'Retrait'} de {usd(a.toFixed(2))}</b></div><div>Montant <b>{usd(String(avail))} → {usd(String(after))}</b></div><div className="mut" style={{ whiteSpace: 'normal' }}>Motif : {reason.trim()}</div></div>
-        <label htmlFor="bc">Code de votre application d’authentification (6 chiffres)</label><input id="bc" className="in" inputMode="numeric" maxLength={6} autoComplete="one-time-code" autoFocus value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} onKeyDown={e => e.key === 'Enter' && okCode && !busy && go()} /><Err m={err} /></>}</>}
+        <label htmlFor="bc">Code de votre application d’authentification (6 chiffres)</label><input id="bc" className="in" inputMode="numeric" maxLength={6} autoComplete="one-time-code" autoFocus value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} onKeyDown={e => e.key === 'Enter' && okCode && !busy && go()} /><PasteCode onCode={setCode} /><Err m={err} /></>}</>}
   </div>{!res && (st === 0 ? <Nav onNext={() => setSt(1)} disabled={bal.loading} /> : st === 1 ? <Nav onBack={() => setSt(0)} onNext={() => setSt(2)} disabled={!okAmt} /> : st === 2 ? <Nav onBack={() => setSt(1)} onNext={() => setSt(3)} disabled={!okReason} /> : <Nav onBack={() => setSt(2)} onNext={go} busy={busy} disabled={!okCode} last next={busy ? 'Enregistrement…' : `Confirmer : ${verb}`} />)}</Modal>;
 }

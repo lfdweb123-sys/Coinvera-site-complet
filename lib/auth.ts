@@ -14,10 +14,12 @@ async function loadAdmin(dec: any): Promise<Record<string, any> | null> {
   if (legacy.exists) { const b = db.batch(); for (const c of ['merchants', 'merchant_settings', 'balances', 'api_activations']) b.delete(db.doc(`${c}/${dec.uid}`)); await b.commit(); }
   info('admin.profile_created', { uid: dec.uid, super: data.super, migrated: legacy.exists }); return data;
 }
+export const DEFINITIVE_TOKEN_ERRORS = new Set(['auth/id-token-expired', 'auth/id-token-revoked', 'auth/argument-error', 'auth/invalid-id-token', 'auth/invalid-user-token', 'auth/user-disabled', 'auth/user-not-found', 'auth/user-token-expired']);
 async function verify(req: Request, o: { mfa: boolean; verified: boolean }) {
   const t = req.headers.get('authorization')?.replace(/^Bearer /, '');
   if (!t) throw new HttpError(401, 'unauthenticated');
-  const dec = await adminAuth.verifyIdToken(t, true).catch((e: any) => { warn('auth.invalid_token', { reason: e?.code }); throw new HttpError(401, 'invalid_token'); });
+  // 401 seulement si le jeton est réellement invalide, expiré ou révoqué. Une panne passagère de la vérification (réseau, service d'authentification) répond 503 : le navigateur garde alors la session au lieu de déconnecter l'utilisateur.
+  const dec = await adminAuth.verifyIdToken(t, true).catch((e: any) => { warn('auth.invalid_token', { reason: e?.code }); throw new HttpError(DEFINITIVE_TOKEN_ERRORS.has(e?.code) ? 401 : 503, DEFINITIVE_TOKEN_ERRORS.has(e?.code) ? 'invalid_token' : 'auth_unavailable'); });
   if (o.verified && !dec.email_verified) { warn('auth.email_not_verified', { uid: dec.uid }); throw new HttpError(403, 'email_not_verified'); }
   const role = (dec.role as string) ?? 'merchant';
   const prof: Record<string, any> | null = role === 'admin' ? await loadAdmin(dec) : (await db.doc(`merchants/${dec.uid}`).get()).data() ?? null;

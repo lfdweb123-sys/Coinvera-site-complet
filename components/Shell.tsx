@@ -30,7 +30,9 @@ export default function Shell({ groups, admin, quick, children }: { groups: NavG
     if (!x) { r.replace(loginUrl()); return; }
     if (!x.emailVerified) { r.replace('/verify-email'); return; }
     if (admin && (await x.getIdTokenResult()).claims.role !== 'admin') { r.replace('/dashboard'); return; }
-    try { const m = await api('/api/me'); if (!admin && m.admin) { r.replace('/admin'); return; } setMe(m); setU(x); } catch (e) { if (isAuthFailure(e)) { await logout(); r.replace(loginUrl()); } else setBootErr(true); }
+    const load = () => api('/api/me');
+    try { let m; try { m = await load(); } catch (e) { if (!isAuthFailure(e) || (e as any)?.message === 'account_disabled') throw e; await x.getIdToken(true).catch(() => {}); m = await load(); }   // jeton refusé : on le renouvelle et on réessaie UNE fois avant de conclure que la session est finie
+      if (!admin && m.admin) { r.replace('/admin'); return; } setMe(m); setU(x); } catch (e) { if (isAuthFailure(e)) { await logout(); r.replace(loginUrl()); } else setBootErr(true); }
   }), [admin, r, attempt]);
   useEffect(() => { try { const v = JSON.parse(localStorage.getItem('cv_menu') || '{}'); if (v && typeof v === 'object') setOpened(v); } catch { /* sans stockage */ } }, []);   // choix de l'utilisateur (menus fermés) conservé ; par défaut tout est ouvert
   // renseigne data-label sur chaque cellule d'après son en-tête : les tableaux deviennent des cartes lisibles sur mobile

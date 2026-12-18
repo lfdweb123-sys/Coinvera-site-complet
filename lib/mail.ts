@@ -1,5 +1,5 @@
 import { esc, greetName, NAME_MARK } from './brevo';
-import { SITE } from './site';
+import { SITE, SOCIALS, HELP as HELP_URL, STATUS as STATUS_URL, DOCS as DOCS_URL } from './site';
 // E-mails transactionnels Coinvera : un seul gabarit pour tous (codes, notifications, reçus, support, alertes).
 // Mise en page en tableaux et styles EN LIGNE (compatible Gmail, Outlook, mode sombre automatique) + un bloc <style> statique pour l'affichage mobile (sans donnée variable), une seule colonne fluide de 560 px max, aucun script.
 // Tout texte venant de données (nom, message, titre) est échappé ici : jamais de HTML brut en entrée.
@@ -59,4 +59,40 @@ export function codeEmail(p: { name: string; code: string; purpose: 'verify' | '
 // Notification du tableau de bord envoyée aussi par e-mail.
 export function notificationEmail(p: { title: string; body: string; name?: string }) {
   return { subject: p.title.slice(0, 150), html: simpleEmail({ title: p.title, name: p.name, paragraphs: [p.body || 'Consultez votre tableau de bord pour le détail.'], link: { href: `${SITE}/dashboard`, label: 'Ouvrir mon tableau de bord' }, note: 'Cet e-mail reprend une notification de votre tableau de bord Coinvera.' }) };
+}
+
+/**
+ * E-mail d'information envoyé par l'administration (annonce, nouveauté, message personnalisé).
+ * Design pro : bandeau, titre, texte, bouton facultatif, puis pied de page complet avec toutes les coordonnées du site. Texte de l'administrateur toujours échappé ; lien accepté seulement en https.
+ */
+export function announcementEmail(p: { title: string; message: string; button?: { label: string; href: string } }) {
+  const support = process.env.SUPPORT_EMAIL || 'support@coinvera.me';
+  const paras = p.message.replace(/\r\n/g, '\n').split(/\n{2,}/).map(x => x.trim()).filter(Boolean);
+  const body = paras.map(x => `<p class="em-t" style="margin:0 0 14px;font-size:15px;line-height:1.6;word-break:break-word;color:${C.ink};">${T(x)}</p>`).join('');
+  const okLink = p.button && /^https:\/\/[^\s"'<>]+$/i.test(p.button.href) && p.button.label.trim();
+  const btn = okLink ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 22px;max-width:100%;"><tr><td align="center" bgcolor="${C.navy}" style="background:${C.navy};border-radius:9px;"><a class="em-b" href="${esc(p.button!.href)}" style="display:inline-block;padding:13px 22px;font-size:14.5px;font-weight:700;color:#ffffff;text-decoration:none;${FONT}">${esc(p.button!.label.trim())}</a></td></tr></table>` : '';
+  const soc = SOCIALS.filter(s => s.url).map(s => `<a href="${esc(s.url)}" style="color:#ffffff;text-decoration:none;font-weight:600;">${esc(s.label)}</a>`).join(' &nbsp;·&nbsp; ');
+  const L = (href: string, label: string) => `<a href="${esc(href)}" style="color:#aab4cf;text-decoration:none;">${esc(label)}</a>`;
+  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${esc(p.title)}</title><style>
+body,table,td{-webkit-text-size-adjust:100%;text-size-adjust:100%}img{border:0;max-width:100%}a{word-break:break-word}
+@media only screen and (max-width:600px){.em-o{padding:0!important}.em-w{border-radius:0!important;border-left:0!important;border-right:0!important}.em-p{padding-left:16px!important;padding-right:16px!important}.em-h{font-size:21px!important}.em-t{font-size:14.5px!important}.em-b{font-size:14px!important;display:block!important}.em-f td{display:block!important;width:100%!important;padding:0 0 14px!important}}
+</style></head>
+<body style="margin:0;padding:0;background:#eef1f7;${FONT}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef1f7;"><tr><td class="em-o" align="center" style="padding:20px 8px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" class="em-w" style="width:100%;max-width:600px;background:#ffffff;border:1px solid ${C.line};border-radius:16px;overflow:hidden;border-collapse:separate;">
+<tr><td class="em-p" style="background:${C.navy};padding:18px 24px;"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="width:36px;height:36px;"><img src="${SITE}/email/logo.png" width="36" height="36" alt="" style="display:block;width:36px;height:36px;border-radius:9px;"></td><td style="padding-left:12px;color:#ffffff;font-size:20px;font-weight:700;${FONT}">Coinvera</td></tr></table></td></tr>
+<tr><td class="em-p" style="padding:28px 24px 8px;${FONT}">
+<p style="margin:0 0 6px;font-size:14px;color:${C.mut};">Bonjour ${NAME_MARK},</p>
+<h1 class="em-h" style="margin:0 0 18px;font-size:24px;line-height:1.25;color:${C.ink};word-break:break-word;">${esc(p.title)}</h1>
+${body}${btn}
+<p style="margin:4px 0 22px;font-size:14px;color:${C.ink};">À bientôt,<br><b>L’équipe Coinvera</b></p></td></tr>
+<tr><td class="em-p" style="background:${C.navy};padding:22px 24px;${FONT}font-size:12.5px;line-height:1.7;color:#aab4cf;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="em-f"><tr>
+<td valign="top" width="50%" style="padding-right:12px;"><div style="color:#ffffff;font-weight:700;margin-bottom:4px;">Coinvera LLC</div>Plateforme de paiement : cartes, cryptomonnaies, numéros virtuels et eSIM.<br><a href="${SITE}" style="color:#ffffff;font-weight:600;text-decoration:none;">www.coinvera.me</a></td>
+<td valign="top" width="50%"><div style="color:#ffffff;font-weight:700;margin-bottom:4px;">Nous contacter</div><a href="mailto:${esc(support)}" style="color:#ffffff;text-decoration:none;">${esc(support)}</a><br>${L(`${SITE}/contact`, 'Formulaire de contact')}<br>${L(HELP_URL, 'Centre d’aide')}<br>${L(STATUS_URL, 'État des services')}</td></tr></table>
+<div style="border-top:1px solid #24315a;margin:16px 0 12px;"></div>
+${soc ? `<div style="margin-bottom:10px;">Suivez-nous : ${soc}</div>` : ''}
+<div>${L(`${SITE}/dashboard`, 'Mon compte')} &nbsp;·&nbsp; ${L(DOCS_URL, 'Documentation')} &nbsp;·&nbsp; ${L(`${SITE}/terms`, 'Conditions')} &nbsp;·&nbsp; ${L(`${SITE}/privacy`, 'Confidentialité')} &nbsp;·&nbsp; ${L(`${SITE}/refund-policy`, 'Remboursement')}</div>
+<div style="margin-top:10px;font-size:11.5px;">Vous recevez ce message car vous avez un compte Coinvera. © ${new Date().getUTCFullYear()} Coinvera LLC. Tous droits réservés.</div></td></tr>
+</table></td></tr></table></body></html>`;
 }

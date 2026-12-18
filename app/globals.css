@@ -627,3 +627,6 @@ nav.side a.it.guide-hl{outline:2px solid var(--brand);outline-offset:-2px;border
 .phead>div.rbs.rbs-fixed{position:fixed!important;right:clamp(14px,2.4vw,32px);left:auto;width:auto!important;z-index:25;padding:8px 14px 4px!important;gap:14px!important;justify-content:center!important;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);box-shadow:0 6px 20px rgba(10,20,50,.14)}
 @media(max-width:1000px){.phead>div.rbs.rbs-fixed{left:50%;right:auto;transform:translateX(-50%);max-width:calc(100vw - 24px)}}
 @media(prefers-reduced-motion:no-preference){.phead>div.rbs.rbs-fixed{animation:rbsIn .18s ease-out}@keyframes rbsIn{from{opacity:0;margin-top:-8px}to{opacity:1;margin-top:0}}}
+/* Envoi d'e-mails (admin) */
+.mail-list{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:12px;display:grid}.mail-row{display:flex;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer;min-width:0}.mail-row:last-child{border-bottom:0}.mail-row input{width:18px;height:18px;flex:none}.mail-row span{display:grid;min-width:0}.mail-row b,.mail-row small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:640px){.cb-grid[style*="repeat(2"]{grid-template-columns:minmax(0,1fr)!important}}

@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { LucideIcon } from 'lucide-react';
 import { Inbox } from 'lucide-react';
@@ -14,7 +14,18 @@ export function RoundAction({ icon: Icon, label, href, onClick, primary, disable
   const body = <><span className={`rb-c${primary ? ' p' : ''}`}><Icon size={20} aria-hidden /></span><span className="rb-t">{label}</span></>;
   return href ? <Link href={href} className="rb" aria-label={label}>{body}</Link> : <button type="button" className="rb" aria-label={label} onClick={onClick} disabled={disabled}>{body}</button>;
 }
-export const PageHead = ({ title, sub, children, actions }: { title: string; sub?: string; children?: React.ReactNode; actions?: 'start' | 'end' | 'between' }) => <div className="phead"><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div><div className={(Array.isArray(children) || (children as any)?.type === RoundAction ? 'rbs' : '') + (actions ? ' rbs-' + actions : '') || undefined} style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>{children}</div></div>;
+// Boutons ronds d'action : ils restent visibles (fixés sous la barre du haut) quand on fait défiler la page vers le bas.
+export function PageHead({ title, sub, children, actions }: { title: string; sub?: string; children?: React.ReactNode; actions?: 'start' | 'end' | 'between' }) {
+  const round = Array.isArray(children) || (children as any)?.type === RoundAction;
+  const head = useRef<HTMLDivElement>(null), [stuck, setStuck] = useState(false), [h, setH] = useState(0), [top, setTop] = useState(68);
+  useEffect(() => {
+    if (!round) return; let on = false;
+    const f = () => { const el = head.current; if (!el) return; const t = Math.round(document.querySelector('.top')?.getBoundingClientRect().height ?? 68), r = el.getBoundingClientRect();
+      if (!on && r.bottom < t) { on = true; setH(r.height); setTop(t); setStuck(true); } else if (on && r.bottom >= t + 2) { on = false; setStuck(false); } };
+    f(); window.addEventListener('scroll', f, { passive: true }); window.addEventListener('resize', f); return () => { window.removeEventListener('scroll', f); window.removeEventListener('resize', f); };
+  }, [round]);
+  return <div className="phead" ref={head} style={stuck ? { minHeight: h } : undefined}><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div><div className={(round ? 'rbs' : '') + (actions ? ' rbs-' + actions : '') + (stuck ? ' rbs-fixed' : '') || undefined} style={{ display: 'flex', gap: 10, flexWrap: 'wrap', ...(stuck ? { top: top + 8 } : {}) }}>{children}</div></div>;
+}
 export function Copy({ text }: { text: string }) {
   const [ok, setOk] = useState(false);
   return <button className="btn sm" onClick={() => { navigator.clipboard.writeText(text); setOk(true); setTimeout(() => setOk(false), 1500); }}>{ok ? 'Copié' : 'Copier'}</button>;

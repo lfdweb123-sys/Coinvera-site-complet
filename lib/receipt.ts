@@ -18,8 +18,6 @@ export type Receipt = {
   rows: ReceiptRow[]; totalLabel: string; total: string; footnote?: string;
   /** Si présent : bloc de signature électronique de l'émetteur (nom + qualité) en bas du document. */
   signed?: { by: string; role: string };
-  /** Aperçu de mise en page réservé à l'administration : bandeau « SPÉCIMEN » sur le document, jamais un justificatif. */
-  specimen?: boolean;
 };
 
 /** Montant en unités internes (1 USD = 1 000 000) -> « 12.50 USD » (2 décimales, davantage seulement si nécessaire). */
@@ -36,7 +34,6 @@ export function renderReceiptPdf(r: Receipt): Buffer {
   const pages: Page[] = []; let p = new Page(); pages.push(p);
   const L = 50, R = 545; let y = 790;
   p.rect(0, 806, 595.28, 36, 0.12); p.text(L, 819, 'Coinvera', 16, 'F2', 1); p.textRight(R, 820, 'Coinvera LLC · www.coinvera.me', 9, 'F1', 0.85);
-  if (r.specimen) { p.rect(0, 784, 595.28, 18, 0.55); p.text(L, 789, 'SPÉCIMEN — APERÇU DE MISE EN PAGE SANS VALEUR — AUCUN PAIEMENT REÇU', 9, 'F2', 1); }
   p.text(L, y - 22, r.heading, 20, 'F2'); y -= 46;
   p.text(L, y, 'Numéro', 9, 'F1', 0.4); p.text(L + 90, y, r.number, 10, 'F2');
   p.text(300, y, 'Date', 9, 'F1', 0.4); p.text(340, y, dateFr(r.date), 10, 'F1'); y -= 26;
@@ -62,7 +59,7 @@ export function renderReceiptPdf(r: Receipt): Buffer {
     p.stroke(`${L} ${y} m ${L + 18} ${y + 26} ${L + 30} ${y + 30} ${L + 38} ${y + 14} c ${L + 44} ${y + 2} ${L + 52} ${y - 4} ${L + 62} ${y + 8} c ${L + 70} ${y + 18} ${L + 80} ${y + 22} ${L + 92} ${y + 6} c ${L + 100} ${y - 4} ${L + 112} ${y - 6} ${L + 126} ${y + 12} c ${L + 136} ${y + 24} ${L + 150} ${y + 6} ${L + 168} ${y + 10}`);
     p.line(L, y - 8, L + 190, y - 8, 0.6); p.text(L, y - 22, r.signed.by, 11, 'F2'); p.text(L, y - 35, r.signed.role, 9, 'F1', 0.4);
   }
-  pages.forEach((pg, i) => pg.text(L, 40, r.specimen ? `SPÉCIMEN sans valeur — ne prouve aucun dépôt.${pages.length > 1 ? `  Page ${i + 1}/${pages.length}` : ''}` : r.signed ? `Coinvera LLC — document émis et signé électroniquement.${pages.length > 1 ? `  Page ${i + 1}/${pages.length}` : ''}` : `Coinvera LLC — reçu généré automatiquement, valable sans signature.${pages.length > 1 ? `  Page ${i + 1}/${pages.length}` : ''}`, 8, 'F1', 0.5));
+  pages.forEach((pg, i) => pg.text(L, 40, r.signed ? `Coinvera LLC — document émis et signé électroniquement.${pages.length > 1 ? `  Page ${i + 1}/${pages.length}` : ''}` : `Coinvera LLC — reçu généré automatiquement, valable sans signature.${pages.length > 1 ? `  Page ${i + 1}/${pages.length}` : ''}`, 8, 'F1', 0.5));
   return buildPdf(pages, { title: `${r.heading} ${r.number}` });
 }
 

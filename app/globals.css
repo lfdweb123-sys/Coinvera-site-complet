@@ -617,3 +617,5 @@ nav.side a.it.guide-hl{outline:2px solid var(--brand);outline-offset:-2px;border
 .cb-name{color:var(--mut,#64708F);font-size:14px;overflow-wrap:anywhere}.cb-dl{margin:0;display:grid;gap:8px}.cb-dl div{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px}.cb-dl dt{color:var(--mut,#64708F)}.cb-dl dd{margin:0;font-weight:600;text-align:right}
 .cb-act{display:flex;gap:14px;margin-top:auto;padding-top:6px;flex-wrap:wrap}
 @media(max-width:900px){.cb-grid{grid-template-columns:1fr}}
+/* Compte bloqué : total bloqué seul sur la 1re ligne, les deux autres dessous sur une même ligne */
+.cb-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cb-stats>:first-child{grid-column:1/-1}

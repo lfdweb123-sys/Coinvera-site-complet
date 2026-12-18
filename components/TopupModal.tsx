@@ -10,7 +10,7 @@ import FiatPay from '@/components/FiatPay';
 // Recharge du solde Coinvera : on envoie la crypto à l'adresse de la plateforme (montant exact unique), le crédit arrive après confirmation sur la blockchain.
 const DONE = ['confirmed', 'expired'];
 export default function TopupModal({ onClose, onDone, vault }: { onClose: () => void; onDone: () => void; vault?: { id: string; amount: string } }) {
-  const cur = useData('/api/topups'); const [a, setA] = useState(vault?.amount ?? '50'), [sym, setSym] = useState(''), [c, setC] = useState(''), [o, setO] = useState<any>(null), [e, setE] = useState(''), [busy, setBusy] = useState(false), [qr, setQr] = useState(''), [tx, setTx] = useState(''), [via, setVia] = useState<'crypto' | 'momo'>('crypto'), [stage, setStage] = useState<'choose' | 'pay' | 'done'>('choose'), fm = useData('/api/fiat/methods?scope=balance'); const momo = !!fm.data?.enabled;
+  const cur = useData('/api/topups'); const [a, setA] = useState(vault ? Number(vault.amount).toFixed(2) : '50'), [sym, setSym] = useState(''), [c, setC] = useState(''), [o, setO] = useState<any>(null), [e, setE] = useState(''), [busy, setBusy] = useState(false), [qr, setQr] = useState(''), [tx, setTx] = useState(''), [via, setVia] = useState<'crypto' | 'momo'>('crypto'), [stage, setStage] = useState<'choose' | 'pay' | 'done'>('choose'), fm = useData('/api/fiat/methods?scope=balance'); const momo = !!fm.data?.enabled;
   const list: any[] = cur.data?.currencies ?? [], min = cur.data?.min ?? 5, max = cur.data?.max ?? 10000;
   const syms = [...new Set<string>(list.map(x => x.sym))], sel = list.find(x => x.id === c);
   const okAmt = /^\d{1,6}(\.\d{1,2})?$/.test(a) && Number(a) >= min && Number(a) <= max;

@@ -26,6 +26,6 @@ describe('Mes numéros', () => {
     expect((await listMyNumbers('u1')).length).toBe(1);
   });
   it('le menu « Mes numéros » est juste avant « Balances »', () => {
-    const t = USER_GROUPS.find(g => g.title === 'Trésorerie')!.items.map(i => i[0]); expect(t.indexOf('/mes-numeros')).toBe(t.indexOf('/balances') - 1);
+    const t = USER_GROUPS.find(g => g.title === 'Vue d’ensemble')!.items.map(i => i[0]); expect(t.slice(-5)).toEqual(['/payments', '/comptes-bancaires', '/compte-bloque', '/mes-cartes', '/mes-numeros']);
   });
 });

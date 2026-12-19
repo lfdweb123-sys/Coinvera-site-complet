@@ -32,7 +32,7 @@ export default function Shell({ groups, admin, quick, children }: { groups: NavG
     if (admin && (await x.getIdTokenResult()).claims.role !== 'admin') { r.replace('/dashboard'); return; }
     const load = () => api('/api/me');
     try { let m; try { m = await load(); } catch (e) { if (!isAuthFailure(e) || (e as any)?.message === 'account_disabled') throw e; await x.getIdToken(true).catch(() => {}); m = await load(); }   // jeton refusé : on le renouvelle et on réessaie UNE fois avant de conclure que la session est finie
-      if (!admin && m.admin) { r.replace('/admin'); return; } setMe(m); setU(x); } catch (e) { if (isAuthFailure(e)) { await logout(); r.replace(loginUrl()); } else setBootErr(true); }
+      if (!admin && m.admin) { r.replace('/admin'); return; } if (!m.locked) { try { sessionStorage.removeItem('cv_locked'); } catch {} } setMe(m); setU(x); } catch (e) { if (isAuthFailure(e)) { await logout(); r.replace(loginUrl()); } else setBootErr(true); }
   }), [admin, r, attempt]);
   useEffect(() => { try { const v = JSON.parse(localStorage.getItem('cv_menu') || '{}'); if (v && typeof v === 'object') setOpened(v); } catch { /* sans stockage */ } }, []);   // choix de l'utilisateur (menus fermés) conservé ; par défaut tout est ouvert
   // renseigne data-label sur chaque cellule d'après son en-tête : les tableaux deviennent des cartes lisibles sur mobile
@@ -49,6 +49,11 @@ export default function Shell({ groups, admin, quick, children }: { groups: NavG
   const dropNotes = (ids: string[]) => { const keep = notes; setNotes(n => n.filter(x => !ids.includes(x.id))); api('/api/records', { method: 'DELETE', body: JSON.stringify({ c: 'notifications', ids: ids.slice(0, 500) }) }).catch(() => setNotes(keep)); };
   if (bootErr && !me) return <AuthShell title="Service momentanément indisponible" sub="Impossible de charger votre compte pour le moment. Votre session est conservée."><button className="btn" onClick={() => { setBootErr(false); setAttempt(n => n + 1); }}>Réessayer</button><p className="mut" style={{ marginTop: 18 }}><a href="#" onClick={async e => { e.preventDefault(); await logout(); r.replace('/login'); }}>Se déconnecter</a></p></AuthShell>;
   if (!u || !me) return <PageLoader full />;
+  if (me.locked) return <AuthShell title="Compte verrouillé" sub="Pour votre sécurité, votre compte a été verrouillé automatiquement après une activité inhabituelle. Plus aucune action n’est possible dans votre tableau de bord.">
+    <div className="card" style={{ padding: 18, marginBottom: 16 }}><p style={{ marginTop: 0 }}><b>Comment le débloquer ?</b></p><p className="mut" style={{ margin: 0, lineHeight: 1.6 }}>Appelez le support et expliquez <b>exactement ce que vous faisiez</b> au moment du verrouillage. Sans cet appel, votre compte reste bloqué définitivement.</p>
+      {me.support?.phone && <p style={{ margin: '14px 0 0' }}>Téléphone : <a href={'tel:' + String(me.support.phone).replace(/[^+\d]/g, '')}><b>{me.support.phone}</b></a></p>}
+      {me.support?.email && <p style={{ margin: '6px 0 0' }}>E-mail : <a href={'mailto:' + me.support.email}>{me.support.email}</a></p>}</div>
+    <button className="btn" onClick={async () => { await logout(); r.replace('/login'); }}>Se déconnecter</button></AuthShell>;
   if (me.twoFactor && !me.mfa) return <AuthShell title="Vérification en deux étapes" sub="Saisissez le code à 6 chiffres affiché par votre application d’authentification.">
     <OtpInput value={mc} onChange={setMc} invalid={!!mErr} disabled={mBusy} onComplete={async c => { setMBusy(true); setMErr(''); try { await api('/api/2fa/verify', { method: 'POST', body: JSON.stringify({ code: c }) }); setMe({ ...me, mfa: true }); } catch (e) { setMErr(msg(e)); setMc(''); } setMBusy(false); }} />
     {mErr && <div className="err" role="alert" style={{ marginTop: 12 }}>{mErr}</div>}<p className="mut" style={{ marginTop: 18 }}><a href="#" onClick={async e => { e.preventDefault(); await logout(); r.replace('/login'); }}>Se déconnecter</a></p></AuthShell>;

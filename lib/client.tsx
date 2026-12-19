@@ -28,13 +28,14 @@ export async function api(path: string, init: RequestInit = {}, retried = false)
     // Action sensible protégée par l'empreinte (option du compte) : on la demande, puis on rejoue la requête une seule fois.
     if (j.error === 'login_method_disabled') { try { sessionStorage.setItem('cv_method_off', '1'); } catch { /* ignoré */ } }
     if (j.error === 'passkey_confirm_required' && !retried && !path.startsWith('/api/auth/passkey')) { const { confirmWithPasskey } = await import('@/lib/passkey-client'); await confirmWithPasskey(); return api(path, init, true); }
+    if (j.error === 'account_locked' && typeof window !== 'undefined') { try { if (!sessionStorage.getItem('cv_locked')) { sessionStorage.setItem('cv_locked', '1'); window.location.reload(); } } catch { /* ignoré */ } }   // compte verrouillé : on recharge, le tableau de bord affiche alors la page de verrouillage
     const e: any = new Error(j.error || 'error'); e.status = r.status; throw e;
   }
   return j;
 }
 // Session réellement invalide (jeton refusé ou compte désactivé) : seule situation où l'on déconnecte. Une panne serveur (5xx) ne doit jamais déconnecter.
 export const isAuthFailure = (e: any) => e?.status === 401 || e?.message === 'account_disabled';
-export const ERR: Record<string, string> = { captcha_invalid: 'La vérification anti-robot a échoué ou a expiré. Réessayez.', captcha_unavailable: 'Vérification anti-robot momentanément indisponible. Réessayez dans un instant.', insufficient_balance: 'Solde disponible insuffisant.', amount_out_of_limits: 'Montant hors des limites autorisées.', unsupported_coin_or_network: 'Cryptomonnaie ou réseau non pris en charge.',
+export const ERR: Record<string, string> = { account_locked: 'Votre compte est verrouillé par sécurité. Contactez le support.', access_denied: 'Accès refusé.', captcha_invalid: 'La vérification anti-robot a échoué ou a expiré. Réessayez.', captcha_unavailable: 'Vérification anti-robot momentanément indisponible. Réessayez dans un instant.', insufficient_balance: 'Solde disponible insuffisant.', amount_out_of_limits: 'Montant hors des limites autorisées.', unsupported_coin_or_network: 'Cryptomonnaie ou réseau non pris en charge.',
   license_already_issued: 'Votre licence a déjà été émise puis supprimée : contactez le support pour en obtenir une nouvelle.',
   login_method_disabled: 'Cette méthode de connexion est désactivée sur votre compte.', method_in_use: 'Vous êtes connecté avec cette méthode : reconnectez-vous avec une autre pour la désactiver.', last_method: 'Il doit rester au moins une façon de vous connecter (méthode active ou empreinte).',
   passkey_confirm_required: 'Confirmez avec l’empreinte d’un appareil enregistré, ou désactivez cette option dans Paramètres › Connexion par empreinte.', passkey_confirm_cancelled: 'Confirmation par empreinte annulée.', passkey_none: 'Aucun appareil enregistré : activez d’abord l’empreinte sur cet appareil.',

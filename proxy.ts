@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ADMIN_COOKIE, adminGateEnabled, checkAdmin, isAdminPath } from '@/lib/admin-gate';
+import { ipIsBlocked, onProbe, PROBE_RE } from '@/lib/security';
 import { HUMAN_COOKIE, checkHuman, gateEnabled, needsGate, safeNext } from '@/lib/human';
 // Sous-domaines : docs.* -> /docs, status.* -> /status, helpcenter.* -> /helpcenter, api.* -> /api/... (chemins publics /v1/...)
 // Pages du site principal : demandées depuis un sous-domaine (lien relatif, ancien favori…), elles sont redirigées vers le site principal, chemin et paramètres inclus.
@@ -25,6 +26,14 @@ export async function proxy(req: NextRequest) {
   const headers = new Headers(req.headers); headers.set('x-nonce', nonce); headers.set('Content-Security-Policy', policy);   // Next.js lit le jeton dans l'en-tête de la requête
   const done = (r: NextResponse) => { r.headers.set('Content-Security-Policy', policy); return r; };
   const h = (req.headers.get('host') ?? '').toLowerCase(), p = req.nextUrl.pathname, u = req.nextUrl.clone();
+  // Défense automatique : adresse IP bloquée (attaque détectée) -> page de refus (403) ; chemins de piratage classiques -> 404 et comptage (blocage après quelques essais).
+  const cip = (req.headers.get('x-vercel-forwarded-for') ?? req.headers.get('x-real-ip') ?? req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim();
+  if (!p.startsWith('/api/cron') && p !== '/acces-refuse' && await ipIsBlocked(cip)) {
+    if (p.startsWith('/api/')) return done(NextResponse.json({ error: 'access_denied' }, { status: 403, headers: { 'Cache-Control': 'no-store' } }));
+    const d = req.nextUrl.clone(); d.pathname = '/acces-refuse'; d.search = ''; const r = NextResponse.rewrite(d, { status: 403, request: { headers } }); r.headers.set('Cache-Control', 'no-store'); return done(r);
+  }
+  let rawPath = p; try { rawPath = decodeURIComponent(p); } catch { /* chemin mal encodé : suspect */ rawPath = p + '/..%2f'; }
+  if (PROBE_RE.test(p) || PROBE_RE.test(rawPath) || PROBE_RE.test(req.nextUrl.search)) { void onProbe(cip, p); return done(new NextResponse('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } })); }
   // Optionnel : ADMIN_ALLOWED_IPS (adresses séparées par des virgules). Si défini, l'administration (pages et API) n'existe que pour ces adresses ; sinon réponse 404.
   const allow = (process.env.ADMIN_ALLOWED_IPS ?? '').split(',').map(x => x.trim()).filter(Boolean);
   if (allow.length && (p === '/admin' || p.startsWith('/admin/') || p.startsWith('/api/admin/'))) {

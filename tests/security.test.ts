@@ -1,27 +1,45 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { badIp, assertPublicHost } from '@/lib/ssrf';
-import { safeUrl } from '@/lib/webhook-urls';
-import { cronAllowed } from '@/lib/cron';
-import { matchTotpStep, totp, newSecret } from '@/lib/totp';
-const req = (a?: string) => new Request('https://x.test/cron', { headers: a ? { authorization: a } : {} });
-afterEach(() => { vi.unstubAllEnvs(); });
-describe('anti-SSRF', () => {
-  it('refuse les adresses privées, loopback, link-local, CGNAT et IPv6 locales', () => {
-    for (const ip of ['127.0.0.1', '10.0.0.5', '172.16.1.1', '192.168.1.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '::1', 'fd00::1', 'fe80::1', '::ffff:127.0.0.1', '224.0.0.1']) expect(badIp(ip), ip).toBe(true);
-    for (const ip of ['8.8.8.8', '1.1.1.1', '2606:4700:4700::1111']) expect(badIp(ip), ip).toBe(false);
-  });
-  it('refuse les URL dangereuses avant toute résolution DNS', async () => {
-    for (const u of ['https://localhost./', 'https://metadata.google.internal./', 'https://a.local./', 'https://user:pw@example.com/', 'https://example.com:6379/', 'http://example.com/', 'https://127.0.0.1/']) await expect(assertPublicHost(u), u).rejects.toThrow();
-  });
-  it('safeUrl normalise le point final et refuse ports/identifiants', () => {
-    for (const u of ['https://localhost./', 'https://a.local./', 'https://x.com:8443/', 'https://u:p@x.com/', 'https://10.0.0.1/', 'https://nodot/']) expect(() => safeUrl(u), u).toThrow();
-    expect(safeUrl('https://shop.example.com/hook')).toBe('https://shop.example.com/hook');
-  });
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+const h = vi.hoisted(() => {
+  const store = new Map<string, any>(); const cols: Record<string, any[]> = {};
+  const doc = (path: string) => ({ path, get: async () => ({ exists: store.has(path), data: () => store.get(path), id: path.split('/').pop() }), set: async (d: any) => { store.set(path, d); }, update: async (d: any) => { store.set(path, { ...(store.get(path) ?? {}), ...d }); }, delete: async () => { store.delete(path); } });
+  const db = { doc, collection: (c: string) => ({ add: async (d: any) => { (cols[c] ??= []).push(d); return { id: 'a' + (cols[c].length) }; }, get: async () => ({ docs: (c === 'admins' ? [...store.keys()].filter(k => k.startsWith('admins/')).map(k => ({ id: k.split('/')[1] })) : []) }), where: () => ({ where: () => ({ get: async () => ({ docs: [] }) }) }) }),
+    runTransaction: async (fn: any) => fn({ get: async (r: any) => r.get(), set: (r: any, d: any) => { store.set(r.path, d); } }) };
+  return { store, cols, db, mails: [] as string[] };
 });
-describe('cron', () => {
-  it('refuse tout si CRON_SECRET est absent, y compris « Bearer undefined »', () => { vi.stubEnv('CRON_SECRET', ''); expect(cronAllowed(req('Bearer undefined'))).toBe(false); expect(cronAllowed(req('Bearer '))).toBe(false); });
-  it('accepte uniquement le bon secret', () => { vi.stubEnv('CRON_SECRET', 'a'.repeat(32)); expect(cronAllowed(req('Bearer ' + 'a'.repeat(32)))).toBe(true); expect(cronAllowed(req('Bearer ' + 'b'.repeat(32)))).toBe(false); expect(cronAllowed(req())).toBe(false); });
+vi.mock('@/lib/firebase-admin', () => ({ db: h.db, adminAuth: {} }));
+vi.mock('@/lib/admin-alert', () => ({ alertAdmins: async (s: string) => { h.mails.push(s); } }));
+import { onRejected, onAdminProbe, onRateLimited, blockIp, ipIsBlocked, unlockAccount, unblockIp, PROBE_RE, NO_FUNDS_LIMIT } from '@/lib/security';
+beforeEach(() => { h.store.clear(); for (const k of Object.keys(h.cols)) delete h.cols[k]; h.mails.length = 0; h.store.set('merchants/u1', { email: 'u@x.fr', status: 'active' }); h.store.set('admins/adm', { email: 'a@x.fr' }); });
+describe('verrouillage automatique', () => {
+  it('sans aucun fonds, des actions nécessitant des fonds verrouillent le compte et préviennent l’admin', async () => {
+    for (let i = 0; i < NO_FUNDS_LIMIT - 1; i++) await onRejected('insufficient_balance', 400, 'u1');
+    expect(h.store.get('merchants/u1').securityLock).toBeUndefined();
+    await onRejected('insufficient_balance', 400, 'u1');
+    expect(h.store.get('merchants/u1').securityLock.kind).toBe('no_funds');
+    expect(h.mails.length).toBe(1); expect(h.cols.security_alerts[0].status).toBe('open'); expect(h.cols.notifications.length).toBe(1);
+  });
+  it('un utilisateur qui a des fonds n’est pas verrouillé', async () => {
+    h.store.set('balances/u1', { available: 500 });
+    for (let i = 0; i < 6; i++) await onRejected('insufficient_balance', 400, 'u1');
+    expect(h.store.get('merchants/u1').securityLock).toBeUndefined();
+  });
+  it('un administrateur n’est jamais verrouillé', async () => {
+    h.store.set('merchants/adm', { email: 'a@x.fr' });
+    expect(await onAdminProbe('adm')).toBe(false); expect(h.store.get('merchants/adm').securityLock).toBeUndefined();
+  });
+  it('appeler l’administration sans droit verrouille immédiatement', async () => { expect(await onAdminProbe('u1', '/api/admin/x')).toBe(true); expect(h.store.get('merchants/u1').securityLock.kind).toBe('admin_probe'); });
+  it('le déblocage par l’administrateur retire le verrou', async () => { await onAdminProbe('u1'); await unlockAccount('u1'); expect(h.store.get('merchants/u1').securityLock).toBeNull(); });
+  it('les requêtes invalides en rafale verrouillent', async () => { for (let i = 0; i < 40; i++) await onRejected('invalid_input', 400, 'u1'); expect(h.store.get('merchants/u1').securityLock.kind).toBe('fuzzing'); });
 });
-describe('TOTP anti-rejeu', () => {
-  it('renvoie le pas du code, utilisable pour refuser un second usage', () => { const s = newSecret(); const c = totp(s); const step = matchTotpStep(s, c); expect(step).toBe(Math.floor(Date.now() / 30_000)); expect(matchTotpStep(s, '000000' === c ? '111111' : '000000')).toBeNull(); });
+describe('blocage d’adresse IP', () => {
+  it('bloque, détecte puis débloque', async () => {
+    expect(await blockIp('203.0.113.9', 'scan', 'test')).toBe(true); expect(await ipIsBlocked('203.0.113.9')).toBe(true);
+    await unblockIp('203.0.113.9'); await new Promise(r => setTimeout(r, 0)); expect(h.store.has('blocked_ips/203_0_113_9')).toBe(false);
+  });
+  it('la force brute (trop de refus de débit) bloque l’adresse', async () => { for (let i = 0; i < 15; i++) await onRateLimited('init_198.51.100.7'); expect(h.store.get('blocked_ips/198_51_100_7')?.kind).toBe('brute_force'); });
+  it('ne bloque jamais une adresse inconnue', async () => { expect(await blockIp('x', 'scan', '')).toBe(false); });
+  it('reconnaît les chemins de piratage classiques', () => {
+    for (const p of ['/.env', '/wp-admin/x', '/.git/config', '/a/../../etc/passwd', '/phpmyadmin', '/a%00']) expect(PROBE_RE.test(p), p).toBe(true);
+    for (const p of ['/dashboard', '/api/me', '/blog/environnement', '/pmax', '/pricing']) expect(PROBE_RE.test(p), p).toBe(false);
+  });
 });

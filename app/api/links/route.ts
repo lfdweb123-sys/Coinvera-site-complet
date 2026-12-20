@@ -16,7 +16,7 @@ export async function GET(req: Request) {
 }
 export async function POST(req: Request) {
   try { const u = await requireUser(req); await rateLimit('links_' + u.uid, 60, 3600); const b = Body.parse(await req.json()); const id = crypto.randomBytes(7).toString('base64url');
-    await db.doc(`payment_links/${id}`).set({ merchantId: u.uid, title: b.title, description: b.description, amount: toUnits(b.amount), active: true, uses: 0, createdAt: FieldValue.serverTimestamp() });
+    await db.doc(`payment_links/${id}`).set({ merchantId: u.uid, title: b.title, description: b.description, amount: toUnits(b.amount), active: true, uses: 0, ...(b.customerEmail ? { customerEmail: b.customerEmail, customerName: b.customerName ?? '' } : {}), createdAt: FieldValue.serverTimestamp() });
     info('link.created', { linkId: id, merchantId: u.uid, amount: b.amount });
     // E-mail du client renseigné : le lien lui est envoyé automatiquement. Un échec d'envoi n'annule jamais le lien (il reste copiable) : l'utilisateur en est informé.
     let emailed: boolean | undefined;

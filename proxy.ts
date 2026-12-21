@@ -52,6 +52,7 @@ export async function proxy(req: NextRequest) {
     }
   }
   if (/^(docs|status|helpcenter)\./.test(h) && MAIN.some(m => p === m || p.startsWith(m + '/'))) return done(NextResponse.redirect(SITE + p + req.nextUrl.search, 308));
+  if (h.startsWith('caisse.') && !p.startsWith('/caisse') && !p.startsWith('/api')) { u.pathname = '/caisse' + (p === '/' ? '' : p); return done(NextResponse.rewrite(u, { request: { headers } })); }   // caisse.coinvera.me : /app -> /caisse/app, /p/{id} -> /caisse/p/{id}
   if (h.startsWith('docs.') && !p.startsWith('/docs')) { u.pathname = '/docs' + (p === '/' ? '' : p); return done(NextResponse.rewrite(u, { request: { headers } })); }
   if (h.startsWith('status.') && !p.startsWith('/status') && !p.startsWith('/api')) { u.pathname = '/status'; return done(NextResponse.rewrite(u, { request: { headers } })); }
   if (h.startsWith('helpcenter.') && !p.startsWith('/helpcenter')) { u.pathname = '/helpcenter'; return done(NextResponse.rewrite(u, { request: { headers } })); }

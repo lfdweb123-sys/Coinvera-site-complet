@@ -1,0 +1,44 @@
+import { FieldValue } from 'firebase-admin/firestore';
+import { adminAuth, db } from '../firebase-admin';
+import { fail, HttpError, DEFINITIVE_TOKEN_ERRORS } from '../auth';
+import { bindUser } from '../security';
+import { warn } from '../log';
+import { CAISSE_FEE_BPS, DEFAULT_COMMISSION_BPS, COUNTRIES, countryOf, planOf, slugify, type PlanId } from './config';
+import { fiatSettings } from '../fiat/settings';
+export type Shop = { uid: string; name: string; slug: string; cc: string; cur: 'XOF' | 'NGN'; phone: string; email: string; status: 'active' | 'suspended'; plan: PlanId | null; subUntil: number; balance: number; orderSeq: number; catalogOpen: boolean; payout?: Record<string, any> | null; payoutChangedAt?: number; createdAt: number; emailVerified?: boolean };
+export const shopRef = (uid: string) => db.doc(`caisse_shops/${uid}`);
+export const subActive = (s: { subUntil?: number }) => (s.subUntil ?? 0) > Date.now();
+/** Réglages de la caisse : commission payée par le client (admin : caisse_settings/config) et frais retenus par l'opérateur (réglage FeexPay existant). */
+export async function caisseSettings() {
+  let commissionBps = DEFAULT_COMMISSION_BPS; try { const v = Number((await db.doc('caisse_settings/config').get()).data()?.commissionBps); if (Number.isFinite(v) && v >= 0 && v <= 2000) commissionBps = Math.round(v); } catch { /* valeur par défaut */ }
+  let feeBps = CAISSE_FEE_BPS; try { const f = (await fiatSettings()).feeBps; if (Number.isFinite(f)) feeBps = f; } catch { /* valeur par défaut */ }
+  return { commissionBps, feeBps };
+}
+export type Authed = { uid: string; email: string; emailVerified: boolean; shop: Shop | null; admin: boolean };
+/** Utilisateur authentifié (jeton vérifié, révocation comprise). Ne demande PAS de profil marchand Coinvera : la caisse a ses propres boutiques. */
+export async function requireCaisseUser(req: Request): Promise<Authed> {
+  const t = req.headers.get('authorization')?.replace(/^Bearer /, ''); if (!t) throw new HttpError(401, 'unauthenticated');
+  const dec = await adminAuth.verifyIdToken(t, true).catch((e: any) => { warn('caisse.invalid_token', { reason: e?.code }); throw new HttpError(DEFINITIVE_TOKEN_ERRORS.has(e?.code) ? 401 : 503, DEFINITIVE_TOKEN_ERRORS.has(e?.code) ? 'invalid_token' : 'auth_unavailable'); });
+  bindUser(dec.uid);
+  const s = (await shopRef(dec.uid).get()).data() as Shop | undefined;
+  return { uid: dec.uid, email: String(dec.email ?? ''), emailVerified: !!dec.email_verified, shop: s ? { ...s, uid: dec.uid } : null, admin: dec.role === 'admin' };
+}
+export type Need = { sub?: boolean; verified?: boolean };
+/** Boutique de l'utilisateur. sub : abonnement actif obligatoire ; verified : e-mail confirmé. */
+export async function requireShop(req: Request, need: Need = {}) {
+  const a = await requireCaisseUser(req); if (!a.shop) throw new HttpError(403, 'caisse_no_shop'); const s = a.shop;
+  if (s.status === 'suspended') throw new HttpError(403, 'caisse_suspended');
+  if (need.verified && !a.emailVerified) throw new HttpError(403, 'caisse_verify');
+  if (need.sub && !subActive(s)) throw new HttpError(402, 'caisse_subscription_required');
+  return { ...a, shop: s };
+}
+export const guard = (fn: (req: Request, ctx: any) => Promise<Response>) => async (req: Request, ctx: any) => { try { return await fn(req, ctx); } catch (e) { return e instanceof Error && e.name === 'ZodError' ? Response.json({ error: 'invalid_request' }, { status: 400 }) : fail(e); } };
+export async function createShop(a: Authed, i: { name: string; cc: string; phone: string }) {
+  if (a.shop) throw new HttpError(409, 'caisse_exists'); const c = countryOf(i.cc); if (!c) throw new HttpError(400, 'caisse_country');
+  const base = slugify(i.name) || 'boutique'; let slug = base;
+  for (let n = 0; n < 6; n++) { try { await db.doc(`caisse_slugs/${slug}`).create({ uid: a.uid, createdAt: Date.now() }); break; } catch { if (n === 5) throw new HttpError(409, 'caisse_slug_taken'); slug = `${base}-${Math.random().toString(36).slice(2, 5)}`; } }
+  const s: Omit<Shop, 'uid'> = { name: i.name, slug, cc: c.cc, cur: c.cur, phone: i.phone, email: a.email, status: 'active', plan: null, subUntil: 0, balance: 0, orderSeq: 0, catalogOpen: true, createdAt: Date.now() };
+  await shopRef(a.uid).create({ ...s, createdServerAt: FieldValue.serverTimestamp() }); return { ...s, uid: a.uid } as Shop;
+}
+export const shopView = (s: Shop, emailVerified = true) => ({ name: s.name, slug: s.slug, cc: s.cc, cur: s.cur, label: s.cur === 'XOF' ? 'FCFA' : 'NGN', phone: s.phone, email: s.email, status: s.status, plan: s.plan, subUntil: s.subUntil, subActive: subActive(s), balance: s.balance, catalogOpen: s.catalogOpen !== false, payout: s.payout ?? null, payoutLockedUntil: s.payoutChangedAt ? s.payoutChangedAt + 24 * 3600_000 : 0, emailVerified, plans: undefined });
+export { COUNTRIES, planOf };

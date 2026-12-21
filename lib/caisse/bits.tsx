@@ -1,0 +1,10 @@
+'use client';
+import { X } from 'lucide-react';
+export const Head = ({ title, sub, children }: { title: string; sub?: string; children?: React.ReactNode }) => <div className="cx-head"><div><h1>{title}</h1>{sub && <p className="cx-mut" style={{ marginTop: 6 }}>{sub}</p>}</div>{children && <div className="cx-row">{children}</div>}</div>;
+export const OrderBadge = ({ s }: { s: string }) => s === 'paid' ? <span className="cx-badge">Payée</span> : s === 'cancelled' ? <span className="cx-badge n">Annulée</span> : <span className="cx-badge w">À payer</span>;
+export function Sheet({ title, onClose, children, center }: { title: string; onClose: () => void; children: React.ReactNode; center?: boolean }) {
+  return <div className={'cx-sheet' + (center ? ' c' : '')} onMouseDown={e => e.target === e.currentTarget && onClose()}><div role="dialog" aria-modal="true" aria-label={title}><div className="cx-row" style={{ justifyContent: 'space-between' }}><h3>{title}</h3><button className="cx-btn sm g" onClick={onClose} aria-label="Fermer"><X size={18} /></button></div>{children}</div></div>;
+}
+export const Empty = ({ text }: { text: string }) => <p className="cx-mut" style={{ padding: '18px 0', textAlign: 'center' }}>{text}</p>;
+export const Skeleton = () => <div className="cx-card" style={{ display: 'grid', placeItems: 'center', padding: 40 }}><span className="cx-spin" role="status" aria-label="Chargement" /></div>;
+export const LEDGER: Record<string, string> = { order_paid: 'Commande payée', withdraw: 'Retrait', withdraw_refund: 'Retrait remboursé', subscription: 'Abonnement', adjust: 'Ajustement' };

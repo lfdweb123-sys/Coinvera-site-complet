@@ -12,7 +12,13 @@ export async function POST(req: Request) {
   const raw = await req.text(); const secret = process.env.FEEXPAY_WEBHOOK_SECRET; const delivery = (req.headers.get('x-feexpay-delivery-id') ?? '').replace(/[^0-9A-Za-z-]/g, '').slice(0, 64);
   if (secret) { if (!verifyFeexWebhook(raw, { timestamp: req.headers.get('x-feexpay-timestamp'), deliveryId: req.headers.get('x-feexpay-delivery-id'), signature: req.headers.get('x-feexpay-signature') }, secret)) { warn('fiat.webhook_bad_signature'); return new Response('invalid signature', { status: 401 }); } }
   else warn('fiat.webhook_unsigned');
-  const event = req.headers.get('x-feexpay-event') ?? ''; if (event.startsWith('payout') || event === 'payment_history') return new Response('ok');
+  const event = req.headers.get('x-feexpay-event') ?? ''; if (event === 'payment_history') return new Response('ok');
+  if (event.startsWith('payout')) {   // statut final d'un retrait de la caisse : accepté UNIQUEMENT si le message est signé
+    if (!secret) { warn('fiat.payout_webhook_unsigned'); return new Response('ok'); }
+    try { const pb = JSON.parse(raw); const ref = String(pb?.reference ?? pb?.data?.reference ?? '').slice(0, 120), st = String(pb?.status ?? pb?.data?.status ?? '');
+      const d = delivery ? db.doc(`fiat_events/${delivery}`) : null; if (d) { try { await d.create({ event, createdAt: Date.now() }); } catch { return new Response('ok'); } }
+      if (ref) { const { onPayoutWebhook } = await import('@/lib/caisse/payout'); await onPayoutWebhook(ref, st); } } catch (e) { warn('fiat.payout_webhook_failed', { message: (e as Error).message }); return new Response('retry', { status: 500 }); }
+    return new Response('ok'); }
   let b: any; try { b = JSON.parse(raw); } catch { return new Response('bad json', { status: 400 }); }
   const ref = secret && delivery ? db.doc(`fiat_events/${delivery}`) : null;
   if (ref) { try { await ref.create({ event, createdAt: Date.now() }); } catch { return new Response('ok'); } }   // envoi déjà traité (les nouvelles tentatives gardent le même identifiant)

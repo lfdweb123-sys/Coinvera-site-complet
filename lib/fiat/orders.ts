@@ -170,7 +170,7 @@ export async function checkFiatOrder(uid: string | null, id: string, opt: { forc
 }
 /** Signal du webhook : on retrouve la commande par la référence FeexPay, puis on RELIT le statut à la source. */
 export async function onWebhook(reference: string) {
-  const r = (await db.doc(`fiat_refs/${reference.replace(/\//g, '_')}`).get()).data(); if (!r?.orderId) { info('fiat.webhook_unknown_reference'); return false; }
+  const r = (await db.doc(`fiat_refs/${reference.replace(/\//g, '_')}`).get()).data(); if (!r?.orderId) { const { onCaisseWebhook } = await import('../caisse/pay'); if (await onCaisseWebhook(reference)) return true; info('fiat.webhook_unknown_reference'); return false; }   // la référence peut appartenir à la caisse
   await checkFiatOrder(null, r.orderId, { force: true }); return true;
 }
 export async function resolveFiat(id: string, decision: 'credit' | 'reject') {

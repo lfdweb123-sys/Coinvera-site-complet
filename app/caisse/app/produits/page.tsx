@@ -1,0 +1,23 @@
+'use client';
+import { useState } from 'react';
+import { Link2, Share2, Trash2 } from 'lucide-react';
+import { api, msg } from '@/lib/client';
+import { useCaisse } from '@/lib/caisse/app';
+import { useApi } from '@/lib/caisse/data';
+import { CLink, copy, fmt } from '@/lib/caisse/ui';
+import { Empty, Head, Skeleton } from '@/lib/caisse/bits';
+export default function Produits() {
+  const { me, reload, toast } = useCaisse(), s = me.shop, { data, loading, reload: rl } = useApi<{ items: any[] }>('/api/caisse/products'), orders = useApi<{ base: string }>('/api/caisse/orders');
+  const [f, setF] = useState({ name: '', price: '' }), [err, setErr] = useState(''), [busy, setBusy] = useState(false); const url = `${orders.data?.base ?? ''}/s/${s.slug}`;
+  const add = async (e: React.FormEvent) => { e.preventDefault(); setBusy(true); setErr(''); try { await api('/api/caisse/products', { method: 'POST', body: JSON.stringify({ name: f.name, price: Number(f.price) }) }); setF({ name: '', price: '' }); rl(); } catch (x) { setErr(msg(x)); } setBusy(false); };
+  const toggle = async (p: any) => { try { await api(`/api/caisse/products/${p.id}`, { method: 'PUT', body: JSON.stringify({ active: p.active === false }) }); rl(); } catch (x) { toast(msg(x)); } };
+  const del = async (p: any) => { if (!confirm(`Supprimer « ${p.name} » ?`)) return; try { await api(`/api/caisse/products/${p.id}`, { method: 'DELETE' }); rl(); } catch (x) { toast(msg(x)); } };
+  const catalog = async () => { try { await api('/api/caisse/shop', { method: 'PUT', body: JSON.stringify({ catalogOpen: !s.catalogOpen }) }); await reload(); } catch (x) { toast(msg(x)); } };
+  return <><Head title="Produits et catalogue" sub="Vos produits s’ajoutent en un geste à une vente et s’affichent dans votre catalogue en ligne." />
+    <section className="cx-card" style={{ marginBottom: 18, display: 'grid', gap: 12 }}><div className="cx-row" style={{ justifyContent: 'space-between' }}><h3>Catalogue en ligne</h3><span className={'cx-badge' + (s.catalogOpen && s.subActive ? '' : ' n')}>{s.catalogOpen && s.subActive ? 'Ouvert' : 'Fermé'}</span></div>
+      <div className="cx-in" style={{ display: 'flex', alignItems: 'center', overflow: 'hidden', whiteSpace: 'nowrap' }}><span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{url}</span></div>
+      <div className="cx-row"><button className="cx-btn" onClick={async () => toast((await copy(url)) ? 'Lien copié' : 'Copie impossible')}><Link2 size={16} />Copier</button><a className="cx-btn" href={`https://wa.me/?text=${encodeURIComponent(`Découvrez ma boutique ${s.name} : ${url}`)}`} target="_blank" rel="noopener noreferrer"><Share2 size={16} />WhatsApp</a><button className="cx-btn g" onClick={catalog}>{s.catalogOpen ? 'Fermer le catalogue' : 'Ouvrir le catalogue'}</button></div></section>
+    <section className="cx-card" style={{ marginBottom: 18 }}><h3 style={{ marginBottom: 12 }}>Ajouter un produit</h3>
+      {!s.subActive ? <p className="cx-mut">Un abonnement actif est nécessaire. <CLink to="/app/abonnement" style={{ color: 'var(--brand)', fontWeight: 700 }}>Choisir une formule</CLink></p> : <form className="cx-form" onSubmit={add}><div className="cx-row" style={{ flexWrap: 'wrap' }}><input className="cx-in" style={{ flex: '2 1 200px' }} required maxLength={80} placeholder="Nom du produit" value={f.name} onChange={e => setF({ ...f, name: e.target.value })} aria-label="Nom du produit" /><input className="cx-in" style={{ flex: '1 1 130px' }} required inputMode="numeric" placeholder={`Prix (${s.label})`} value={f.price} onChange={e => setF({ ...f, price: e.target.value.replace(/\D/g, '') })} aria-label="Prix" /><button className="cx-btn p" disabled={busy}>Ajouter</button></div>{err && <div className="cx-err" role="alert">{err}</div>}</form>}</section>
+    <section className="cx-card"><h3 style={{ marginBottom: 6 }}>Mes produits ({data?.items.length ?? 0})</h3>{loading ? <Skeleton /> : !data?.items.length ? <Empty text="Aucun produit pour le moment." /> : <div className="cx-list">{data.items.map(p => <div className="cx-item" key={p.id}><div className="t"><b>{p.name}</b><span className="cx-mut cx-sm">{fmt(p.price)} {s.label}</span></div><div className="cx-row" style={{ flexWrap: 'nowrap' }}><button className={'cx-badge' + (p.active === false ? ' n' : '')} style={{ border: 0, cursor: 'pointer' }} onClick={() => toggle(p)} aria-label="Afficher ou masquer">{p.active === false ? 'Masqué' : 'Visible'}</button><button className="cx-btn sm g bad" onClick={() => del(p)} aria-label={`Supprimer ${p.name}`}><Trash2 size={16} /></button></div></div>)}</div>}</section></>;
+}

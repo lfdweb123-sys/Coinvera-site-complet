@@ -16,6 +16,7 @@ export function mapError(status: number, code: string, message: string): HttpErr
     void alertRefill(`feex_cfg_${c || status}_${d}`, 'Paiements mobile money : configuration FeexPay à corriger', [`FeexPay a refusé une requête du site (${c || status}${message ? ' : ' + message : ''}).`, c.includes('IP') ? 'L’adresse IP du serveur doit être autorisée dans le tableau de bord FeexPay (liste blanche). Sur Vercel les adresses changent : désactivez la liste blanche ou utilisez une adresse sortante fixe.' : 'Vérifiez FEEXPAY_API_KEY et FEEXPAY_SHOP_ID.']).catch(() => {});
     return new HttpError(503, 'fiat_unavailable');
   }
+  if (/solde|insufficient|balance|fonds/i.test(message)) { void alertRefill(`feex_bal_${new Date().toISOString().slice(0, 13)}`, 'FeexPay : solde insuffisant pour un retrait', ['FeexPay a refusé une opération faute de solde. Rechargez votre solde FeexPay (ou le solde Bank Transfer / Pay with Bank pour le Nigéria).', message.slice(0, 200)]); return new HttpError(503, 'fiat_unavailable'); }
   if (c === 'ERR_INVALID_PHONE_NUMBER') return new HttpError(400, 'invalid_phone');
   if (c === 'ERR_INVALID_AMOUNT') return new HttpError(400, 'amount_invalid');
   if (c === 'ERR_NETWORK_UNAVAILABLE' || c === 'NETWORK_UNAVAILABLE') return new HttpError(503, 'network_unavailable');
@@ -56,6 +57,8 @@ export function buildBody(m: Method, b: Body) {
   if (m.flow === 'coris') return { ...clean(base), otp: b.otp ?? '' };       // étape 1 : otp vide ; étape 2 : même requête avec le code
   return clean(base);
 }
+/** Appel générique (retraits, listes de banques) : même clé, mêmes erreurs que les encaissements. */
+export const feexCall = (path: string, init?: RequestInit) => call(path, init);
 export const initiate = async (m: Method, body: Record<string, any>) => normalizeInit(await call(REQ + m.id, { method: 'POST', body: JSON.stringify(body) }));
 export const bmoConfirm = async (reference: string, otp: string) => normalizeInit(await call(REQ + 'bmo/confirm', { method: 'POST', body: JSON.stringify({ reference, otp }) }));
 export const bmoCancel = async (reference: string) => { await call(REQ + 'bmo/cancel', { method: 'POST', body: JSON.stringify({ reference }) }); };

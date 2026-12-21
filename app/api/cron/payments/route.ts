@@ -6,6 +6,7 @@ import { notifyMerchant } from '@/lib/webhooks';
 import { notify } from '@/lib/audit';
 import { receiptPayment } from '@/lib/receipt-events';
 import { remindAbandonedLink } from '@/lib/link-reminder';
+import { runCaisseCron } from '@/lib/caisse/cron';
 import { info, warn } from '@/lib/log';
 // Filet de securite : relit aupres du prestataire les paiements restes "pending" (webhook manque) et expire les anciens.
 export async function GET(req: Request) {
@@ -20,6 +21,7 @@ export async function GET(req: Request) {
       else if (old) { await d.ref.update({ status: 'expired', updatedAt: FieldValue.serverTimestamp() }); expired++; }
     } catch (e) { warn('cron.payment_check_failed', { transactionId: d.id, message: (e as Error).message }); }
   }
-  await db.doc('system/cron_payments').set({ lastRun: now }); info('cron.payments_done', { checked, settled, expired, reminded });
-  return Response.json({ ok: true, checked, settled, expired, reminded });
+  const caisse = await runCaisseCron(now).catch(e => { warn('cron.caisse_failed', { message: (e as Error).message }); return null; });   // la caisse réutilise cette tâche (aucun cron en plus)
+  await db.doc('system/cron_payments').set({ lastRun: now }); info('cron.payments_done', { checked, settled, expired, reminded, caisse });
+  return Response.json({ ok: true, checked, settled, expired, reminded, caisse });
 }

@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useState } from 'react';
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { setTheme, type ThemeChoice } from '@/lib/theme';
 // Chemins : sur caisse.coinvera.me les pages sont à la racine (/app), sur le site principal elles sont sous /caisse (/caisse/app). La base vient du serveur (même rendu des deux côtés).
@@ -16,7 +16,10 @@ export const digits = (s?: string | null) => String(s ?? '').replace(/\D/g, '');
 /** Lien WhatsApp prêt à envoyer (gratuit : s'ouvre dans l'application WhatsApp du marchand). */
 export const waLink = (phone: string | null | undefined, text: string) => `https://wa.me/${digits(phone)}?text=${encodeURIComponent(text)}`;
 /** Marque : un « C » ouvert avec une pièce, sur un dégradé émeraude. */
-export const LogoMark = ({ size = 36 }: { size?: number }) => <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="cxg" x1="4" y1="2" x2="36" y2="38" gradientUnits="userSpaceOnUse"><stop stopColor="#22D8A0" /><stop offset="1" stopColor="#06774F" /></linearGradient></defs><rect width="40" height="40" rx="11.5" fill="url(#cxg)" /><path d="M26.6 13.6a9.4 9.4 0 1 0 0 12.8" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" fill="none" /><circle cx="27.6" cy="20" r="2.9" fill="#fff" /></svg>;
+export function LogoMark({ size = 36 }: { size?: number }) {
+  const g = 'cxg' + useId().replace(/[^\w-]/g, ''); // identifiant propre à chaque logo : un logo masqué ne doit pas effacer le dégradé des autres
+  return <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id={g} x1="4" y1="2" x2="36" y2="38" gradientUnits="userSpaceOnUse"><stop stopColor="#22D8A0" /><stop offset="1" stopColor="#06774F" /></linearGradient></defs><rect width="40" height="40" rx="11.5" fill={`url(#${g})`} /><path d="M26.6 13.6a9.4 9.4 0 1 0 0 12.8" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" fill="none" /><circle cx="27.6" cy="20" r="2.9" fill="#fff" /></svg>;
+}
 export function Logo({ small, mark }: { small?: boolean; mark?: boolean }) { return <span className="cx-logo"><LogoMark size={small ? 32 : 38} />{!mark && <span className="w"><b>La caisse</b>{!small && <small>par Coinvera</small>}</span>}</span>; }
 export function ThemeSwitch() {
   const [c, setC] = useState<ThemeChoice>('system');

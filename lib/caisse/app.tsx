@@ -42,7 +42,7 @@ function AppHeader({ me, out }: { me: Me; out: () => void }) {
   const [open, setOpen] = useState(false), s = me.shop;
   useEffect(() => { if (!open) return; const k = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false); document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k); }, [open]);
   return <header className="cx-bar"><div>
-    <CLink to="/app" className="mlogo" aria-label="Accueil"><Logo mark /></CLink>
+    <CLink to="/app" className="mlogo" aria-label="Accueil"><Logo small /></CLink>
     <div className="who"><b>{s.name}</b><span>{s.subActive ? `Formule ${PLAN_NAME[s.plan] ?? s.plan}${s.tester ? ' · compte de test' : ''}` : 'Abonnement à activer'}</span></div>
     <div className="cx-grow" />
     <div className="cx-hide-m"><ThemeSwitch /></div>

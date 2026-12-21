@@ -22,7 +22,7 @@ export default async function Home() {
   const ld = [{ '@context': 'https://schema.org', '@type': 'Organization', name: 'Coinvera', legalName: 'Coinvera LLC', url: SITE, logo: SITE + '/logo.png', sameAs: SOCIALS.map(x => x.url).filter(Boolean), email: 'support@coinvera.me', description: 'Passerelle de paiement : encaissez par carte Visa et Mastercard, retirez en USDT.' }, { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Coinvera', url: SITE, inLanguage: 'fr' },
     { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Coinvera', applicationCategory: 'FinanceApplication', operatingSystem: 'Web', url: SITE, description: 'Passerelle de paiement par carte avec API REST, plugin WooCommerce et retraits en USDT.' },
     { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }];
-  return <><Header />{ld.map((j, i) => <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(j) }} />)}
+  return <><Header />{ld.map((j, i) => <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(j).replace(/</g, '\\u003c') }} />)}
     <section className="hero on-dark"><BannerArt v={0} bare /><HeroBody tot={tot} docs={DOCS} /></section>
     <MomoBand fiat /><SeoBlock path="/" data={false} />
     <section className="sec slim"><div className="wrap" style={{ display: 'flex', justifyContent: 'space-between', gap: 18, flexWrap: 'wrap', alignItems: 'center' }}><CardLogos label="Paiements acceptés :" /><span className="mut">Retraits USDT · TRC20 · ERC20 · BEP20</span><span className="mut">Compte gratuit · Sans abonnement</span></div></section>

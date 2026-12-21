@@ -3,6 +3,7 @@ import { withdrawFee, COUNTRIES, customerPays, feeOf, slugify, caisseMethods, PL
 import { PAYOUT_METHODS } from '@/lib/caisse/payout';
 import { hasFeature, isTesterEmail } from '@/lib/caisse/config';
 import { parseProducts } from '@/lib/caisse/import';
+import { isPushEndpoint } from '@/lib/caisse/push';
 
 describe('caisse', () => {
   it('le marchand reçoit exactement le total : le client paie la commission et les frais', () => {
@@ -54,5 +55,11 @@ describe('caisse : formules et import', () => {
   });
   it('lit une liste de produits collée depuis WhatsApp', () => {
     expect(parseProducts('• Robe wax - 15 000 FCFA\nSac : 8500\nbonjour\n2) Chaussures 12.000f')).toEqual([{ name: 'Robe wax', price: 15000 }, { name: 'Sac', price: 8500 }, { name: 'Chaussures', price: 12000 }]);
+  });
+});
+describe('caisse : sécurité', () => {
+  it('notifications : seuls les services officiels sont contactés', () => {
+    expect(isPushEndpoint('https://fcm.googleapis.com/fcm/send/abc')).toBe(true);
+    for (const u of ['http://fcm.googleapis.com/x', 'https://169.254.169.254/latest', 'https://localhost/x', 'https://fcm.googleapis.com.evil.com/x', 'https://fcm.googleapis.com:8080/x']) expect(isPushEndpoint(u), u).toBe(false);
   });
 });

@@ -10,3 +10,8 @@
 - Alerte : e-mail (SUPPORT_EMAIL + REFILL_ALERT_EMAILS), notification dans la cloche de chaque admin, entrée dans `security_alerts`.
 - Déblocage : Administration › Alertes de sécurité (journalisé). Variable `SUPPORT_PHONE` = numéro affiché à l'utilisateur verrouillé.
 - Un compte n'est jamais verrouillé à cause des échecs d'un tiers : les attaques anonymes bloquent l'IP.
+
+## Filtre des adresses (proxy.ts)
+- Toute adresse contenant une signature d'attaque (script injecté, injection SQL ou NoSQL, `../`, double encodage, fichiers sensibles) reçoit directement la page « Accès refusé » (403 ; JSON `access_denied` pour l'API). Après plusieurs essais, l'IP est bloquée.
+- Le filtre couvre aussi les adresses contenant un point (`/.env`, `/wp-login.php`). Seuls les fichiers statiques connus y échappent.
+- Les contenus envoyés dans le corps des requêtes sont contrôlés par les schémas de chaque route, et échappés à l'affichage et dans les e-mails.

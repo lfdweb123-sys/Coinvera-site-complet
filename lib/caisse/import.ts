@@ -6,7 +6,7 @@ export function parseProducts(text: string): Parsed[] {
     const line = raw.replace(/^[\s•·*\-–—>\d.)]*?(?=\p{L})/u, '').trim(); if (!line) continue;
     const m = line.match(/^(.*?)[\s:;,\-–—=|]*\b(\d[\d\s.,\u202f\u00a0]*)\s*(?:fcfa|f\s?cfa|cfa|xof|xaf|ngn|naira|₦|f)?\s*$/iu); if (!m) continue;
     const name = m[1].replace(/[\s:;,\-–—=|]+$/g, '').trim().slice(0, 80); const price = Number(m[2].replace(/[\s.,\u202f\u00a0]/g, ''));
-    if (!name || !Number.isInteger(price) || price <= 0 || price > 5_000_000) continue;
+    if (!name || /[<>\u0000-\u001f\u007f]/.test(name) || !Number.isInteger(price) || price <= 0 || price > 5_000_000) continue;
     const k = name.toLowerCase(); if (seen.has(k)) continue; seen.add(k); out.push({ name, price });
   }
   return out;

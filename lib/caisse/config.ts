@@ -19,6 +19,8 @@ export const PLANS: Plan[] = [
   { id: 'pro', name: 'Pro', usd: 9, orders: null, products: null, features: ['reminders', 'stats', 'export', 'import'], inherits: 'Tout Essentiel, plus :', pitch: 'Pour développer votre activité.', highlights: ['Relances automatiques des impayés', 'Statistiques de ventes et meilleurs produits', 'Export des commandes (Excel, CSV)', 'Import de vos produits en une fois'] },
   { id: 'business', name: 'Business', usd: 19, orders: null, products: null, features: ['reminders', 'stats', 'export', 'import', 'brand', 'receipts'], inherits: 'Tout Pro, plus :', pitch: 'Pour une marque qui se démarque.', highlights: ['Catalogue à vos couleurs, avec message d’accueil', 'Confirmation de paiement envoyée au client par e-mail'] },
 ];
+/** Texte saisi par un utilisateur (nom, produit, message) : ni balise HTML ni caractère de contrôle. */
+export const SAFE_TEXT = /^[^<>\u0000-\u0008\u000b-\u001f\u007f]*$/;
 export const planOf = (id: unknown) => PLANS.find(p => p.id === id);
 export const SUB_DAYS = 30;
 export const WITHDRAW_MIN: Record<FiatCur, number> = { XOF: 1000, NGN: 2000 };

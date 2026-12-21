@@ -8,7 +8,7 @@ const h = vi.hoisted(() => {
 });
 vi.mock('@/lib/firebase-admin', () => ({ db: h.db, adminAuth: {} }));
 vi.mock('@/lib/admin-alert', () => ({ alertAdmins: async (s: string) => { h.mails.push(s); } }));
-import { onRejected, onAdminProbe, onRateLimited, blockIp, ipIsBlocked, unlockAccount, unblockIp, PROBE_RE, NO_FUNDS_LIMIT } from '@/lib/security';
+import { onRejected, onAdminProbe, onRateLimited, blockIp, ipIsBlocked, unlockAccount, unblockIp, PROBE_RE, isAttack, NO_FUNDS_LIMIT } from '@/lib/security';
 beforeEach(() => { h.store.clear(); for (const k of Object.keys(h.cols)) delete h.cols[k]; h.mails.length = 0; h.store.set('merchants/u1', { email: 'u@x.fr', status: 'active' }); h.store.set('admins/adm', { email: 'a@x.fr' }); });
 describe('verrouillage automatique', () => {
   it('sans aucun fonds, des actions nécessitant des fonds verrouillent le compte et préviennent l’admin', async () => {
@@ -41,5 +41,13 @@ describe('blocage d’adresse IP', () => {
   it('reconnaît les chemins de piratage classiques', () => {
     for (const p of ['/.env', '/wp-admin/x', '/.git/config', '/a/../../etc/passwd', '/phpmyadmin', '/a%00']) expect(PROBE_RE.test(p), p).toBe(true);
     for (const p of ['/dashboard', '/api/me', '/blog/environnement', '/pmax', '/pricing']) expect(PROBE_RE.test(p), p).toBe(false);
+  });
+});
+describe('adresses malveillantes', () => {
+  it('bloque les injections et la traversée de dossiers', () => {
+    for (const [p, q] of [['/pricing', "?q=1'%20OR%20'1'='1"], ['/blog', '?s=%3Cscript%3Ealert(1)%3C/script%3E'], ['/x', '?id=1+UNION+SELECT+password'], ['/api/me', '?a[$ne]=1'], ['/api/caisse/pays/a%2F..%2Fb', ''], ['/x', '?f=%252e%252e%252fetc'], ['/x', '?u=javascript:alert(1)'], ['/x', '?h=${jndi:ldap://a}'], ['/.env', '']]) expect(isAttack(p, q), p + q).toBe(true);
+  });
+  it('laisse passer les adresses normales', () => {
+    for (const [p, q] of [['/pricing', ''], ['/caisse/app/commandes', ''], ['/verification', '?next=%2Fdashboard%3Ftab%3Drental'], ['/blog', '?q=union+africaine+et+selection'], ['/caisse/p/AbC_123-xyz', '?pay=Ab12Cd34Ef56'], ['/.well-known/security.txt', ''], ['/helpcenter', "?q=l'argent+et+le+retrait"]]) expect(isAttack(p, q), p + q).toBe(false);
   });
 });

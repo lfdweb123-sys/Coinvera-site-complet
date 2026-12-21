@@ -17,7 +17,7 @@ import { notifyShop } from './push';
 import { CAISSE_URL } from './url';
 // Encaissements FeexPay de la caisse (collection caisse_pays) : 'order' = un client paie une commande ; 'sub' = le marchand paie son abonnement.
 // Règle de sécurité identique au reste du site : un webhook n'est qu'un signal, on ne crédite qu'après relecture du statut chez FeexPay, et une seule fois (transaction + écriture comptable à identifiant fixe).
-const pref = (id: string) => db.doc(`caisse_pays/${id}`);
+const pref = (id: string) => { if (!/^[A-Za-z0-9]{10,40}$/.test(id)) throw new HttpError(404, 'not_found'); return db.doc(`caisse_pays/${id}`); };
 const END = ['paid', 'failed', 'rejected', 'closed', 'review', 'unknown'];
 const BMO_MS = 3 * 60_000;
 export type PayIn = { kind: 'order' | 'sub'; shop: Shop; targetId: string; methodId: string; phone?: string; otp?: string; bankCode?: string; city?: string; zip?: string; payerName: string; payerEmail?: string; amount: number; credit: number; meta?: Record<string, any> };
@@ -30,6 +30,7 @@ function payBody(m: Method, id: string, o: Record<string, any>, back: string, ot
 }
 const backOf = (o: Record<string, any>, id: string) => `${CAISSE_URL}/${o.kind === 'order' ? 'p/' + o.targetId : 'app/abonnement'}?pay=${id}`;
 export async function startPay(i: PayIn) {
+  if (i.kind === 'order' && i.shop.status !== 'active') throw new HttpError(409, 'caisse_shop_closed');
   const m = caisseMethods(i.shop.cc).find(x => x.id === i.methodId); if (!m) throw new HttpError(400, 'caisse_method');
   if (i.amount < m.min) throw new HttpError(400, 'amount_too_low'); if (i.amount > m.max) throw new HttpError(400, 'amount_too_high');
   let phone: string | null = null; if (needsPhone(m)) { phone = normalizePhone(m, i.phone ?? ''); if (!phone) throw new HttpError(400, 'invalid_phone'); }

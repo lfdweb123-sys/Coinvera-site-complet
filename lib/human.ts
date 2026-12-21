@@ -18,7 +18,7 @@ export async function checkHuman(v: string | undefined | null, now = Date.now())
   let d = 0; for (let i = 0; i < good.length; i++) d |= good.charCodeAt(i) ^ s.charCodeAt(i); return d === 0;   // comparaison à durée constante
 }
 // Redirection « next » : uniquement un chemin interne du site (jamais une URL externe, jamais une boucle vers la vérification ou l'API).
-export const safeNext = (n?: string | null) => (!n || !n.startsWith('/') || n.startsWith('//') || n.startsWith('/\\') || /[\r\n]/.test(n) || /^\/(verification|api)(\/|\?|$)/.test(n)) ? '/' : n;
+export const safeNext = (n?: string | null) => (!n || !n.startsWith('/') || n.startsWith('//') || n.startsWith('/\\') || /[\u0000-\u001f\u007f\\]/.test(n) || /^\/(verification|api)(\/|\?|$)/.test(n)) ? '/' : n;
 // Moteurs de recherche et aperçus de partage : ils ne passent pas le défi, sinon le site disparaîtrait de Google. (L'identifiant du navigateur peut être imité : c'est le compromis habituel.)
 export const BOT_UA = /googlebot|google-inspectiontool|storebot-google|adsbot-google|mediapartners-google|bingbot|bingpreview|duckduckbot|slurp|baiduspider|yandexbot|applebot|facebookexternalhit|facebot|twitterbot|linkedinbot|whatsapp|telegrambot|discordbot|slackbot|pinterestbot/i;
 export function needsGate(r: { method: string; path: string; host: string; ua?: string | null; dest?: string | null; accept?: string | null; rsc?: boolean }) {

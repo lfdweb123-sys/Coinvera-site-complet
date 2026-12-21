@@ -85,6 +85,18 @@ export async function onRateLimited(key: string) {
 export const onAdminProbe = (uid: string, path = '') => lockAccount(uid, 'admin_probe', 'Appel d’une fonction d’administration sans en avoir le droit. ' + path);
 /** Chemin sensible demandé par un visiteur (.env, .git, wp-admin, ../…) : blocage de l'adresse après quelques essais. */
 export const PROBE_RE = /(^|\/)(\.env[^/]*|\.git|\.svn|\.aws|\.ssh|\.htaccess|\.DS_Store|wp-admin|wp-login\.php|wp-content|wp-includes|xmlrpc\.php|phpmyadmin|pma|cgi-bin|vendor\/phpunit|etc\/passwd|boot\.ini|actuator|server-status|config\.php|backup\.(zip|sql|tar)|id_rsa)(?=[/.?]|$)|\.\.(\/|%2f|\\|%5c)|%00|<script/i;
+/** Signatures d'attaque dans une adresse (chemin ou paramètres) : script injecté, injection SQL ou NoSQL, traversée de dossiers, Log4Shell. Volontairement précises pour ne jamais bloquer une recherche normale. */
+const INJECT_RE = /<\s*\/?\s*(script|iframe|object|embed|svg)\b|javascript\s*:|\bon(error|load|click|mouseover|focus)\s*=|\bunion\b[\s+*\/()]+(all[\s+*\/()]+)?select\b|['"`]\s*\)?\s*\b(or|and)\b\s+['"`]?\w+['"`]?\s*=\s*['"`]?\w+|;\s*(drop|delete|truncate|alter)\s+(table|from)\b|\b(sleep|benchmark|pg_sleep)\s*\(\s*\d|information_schema|\[\$(ne|gt|gte|lt|where|regex|in|nin|or|and)\]|\$where\b|\$\{jndi:|\.\.[\/\\]|\u0000/i;
+/** Adresse malveillante ? Décodée jusqu'à deux fois (double encodage). Dans le CHEMIN, une barre oblique encodée (%2F, %5C) est toujours refusée : elle servirait à viser un autre document. */
+export function isAttack(path: string, search = ''): boolean {
+  if (PROBE_RE.test(path) || PROBE_RE.test(search) || /%2f|%5c/i.test(path)) return true;
+  for (const part of [path, search.replace(/\+/g, ' ')]) {
+    let v = part;
+    for (let i = 0; i < 2; i++) { try { v = decodeURIComponent(v); } catch { if (i === 0 && part === path) return true; break; } if (INJECT_RE.test(v)) return true; }
+    if (INJECT_RE.test(part)) return true;
+  }
+  return false;
+}
 export async function onProbe(ip: string, path: string) {
   try { if (await bump('probe_' + ip, PROBE_WINDOW_MIN) >= PROBE_LIMIT) await blockIp(ip, 'scan', 'Chemins sensibles demandés : ' + path.slice(0, 120)); } catch { /* ignoré */ }
 }

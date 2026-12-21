@@ -12,7 +12,7 @@ describe('cookie humain', () => {
 });
 describe('safeNext', () => {
   it('ne garde que les chemins internes', () => {
-    expect(safeNext('/pricing?x=1')).toBe('/pricing?x=1'); expect(safeNext('//evil.com')).toBe('/'); expect(safeNext('https://evil.com')).toBe('/'); expect(safeNext('/\\evil.com')).toBe('/');
+    expect(safeNext('/pricing?x=1')).toBe('/pricing?x=1'); expect(safeNext('//evil.com')).toBe('/'); expect(safeNext('https://evil.com')).toBe('/'); expect(safeNext('/\t/evil.com')).toBe('/'); expect(safeNext('/\\evil.com')).toBe('/');
     expect(safeNext('/verification?next=/')).toBe('/'); expect(safeNext('/api/x')).toBe('/'); expect(safeNext(null)).toBe('/');
   });
 });

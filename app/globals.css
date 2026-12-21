@@ -634,3 +634,9 @@ nav.side a.it.guide-hl{outline:2px solid var(--brand);outline-offset:-2px;border
 .otp-pw{display:flex;justify-content:center}.otp-paste{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:8px 10px;margin:2px 0 4px;min-height:40px;font:inherit;font-size:14px;font-weight:600;color:var(--brand,#3b5bdb);cursor:pointer;border-radius:10px}.otp-paste:hover{text-decoration:underline}.otp-paste:focus-visible{outline:2px solid currentColor;outline-offset:2px}.otp-paste:disabled{opacity:.5;cursor:default;text-decoration:none}.otp-paste-m{margin:0 0 6px;text-align:center;font-size:13px;color:var(--mut)}
 /* Coinvera AI : message prêt à envoyer au support / à l'administrateur */
 .ai-contact{display:grid;gap:8px;margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card,transparent);min-width:0}.ai-contact.ok{color:var(--ok,#0a7d4b)}.ai-contact textarea{resize:vertical;min-height:96px}.ai-contact-b{display:flex;gap:8px;flex-wrap:wrap}.ai-contact-b .btn{flex:1 1 140px}
+/* Coinvera AI : actions sous chaque message */
+.ai-turn{display:flex;flex-direction:column;gap:4px}.ai-turn.u{align-items:flex-end}.ai-turn .ai-m{max-width:100%}.ai-turn.u .ai-m{width:100%}
+.ai-acts{display:flex;gap:4px}.ai-turn.a .ai-acts{padding-left:34px}
+.ai-act{display:grid;justify-items:center;gap:2px;min-width:48px;padding:0;border:0;background:none;color:var(--mut);cursor:pointer;font:500 10px Inter,sans-serif;text-transform:lowercase}
+.ai-act i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--bg)}.ai-act:hover i,.ai-act.on i{color:var(--brand);border-color:var(--brand)}.ai-act.on{color:var(--brand)}.ai-act:disabled{opacity:.45;cursor:default}
+.ai-edit{display:grid;gap:8px;width:86%}.ai-edit textarea{width:100%;resize:vertical;font-size:14.5px}.ai-edit>div{display:flex;gap:8px;justify-content:flex-end}

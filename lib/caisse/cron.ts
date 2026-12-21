@@ -8,6 +8,7 @@ import { pollPayouts } from './payout';
 import { notifyShop } from './push';
 import { CAISSE_URL } from './url';
 import type { Shop } from './shop';
+import { hasFeature } from './config';
 const H = 3600_000;
 // Rappels au client : 1 h, 24 h puis 72 h après la commande, par e-mail uniquement (pas de WhatsApp payant). Au plus 3, jamais pour une commande payée ou annulée.
 const AFTER = [1 * H, 24 * H, 72 * H];
@@ -25,7 +26,7 @@ export async function runCaisseCron(now = Date.now()) {
   try {
     const orders = (await db.collection('caisse_orders').where('status', '==', 'unpaid').limit(300).get()).docs; const shops = new Map<string, Shop>();
     for (const d of orders) { const o = d.data(); const n = o.reminders ?? 0; if (n >= AFTER.length || !o.customer?.email || now - o.createdAt < AFTER[n] || now - (o.lastReminderAt ?? 0) < 30 * 60_000) continue;
-      let s = shops.get(o.shopId); if (!s) { s = (await db.doc(`caisse_shops/${o.shopId}`).get()).data() as Shop; shops.set(o.shopId, s); } if (!s || s.status !== 'active') continue;
+      let s = shops.get(o.shopId); if (!s) { s = (await db.doc(`caisse_shops/${o.shopId}`).get()).data() as Shop; shops.set(o.shopId, s); } if (!s || s.status !== 'active' || (s.subUntil ?? 0) < now || !hasFeature(s.plan, 'reminders')) continue;   // relances automatiques : formules Pro et Business
       try { if (await remindOrder(d.id, o, s)) reminded++; } catch (e) { warn('caisse.remind_failed', { id: d.id, message: (e as Error).message }); } }
   } catch (e) { warn('caisse.cron_remind_failed', { message: (e as Error).message }); }
   try {   // abonnement : prévenir 3 jours avant l'échéance, puis à l'expiration (une fois chacun)

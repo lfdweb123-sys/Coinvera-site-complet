@@ -1,23 +1,10 @@
-'use client';
-import { use, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Minus, Plus, ShoppingBag } from 'lucide-react';
-import { papi, Loader } from '@/lib/caisse/app';
-import { Logo, ThemeSwitch, fmt, useBase } from '@/lib/caisse/ui';
-import { CAISSE_ERR } from '@/lib/caisse/errors';
-export default function Catalogue({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = use(params), r = useRouter(), base = useBase(); const [s, setS] = useState<any>(null), [err, setErr] = useState(''), [cart, setCart] = useState<Record<string, number>>({}), [c, setC] = useState({ name: '', phone: '', email: '' }), [busy, setBusy] = useState(false), [e2, setE2] = useState(''), [co, setCo] = useState(false);
-  useEffect(() => { papi(`/api/caisse/public/shop/${slug}`).then(setS).catch(e => setErr(e?.status === 404 ? 'Boutique introuvable.' : 'Service momentanément indisponible.')); }, [slug]);
-  if (!s && !err) return <Loader />;
-  if (err) return <div className="cx-pay"><div className="box"><div className="cx-card cx-err">{err}</div></div></div>;
-  const lines = s.products.filter((p: any) => cart[p.id]), total = lines.reduce((a: number, p: any) => a + p.price * cart[p.id], 0), count = lines.reduce((a: number, p: any) => a + cart[p.id], 0);
-  const set = (id: string, d: number) => setCart(x => { const n = Math.max(0, Math.min(99, (x[id] ?? 0) + d)); const y = { ...x }; if (n) y[id] = n; else delete y[id]; return y; });
-  const order = async (e: React.FormEvent) => { e.preventDefault(); setBusy(true); setE2(''); try { const o = await papi(`/api/caisse/public/shop/${slug}/order`, { method: 'POST', body: JSON.stringify({ customerName: c.name, customerPhone: c.phone || undefined, customerEmail: c.email || undefined, lines: lines.map((p: any) => ({ productId: p.id, qty: cart[p.id] })) }) }); r.push(`${base}/p/${o.id}`); } catch (x: any) { setE2(CAISSE_ERR[x.message] ?? 'Impossible de passer la commande. Réessayez.'); setBusy(false); } };
-  return <div className="cx-pay" style={{ paddingBottom: 120 }}><div className="cx-row" style={{ width: '100%', maxWidth: 720, justifyContent: 'space-between' }}><Logo small /><ThemeSwitch /></div>
-    <div className="box" style={{ maxWidth: 720 }}><div><h1 style={{ fontSize: 30 }}>{s.name}</h1><p className="cx-mut">Choisissez vos articles, puis payez par mobile money.</p></div>
-      {!s.open ? <div className="cx-warnb">Cette boutique n’accepte pas de commandes pour le moment.</div> : !s.products.length ? <div className="cx-card cx-mut">Aucun produit disponible.</div> :
-        <div className="cx-card"><div className="cx-list">{s.products.map((p: any) => <div className="cx-item" key={p.id}><div className="t"><b>{p.name}</b><span className="cx-mut cx-sm">{fmt(p.price)} {s.label}</span></div><div className="cx-qty">{cart[p.id] ? <><button onClick={() => set(p.id, -1)} aria-label="Moins"><Minus size={14} /></button><b style={{ minWidth: 24, textAlign: 'center' }}>{cart[p.id]}</b></> : null}<button onClick={() => set(p.id, 1)} aria-label={`Ajouter ${p.name}`}><Plus size={14} /></button></div></div>)}</div></div>}</div>
-    {count > 0 && <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, padding: '12px 16px calc(12px + env(safe-area-inset-bottom))', background: 'var(--nav)', backdropFilter: 'blur(12px)', borderTop: '1px solid var(--line)', display: 'flex', justifyContent: 'center' }}><button className="cx-btn p" style={{ width: '100%', maxWidth: 720 }} onClick={() => setCo(true)}><ShoppingBag size={18} />Commander · {fmt(total)} {s.label}</button></div>}
-    {co && <div className="cx-sheet" onMouseDown={e => e.target === e.currentTarget && setCo(false)}><div role="dialog" aria-modal="true" aria-label="Vos informations"><h3>Vos informations</h3><form className="cx-form" onSubmit={order}><label className="cx-lab">Votre nom<input className="cx-in" required maxLength={80} value={c.name} onChange={e => setC({ ...c, name: e.target.value })} autoComplete="name" /></label><label className="cx-lab">Téléphone WhatsApp (facultatif)<input className="cx-in" inputMode="tel" value={c.phone} onChange={e => setC({ ...c, phone: e.target.value })} autoComplete="tel" /></label><label className="cx-lab">E-mail (facultatif)<input className="cx-in" type="email" value={c.email} onChange={e => setC({ ...c, email: e.target.value })} autoComplete="email" /></label>
-      <div className="cx-total"><span>Total</span><span>{fmt(total)} {s.label}</span></div>{e2 && <div className="cx-err" role="alert">{e2}</div>}<button className="cx-btn p w" disabled={busy}>{busy ? 'Un instant…' : 'Continuer vers le paiement'}</button><button type="button" className="cx-btn g w" onClick={() => setCo(false)}>Retour</button></form></div></div>}</div>;
+import type { Metadata } from 'next';
+import { db } from '@/lib/firebase-admin';
+import Catalogue from './client';
+// Le lien d'un catalogue affiche le nom de la boutique (onglet, aperçu WhatsApp), pas celui du site.
+async function shopName(slug: string) { try { if (!/^[a-z0-9-]{1,40}$/.test(slug)) return null; const u = (await db.doc(`caisse_slugs/${slug}`).get()).data(); if (!u) return null; const s = (await db.doc(`caisse_shops/${u.uid}`).get()).data(); return s && s.status === 'active' ? String(s.name) : null; } catch { return null; } }
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const n = await shopName((await params).slug); if (!n) return { title: { absolute: 'Boutique' }, robots: { index: false } };
+  return { title: { absolute: n }, description: `Commandez chez ${n} et payez en ligne par mobile money ou carte.`, applicationName: n, openGraph: { title: n, siteName: n, description: `Commandez chez ${n} et payez en ligne.`, type: 'website' }, twitter: { card: 'summary', title: n }, appleWebApp: { title: n } };
 }
+export default function Page({ params }: { params: Promise<{ slug: string }> }) { return <Catalogue params={params} />; }

@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { z } from 'zod';
 import { db } from '../firebase-admin';
 import { HttpError } from '../auth';
-import { ORDER_MAX, ORDER_MIN, customerPays, feeOf, planOf } from './config';
+import { hasFeature, ORDER_MAX, ORDER_MIN, customerPays, feeOf, planOf } from './config';
 import { caisseSettings, shopRef, subActive, type Shop } from './shop';
 import { caisseMethods } from './config';
 import { methodView } from '../fiat/methods';
@@ -38,6 +38,6 @@ export async function publicOrder(id: string) {
   if (!/^[A-Za-z0-9_-]{8,40}$/.test(id)) throw new HttpError(404, 'not_found'); const o = (await db.doc(`caisse_orders/${id}`).get()).data(); if (!o) throw new HttpError(404, 'not_found');
   const s = (await shopRef(o.shopId).get()).data() as Shop | undefined; if (!s) throw new HttpError(404, 'not_found'); const st = await caisseSettings();
   const pay = customerPays(o.total, st.commissionBps, st.feeBps);
-  return { id, shop: { name: s.name, cc: s.cc }, no: o.no, status: o.status, cur: o.cur, label: o.cur === 'XOF' ? 'FCFA' : 'NGN', total: o.total, fee: pay - o.total, pay, items: o.items, customerName: o.customer?.name ?? '', methods: caisseMethods(s.cc).filter(m => pay >= m.min && pay <= m.max).map(methodView), paidAt: o.paidAt ?? null };
+  return { id, shop: { name: s.name, cc: s.cc, brandColor: hasFeature(s.plan, 'brand') && subActive(s) ? s.brandColor ?? null : null }, no: o.no, status: o.status, cur: o.cur, label: o.cur === 'XOF' ? 'FCFA' : 'NGN', total: o.total, fee: pay - o.total, pay, items: o.items, customerName: o.customer?.name ?? '', methods: caisseMethods(s.cc).filter(m => pay >= m.min && pay <= m.max).map(methodView), paidAt: o.paidAt ?? null };
 }
 export { feeOf };

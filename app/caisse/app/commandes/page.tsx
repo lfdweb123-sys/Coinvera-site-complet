@@ -1,10 +1,10 @@
 'use client';
 import { useState } from 'react';
-import { Link2, Mail, MessageCircle, Search, XCircle } from 'lucide-react';
-import { api, msg } from '@/lib/client';
+import { Download, Link2, Lock, Mail, MessageCircle, Search, X, XCircle } from 'lucide-react';
+import { api, auth, msg } from '@/lib/client';
 import { useCaisse } from '@/lib/caisse/app';
 import { useApi } from '@/lib/caisse/data';
-import { CLink, copy, fmt, timeFr, waLink } from '@/lib/caisse/ui';
+import { CLink, copy, fmt, initial, timeFr, waLink } from '@/lib/caisse/ui';
 import { Empty, Head, OrderBadge, Sheet, Skeleton } from '@/lib/caisse/bits';
 const TABS = [['all', 'Toutes'], ['unpaid', 'À payer'], ['paid', 'Payées'], ['cancelled', 'Annulées']] as const;
 export default function Commandes() {
@@ -12,11 +12,13 @@ export default function Commandes() {
   const list = (data?.items ?? []).filter(o => (tab === 'all' || o.status === tab) && (!q || `${o.customer?.name} ${o.no}`.toLowerCase().includes(q.toLowerCase())));
   const url = (o: any) => `${data?.base}/p/${o.id}`;
   const act = async (o: any, action: 'cancel' | 'remind') => { if (action === 'cancel' && !confirm('Annuler cette commande ?')) return; setBusy(true); try { await api(`/api/caisse/orders/${o.id}`, { method: 'POST', body: JSON.stringify({ action }) }); toast(action === 'cancel' ? 'Commande annulée' : 'Relance envoyée par e-mail'); setSel(null); reload(); } catch (e) { toast(msg(e)); } setBusy(false); };
-  return <><Head title="Commandes" sub={`${data?.items.length ?? 0} commande(s) au total.`}><CLink to="/app/vendre" className="cx-btn p">Nouvelle vente</CLink></Head>
-    <div className="cx-tabs" role="tablist">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={'cx-tab' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}>{l}</button>)}</div>
-    <div style={{ position: 'relative', marginBottom: 14 }}><Search size={18} style={{ position: 'absolute', left: 14, top: 15, color: 'var(--mut)' }} aria-hidden="true" /><input className="cx-in" style={{ paddingLeft: 42 }} placeholder="Rechercher un client ou un numéro" value={q} onChange={e => setQ(e.target.value)} aria-label="Rechercher" /></div>
+  const all = data?.items ?? [], count = (k: string) => k === 'all' ? all.length : all.filter(o => o.status === k).length, canExport = s.features.includes('export');
+  const exportCsv = async () => { if (!canExport) return toast('L’export est disponible avec la formule Pro.'); try { const t = await auth.currentUser?.getIdToken(); const r = await fetch('/api/caisse/orders/export', { headers: { Authorization: `Bearer ${t}` } }); if (!r.ok) throw new Error(); const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = `commandes-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); URL.revokeObjectURL(a.href); } catch { toast('Export impossible pour le moment'); } };
+  return <><Head title="Commandes" sub={`${all.length} commande${all.length > 1 ? 's' : ''} au total.`}><button className="cx-btn" onClick={exportCsv}>{canExport ? <Download size={18} /> : <Lock size={16} />}Exporter</button></Head>
+    <div className="cx-tools"><div className="cx-seg" role="tablist" aria-label="Filtrer les commandes">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><span>{l}</span><i>{count(k)}</i></button>)}</div>
+      <div className="cx-search"><Search size={18} aria-hidden="true" /><input className="cx-in" placeholder="Rechercher un client ou un numéro de commande" value={q} onChange={e => setQ(e.target.value)} aria-label="Rechercher" />{q && <button onClick={() => setQ('')} aria-label="Effacer la recherche"><X size={18} /></button>}</div></div>
     {error && <div className="cx-err">{error}</div>}
-    <section className="cx-card">{loading ? <Skeleton /> : !list.length ? <Empty text="Aucune commande ici." /> : <div className="cx-list">{list.map(o => <button key={o.id} className="cx-item" style={{ background: 'none', border: 0, borderTop: '1px solid var(--line)', width: '100%', cursor: 'pointer', textAlign: 'left' }} onClick={() => setSel(o)}><div className="t"><b>{o.customer?.name}</b><span className="cx-mut cx-sm">N° {o.no} · {timeFr(o.createdAt)}{o.source === 'catalogue' ? ' · catalogue' : ''}</span></div><div className="r"><b>{fmt(o.total)} {s.label}</b><OrderBadge s={o.status} /></div></button>)}</div>}</section>
+    <section className="cx-card" style={{ padding: '6px 20px' }}>{loading ? <Skeleton /> : !list.length ? <Empty text={q ? 'Aucune commande ne correspond à votre recherche.' : 'Aucune commande ici.'} /> : <div className="cx-list">{list.map(o => <button key={o.id} className="cx-item" style={{ background: 'none', border: 0, borderTop: '1px solid var(--line)', width: '100%', cursor: 'pointer', textAlign: 'left' }} onClick={() => setSel(o)}><span className="cx-av">{initial(o.customer?.name)}</span><div className="cx-t"><b>{o.customer?.name}</b><span className="cx-mut cx-sm">N° {o.no} · {timeFr(o.createdAt)}{o.source === 'catalogue' ? ' · catalogue' : ''}</span></div><div className="cx-r"><b>{fmt(o.total)} {s.label}</b><OrderBadge s={o.status} /></div></button>)}</div>}</section>
     {sel && <Sheet title={`Commande n° ${sel.no}`} onClose={() => setSel(null)}>
       <div className="cx-row" style={{ justifyContent: 'space-between' }}><b>{sel.customer?.name}</b><OrderBadge s={sel.status} /></div>
       <div className="cx-list">{sel.items.map((i: any, k: number) => <div className="cx-item" key={k}><span>{i.qty} × {i.name}</span><b>{fmt(i.price * i.qty)} {s.label}</b></div>)}</div>

@@ -1,6 +1,7 @@
 // Messages d'erreur de la caisse (sûrs côté navigateur).
 export const CAISSE_ERR: Record<string, string> = {
   caisse_card_info: 'Pour payer par carte, indiquez un e-mail valide, votre ville et votre code postal.', not_awaiting_code: 'Ce paiement n’attend pas de code.', invalid_otp: 'Code incorrect ou expiré. Recommencez le paiement.', too_many_attempts: 'Trop d’essais. Recommencez le paiement.',
+  caisse_plan_feature: 'Cette fonction fait partie d’une formule supérieure. Changez de formule dans Abonnement.', caisse_import_empty: 'Aucun produit reconnu. Écrivez un produit par ligne, par exemple : Robe wax - 15000.',
   caisse_no_shop: 'Créez d’abord votre boutique.', caisse_exists: 'Votre boutique existe déjà.', caisse_country: 'La caisse n’est pas encore disponible dans ce pays.', caisse_slug_taken: 'Ce nom de boutique est déjà pris : choisissez-en un autre.',
   caisse_subscription_required: 'Un abonnement actif est nécessaire pour cette action. Choisissez une formule dans Abonnement.', caisse_suspended: 'Cette boutique est suspendue. Contactez le support.',
   caisse_plan_orders: 'La limite mensuelle de commandes de votre formule est atteinte. Passez à la formule supérieure.', caisse_plan_products: 'La limite de produits de votre formule est atteinte. Passez à la formule supérieure.',

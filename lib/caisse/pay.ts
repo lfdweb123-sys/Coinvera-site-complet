@@ -10,7 +10,7 @@ import { liveRate } from '../fiat/rates';
 import { FIAT_DEFAULTS, fmtLocal, quoteLocal } from '../fiat/quote';
 import { banks, bmoCancel, bmoConfirm, buildBody, history, initiate, initiateCard, statusOf, type Init } from '../fiat/feexpay';
 import { needsPhone, normalizePhone, type Method } from '../fiat/methods';
-import { PAY_VALID_MS, SUB_DAYS, WATCH_MS, caisseMethodById, caisseMethods, customerPays, planOf, type PlanId } from './config';
+import { hasFeature, PAY_VALID_MS, SUB_DAYS, WATCH_MS, caisseMethodById, caisseMethods, customerPays, planOf, type PlanId } from './config';
 import { caisseSettings, shopRef, type Shop } from './shop';
 import { postWallet } from './ledger';
 import { notifyShop } from './push';
@@ -122,9 +122,14 @@ export async function creditPay(id: string): Promise<boolean> {
   const shop = (await shopRef(a.shopId).get()).data() as Shop;
   if (a.dup) { await alertAdmins('Caisse : double paiement d’une commande', ['Un client a payé deux fois la même commande : le second paiement n’a pas été crédité et doit être remboursé.'], [['Paiement', id], ['Commande', a.targetId]]); return true; }
   info('caisse.credited', { payId: id, kind: a.kind, shopId: a.shopId, amount: a.amount });
+  if (a.kind === 'order' && hasFeature(shop.plan, 'receipts')) await receipt(a.targetId, shop).catch(e => warn('caisse.receipt_failed', { id: a.targetId, message: (e as Error).message }));   // formule Business : confirmation e-mail au client, uniquement après un vrai paiement
   if (a.kind === 'order') await notifyShop(a.shopId, { title: 'Paiement reçu', body: `Commande n° ${a.orderNo} payée : ${fmtLocal(a.credit)} ${a.cur === 'XOF' ? 'FCFA' : 'NGN'} ajoutés à votre portefeuille.`, url: '/app/commandes', email: shop.email, name: shop.name });
   else await notifyShop(a.shopId, { title: 'Abonnement activé', body: `Formule ${planOf(a.plan)?.name} active jusqu’au ${new Date(a.until!).toLocaleDateString('fr-FR')}.`, url: '/app/abonnement', email: shop.email, name: shop.name });
   return true;
+}
+async function receipt(orderId: string, shop: Shop) {
+  const o = (await db.doc(`caisse_orders/${orderId}`).get()).data(); if (!o || o.status !== 'paid' || !o.customer?.email || !process.env.BREVO_API_KEY || !process.env.SUPPORT_EMAIL) return;
+  await sendMail(o.customer.email, `Paiement confirmé : ${shop.name}`, simpleEmail({ title: `Paiement confirmé : ${fmtLocal(o.total)} ${shop.cur === 'XOF' ? 'FCFA' : 'NGN'}`, highlight: `${fmtLocal(o.total)} ${shop.cur === 'XOF' ? 'FCFA' : 'NGN'}`, name: greetName(o.customer.name, o.customer.email), paragraphs: [`${shop.name} a bien reçu votre paiement. Merci !`], rows: [['Boutique', shop.name], ['Commande', `n° ${o.no}`], ['Articles', (o.items ?? []).map((i: any) => `${i.qty} × ${i.name}`).join(', ').slice(0, 300)]] }));
 }
 /** Signal du webhook FeexPay : on retrouve le paiement par sa référence puis on relit le statut à la source. Faux = référence inconnue de la caisse. */
 export async function onCaisseWebhook(reference: string) {

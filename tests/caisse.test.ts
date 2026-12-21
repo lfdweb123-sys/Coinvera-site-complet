@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { withdrawFee, COUNTRIES, customerPays, feeOf, slugify, caisseMethods, PLANS } from '@/lib/caisse/config';
 import { PAYOUT_METHODS } from '@/lib/caisse/payout';
+import { hasFeature, isTesterEmail } from '@/lib/caisse/config';
+import { parseProducts } from '@/lib/caisse/import';
 
 describe('caisse', () => {
   it('le marchand reçoit exactement le total : le client paie la commission et les frais', () => {
@@ -35,5 +37,22 @@ describe('caisse', () => {
     expect(withdrawFee(10_000, 200)).toBe(200);
     expect(withdrawFee(1_001, 200)).toBe(21);
     expect(withdrawFee(5_000, 0)).toBe(0);
+  });
+});
+
+describe('caisse : formules et import', () => {
+  it('seules les formules prévues ouvrent les fonctions avancées', () => {
+    expect(hasFeature('essentiel', 'stats')).toBe(false);
+    expect(hasFeature('pro', 'stats')).toBe(true);
+    expect(hasFeature('pro', 'brand')).toBe(false);
+    expect(hasFeature('business', 'brand')).toBe(true);
+    expect(hasFeature(null, 'export')).toBe(false);
+  });
+  it('seul le compte de test désigné obtient Business sans payer', () => {
+    expect(isTesterEmail('ServicesComeUp123@gmail.com')).toBe(true);
+    expect(isTesterEmail('autre@gmail.com')).toBe(false);
+  });
+  it('lit une liste de produits collée depuis WhatsApp', () => {
+    expect(parseProducts('• Robe wax - 15 000 FCFA\nSac : 8500\nbonjour\n2) Chaussures 12.000f')).toEqual([{ name: 'Robe wax', price: 15000 }, { name: 'Sac', price: 8500 }, { name: 'Chaussures', price: 12000 }]);
   });
 });

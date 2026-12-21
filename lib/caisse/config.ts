@@ -11,12 +11,13 @@ export type CountryInfo = { cc: string; name: string; cur: FiatCur; label: 'FCFA
 export const COUNTRIES: CountryInfo[] = [...new Set(METHODS.map(m => m.cc))].filter(cc => caisseMethods(cc).length).map(cc => { const m = caisseMethods(cc)[0]; return { cc, name: m.country, cur: m.cur, label: m.label, dial: m.dial ?? null }; });
 export const countryOf = (cc: string) => COUNTRIES.find(c => c.cc === cc);
 export type PlanId = 'essentiel' | 'pro' | 'business';
-export type Plan = { id: PlanId; name: string; usd: number; orders: number | null; products: number | null; pitch: string };
-// Aucun accès gratuit : un abonnement actif est obligatoire pour créer des commandes, des produits et recevoir des paiements de clients via le catalogue.
+export type Feature = 'reminders' | 'stats' | 'export' | 'import' | 'brand' | 'receipts';
+export type Plan = { id: PlanId; name: string; usd: number; orders: number | null; products: number | null; pitch: string; features: Feature[]; highlights: string[]; inherits?: string };
+// Aucun accès gratuit : un abonnement actif est obligatoire. Les formules se distinguent par leurs fonctions, pas par des plafonds de ventes ou de produits.
 export const PLANS: Plan[] = [
-  { id: 'essentiel', name: 'Essentiel', usd: 4, orders: 100, products: 30, pitch: 'Pour démarrer : 100 commandes par mois, 30 produits.' },
-  { id: 'pro', name: 'Pro', usd: 9, orders: 600, products: 300, pitch: 'Pour une boutique active : 600 commandes par mois, 300 produits.' },
-  { id: 'business', name: 'Business', usd: 19, orders: null, products: null, pitch: 'Sans limite de commandes ni de produits.' },
+  { id: 'essentiel', name: 'Essentiel', usd: 4, orders: null, products: null, features: [], pitch: 'Tout pour encaisser sereinement.', highlights: ['Ventes et produits illimités', 'Liens de paiement mobile money et carte', 'Catalogue en ligne à partager', 'Portefeuille et retrait automatique', 'Alertes de paiement sur téléphone'] },
+  { id: 'pro', name: 'Pro', usd: 9, orders: null, products: null, features: ['reminders', 'stats', 'export', 'import'], inherits: 'Tout Essentiel, plus :', pitch: 'Pour développer votre activité.', highlights: ['Relances automatiques des impayés', 'Statistiques de ventes et meilleurs produits', 'Export des commandes (Excel, CSV)', 'Import de vos produits en une fois'] },
+  { id: 'business', name: 'Business', usd: 19, orders: null, products: null, features: ['reminders', 'stats', 'export', 'import', 'brand', 'receipts'], inherits: 'Tout Pro, plus :', pitch: 'Pour une marque qui se démarque.', highlights: ['Catalogue à vos couleurs, avec message d’accueil', 'Confirmation de paiement envoyée au client par e-mail'] },
 ];
 export const planOf = (id: unknown) => PLANS.find(p => p.id === id);
 export const SUB_DAYS = 30;
@@ -32,3 +33,9 @@ export const CAISSE_FEE_BPS = 300;           // frais FeexPay retenus sur l'enca
 export const customerPays = (total: number, commissionBps: number, feeBps: number) => Math.ceil((total * (10_000 + commissionBps)) / (10_000 - feeBps));
 export const feeOf = (total: number, commissionBps: number, feeBps: number) => customerPays(total, commissionBps, feeBps) - total;
 export const slugify = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
+
+/** Fonction disponible pour une boutique : abonnement actif ET formule qui l'inclut. */
+export const hasFeature = (planId: unknown, f: Feature) => !!planOf(planId)?.features.includes(f);
+/** Compte de test : seul cet e-mail (confirmé) obtient la formule Business sans payer. Modifiable par CAISSE_FREE_BUSINESS_EMAILS (liste séparée par des virgules). */
+export const FREE_BUSINESS_EMAILS = () => (process.env.CAISSE_FREE_BUSINESS_EMAILS ?? 'servicescomeup123@gmail.com').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+export const isTesterEmail = (email: string) => FREE_BUSINESS_EMAILS().includes(email.trim().toLowerCase());

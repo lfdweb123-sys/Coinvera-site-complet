@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { Monitor, Moon, ShoppingBag, Sun } from 'lucide-react';
+import { Monitor, Moon, Sun } from 'lucide-react';
 import { setTheme, type ThemeChoice } from '@/lib/theme';
 // Chemins : sur caisse.coinvera.me les pages sont à la racine (/app), sur le site principal elles sont sous /caisse (/caisse/app). La base vient du serveur (même rendu des deux côtés).
 const Base = createContext('/caisse');
@@ -15,7 +15,9 @@ export const timeFr = (t?: number | null) => t ? new Date(t).toLocaleString('fr-
 export const digits = (s?: string | null) => String(s ?? '').replace(/\D/g, '');
 /** Lien WhatsApp prêt à envoyer (gratuit : s'ouvre dans l'application WhatsApp du marchand). */
 export const waLink = (phone: string | null | undefined, text: string) => `https://wa.me/${digits(phone)}?text=${encodeURIComponent(text)}`;
-export function Logo({ small }: { small?: boolean }) { return <span className="cx-logo"><i><ShoppingBag size={small ? 16 : 19} aria-hidden="true" /></i><span>La caisse</span></span>; }
+/** Marque : un « C » ouvert avec une pièce, sur un dégradé émeraude. */
+export const LogoMark = ({ size = 36 }: { size?: number }) => <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="cxg" x1="4" y1="2" x2="36" y2="38" gradientUnits="userSpaceOnUse"><stop stopColor="#22D8A0" /><stop offset="1" stopColor="#06774F" /></linearGradient></defs><rect width="40" height="40" rx="11.5" fill="url(#cxg)" /><path d="M26.6 13.6a9.4 9.4 0 1 0 0 12.8" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" fill="none" /><circle cx="27.6" cy="20" r="2.9" fill="#fff" /></svg>;
+export function Logo({ small, mark }: { small?: boolean; mark?: boolean }) { return <span className="cx-logo"><LogoMark size={small ? 32 : 38} />{!mark && <span className="w"><b>La caisse</b>{!small && <small>par Coinvera</small>}</span>}</span>; }
 export function ThemeSwitch() {
   const [c, setC] = useState<ThemeChoice>('system');
   useEffect(() => { try { const m = document.cookie.match(/(?:^|; )cv_theme=(light|dark|system)/); setC((m?.[1] ?? localStorage.getItem('cv_theme') ?? 'system') as ThemeChoice); } catch { /* sans stockage */ } }, []);
@@ -25,3 +27,4 @@ export function ThemeSwitch() {
 }
 export function useToast() { const [t, setT] = useState(''); const show = useCallback((m: string) => { setT(m); setTimeout(() => setT(''), 2600); }, []); return { node: t ? <div className="cx-toast" role="status">{t}</div> : null, show }; }
 export async function copy(text: string) { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } }
+export const initial = (n?: string | null) => (String(n ?? '?').trim().match(/\p{L}|\d/u)?.[0] ?? '?').toUpperCase();

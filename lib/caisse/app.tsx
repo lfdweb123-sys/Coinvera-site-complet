@@ -2,10 +2,10 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { signOut } from 'firebase/auth';
-import { Home, LogOut, MoreHorizontal, Package, Plus, Receipt, Settings, ShoppingBag, Wallet, CreditCard, X } from 'lucide-react';
+import { BarChart3, ChevronDown, CreditCard, Home, Lock, LogOut, MoreHorizontal, Package, Plus, Receipt, Settings, ShoppingBag, Wallet, X } from 'lucide-react';
 import { api, auth, msg, useAuthUser } from '@/lib/client';
 import OtpInput from '@/components/OtpInput';
-import { CLink, Logo, ThemeSwitch, useBase, useToast } from './ui';
+import { CLink, Logo, ThemeSwitch, dateFr, initial, useBase, useToast } from './ui';
 export type Me = { email: string; emailVerified: boolean; shop: any | null; countries: { cc: string; name: string; label: string; dial: string | null }[]; plans: any[]; commissionBps: number; vapid: string | null };
 const Ctx = createContext<{ me: Me; reload: () => Promise<void>; toast: (m: string) => void; verify: () => void } | null>(null);
 export const useCaisse = () => useContext(Ctx)!;
@@ -35,7 +35,27 @@ export function VerifyModal({ onClose, onDone }: { onClose: () => void; onDone: 
     <p className="cx-mut">{sent ? 'Saisissez le code à 6 chiffres envoyé à votre adresse e-mail.' : 'Envoi du code…'}</p><OtpInput value={code} onChange={setCode} onComplete={check} disabled={busy} invalid={!!err} />
     {err && <div className="cx-err" role="alert">{err}</div>}<button className="cx-btn" onClick={send}>Renvoyer le code</button></div></div>;
 }
-const NAV = [['/app', 'Accueil', Home], ['/app/commandes', 'Commandes', Receipt], ['/app/produits', 'Produits', Package], ['/app/portefeuille', 'Portefeuille', Wallet], ['/app/abonnement', 'Abonnement', CreditCard], ['/app/parametres', 'Paramètres', Settings]] as const;
+const NAV = [['/app', 'Accueil', Home, ''], ['/app/commandes', 'Commandes', Receipt, ''], ['/app/produits', 'Produits', Package, ''], ['/app/statistiques', 'Statistiques', BarChart3, 'stats'], ['/app/portefeuille', 'Portefeuille', Wallet, ''], ['/app/abonnement', 'Abonnement', CreditCard, ''], ['/app/parametres', 'Paramètres', Settings, '']] as const;
+const PLAN_NAME: Record<string, string> = { essentiel: 'Essentiel', pro: 'Pro', business: 'Business' };
+/** En-tête de l'application : identité de la boutique, nouvelle vente, thème et menu du compte. */
+function AppHeader({ me, out }: { me: Me; out: () => void }) {
+  const [open, setOpen] = useState(false), s = me.shop;
+  useEffect(() => { if (!open) return; const k = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false); document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k); }, [open]);
+  return <header className="cx-bar"><div>
+    <CLink to="/app" className="mlogo" aria-label="Accueil"><Logo mark /></CLink>
+    <div className="who"><b>{s.name}</b><span>{s.subActive ? `Formule ${PLAN_NAME[s.plan] ?? s.plan}${s.tester ? ' · compte de test' : ''}` : 'Abonnement à activer'}</span></div>
+    <div className="cx-grow" />
+    <div className="cx-hide-m"><ThemeSwitch /></div>
+    <div style={{ position: 'relative' }}>
+      <button className="cx-ava" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label="Menu du compte">{initial(s.name)}</button>
+      {open && <><div style={{ position: 'fixed', inset: 0, zIndex: 45 }} onClick={() => setOpen(false)} />
+        <div className="cx-menu" role="menu"><div className="id"><b>{s.name}</b><span>{me.email}</span></div>
+          <CLink to="/app/abonnement" role="menuitem" onClick={() => setOpen(false)}><CreditCard size={19} />Abonnement{s.subActive ? <span className="cx-badge" style={{ marginLeft: 'auto' }}>{PLAN_NAME[s.plan] ?? s.plan}</span> : null}</CLink>
+          <CLink to="/app/parametres" role="menuitem" onClick={() => setOpen(false)}><Settings size={19} />Paramètres</CLink>
+          <div className="cx-row" style={{ justifyContent: 'space-between', padding: '8px 12px' }}><span className="cx-mut cx-sm">Thème</span><ThemeSwitch /></div>
+          <button className="l" role="menuitem" onClick={out}><LogOut size={19} />Se déconnecter</button></div></>}
+    </div></div></header>;
+}
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const base = useBase(), r = useRouter(), path = usePathname(), { user, ready } = useAuthUser(); const [me, setMe] = useState<Me | null>(null), [bad, setBad] = useState(false), [more, setMore] = useState(false), [ver, setVer] = useState(false); const t = useToast();
   const reload = useCallback(async () => { try { setMe(await api('/api/caisse/me')); setBad(false); } catch (e: any) { if (e?.status === 401) { await signOut(auth); } else setBad(true); } }, []);
@@ -46,15 +66,19 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   if (bad) return <div className="cx-full"><div className="cx-card" style={{ maxWidth: 380, textAlign: 'center', display: 'grid', gap: 12 }}><h3>Service momentanément indisponible</h3><p className="cx-mut">Votre session est conservée.</p><button className="cx-btn p" onClick={() => { setBad(false); reload(); }}>Réessayer</button></div></div>;
   if (!me) return <Loader />;
   if (!me.shop) return <div className="cx-full" style={{ padding: 20 }}><div className="cx-card" style={{ width: '100%', maxWidth: 440, display: 'grid', gap: 16 }}><Logo /><div><h2 style={{ fontSize: 24 }}>Créez votre boutique</h2><p className="cx-mut" style={{ marginTop: 6 }}>Dernière étape avant de commencer.</p></div><ShopForm countries={me.countries} onDone={reload} /><button className="cx-btn g sm" onClick={() => signOut(auth)}>Se déconnecter</button></div></div>;
-  const on = (h: string) => { const p = path.replace(new RegExp('^' + base), '') || '/'; return h === '/app' ? p === '/app' : p.startsWith(h); }; const out = async () => { await signOut(auth); r.replace(base + '/'); };
+  const s = me.shop; const on = (h: string) => { const p = path.replace(new RegExp('^' + base), '') || '/'; return h === '/app' ? p === '/app' : p.startsWith(h); }; const out = async () => { await signOut(auth); r.replace(base + '/'); };
+  const days = s.subActive ? Math.max(0, Math.ceil((s.subUntil - Date.now()) / 86400_000)) : 0;
   return <Ctx.Provider value={{ me, reload, toast: t.show, verify: () => setVer(true) }}>
     <div className="cx-app"><aside className="cx-side"><CLink to="/app" aria-label="Accueil"><Logo /></CLink>
-      <CLink to="/app/vendre" className="cx-btn p" style={{ margin: '4px 0 10px' }}><Plus size={18} /><span>Nouvelle vente</span></CLink>
-      <nav className="cx-nav" aria-label="Menu principal">{NAV.map(([h, l, I]) => <CLink key={h} to={h} className={on(h) ? 'on' : ''} aria-current={on(h) ? 'page' : undefined} title={l}><I size={20} /><span>{l}</span></CLink>)}</nav>
-      <div className="sp" /><div className="cx-nav"><button className="l" onClick={out} title="Se déconnecter"><LogOut size={20} /><span>Se déconnecter</span></button></div></aside>
-      <main className="cx-main">{!me.emailVerified && <div className="cx-warnb" style={{ marginBottom: 16, display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}><span>Confirmez votre adresse e-mail pour pouvoir vous abonner et retirer votre argent.</span><button className="cx-btn sm" onClick={() => setVer(true)}>Confirmer</button></div>}{children}</main></div>
+      <CLink to="/app/vendre" className="cx-btn p" style={{ margin: '2px 0 12px' }}><Plus size={18} /><span>Nouvelle vente</span></CLink>
+      <nav className="cx-nav" aria-label="Menu principal">{NAV.map(([h, l, I, f]) => <CLink key={h} to={h} className={on(h) ? 'on' : ''} aria-current={on(h) ? 'page' : undefined} title={l}><I size={20} /><span>{l}</span>{f && !s.features.includes(f) ? <Lock className="lock" size={14} aria-label="Formule supérieure" /> : null}</CLink>)}</nav>
+      <div className="sp" />
+      <div className="cx-plan"><b>{s.subActive ? `Formule ${PLAN_NAME[s.plan] ?? s.plan}` : 'Aucun abonnement actif'}</b><span>{s.subActive ? (s.tester ? 'Compte de test' : `Encore ${days} jour${days > 1 ? 's' : ''} · jusqu’au ${dateFr(s.subUntil)}`) : 'Activez-le pour encaisser'}</span>{!s.tester && <CLink to="/app/abonnement" className="cx-btn sm">{s.subActive ? 'Gérer' : 'Choisir une formule'}</CLink>}</div>
+      <div className="cx-nav"><button className="l" onClick={out} title="Se déconnecter"><LogOut size={20} /><span>Se déconnecter</span></button></div></aside>
+      <div className="cx-col"><AppHeader me={me} out={out} />
+        <main className="cx-main">{!me.emailVerified && <div className="cx-warnb" style={{ marginBottom: 16, display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}><span>Confirmez votre adresse e-mail pour pouvoir vous abonner et retirer votre argent.</span><button className="cx-btn sm" onClick={() => setVer(true)}>Confirmer</button></div>}{children}</main></div></div>
     <nav className="cx-bottom" aria-label="Menu principal"><CLink to="/app" className={on('/app') ? 'on' : ''}><Home size={22} /><span>Accueil</span></CLink><CLink to="/app/commandes" className={on('/app/commandes') ? 'on' : ''}><Receipt size={22} /><span>Commandes</span></CLink>
       <CLink to="/app/vendre" className="mid" aria-label="Nouvelle vente"><i><Plus size={26} /></i><span>Vendre</span></CLink><CLink to="/app/portefeuille" className={on('/app/portefeuille') ? 'on' : ''}><Wallet size={22} /><span>Portefeuille</span></CLink><button onClick={() => setMore(true)} className={more ? 'on' : ''}><MoreHorizontal size={22} /><span>Plus</span></button></nav>
-    {more && <div className="cx-sheet" onClick={e => e.target === e.currentTarget && setMore(false)}><div role="dialog" aria-label="Plus"><div className="cx-nav" style={{ display: 'grid', gap: 4 }}>{[['/app/produits', 'Produits et catalogue', ShoppingBag], ['/app/abonnement', 'Abonnement', CreditCard], ['/app/parametres', 'Paramètres', Settings]].map(([h, l, I]: any) => <CLink key={h} to={h}><I size={20} /><span>{l}</span></CLink>)}<button className="l" onClick={out}><LogOut size={20} /><span>Se déconnecter</span></button></div><div className="cx-row" style={{ justifyContent: 'space-between' }}><span className="cx-mut cx-sm">Thème</span><ThemeSwitch /></div></div></div>}
+    {more && <div className="cx-sheet" onClick={e => e.target === e.currentTarget && setMore(false)}><div role="dialog" aria-label="Plus"><div className="cx-nav" style={{ display: 'grid', gap: 4 }}>{[['/app/produits', 'Produits et catalogue', ShoppingBag], ['/app/statistiques', 'Statistiques', BarChart3], ['/app/abonnement', 'Abonnement', CreditCard], ['/app/parametres', 'Paramètres', Settings]].map(([h, l, I]: any) => <CLink key={h} to={h}><I size={20} /><span>{l}</span></CLink>)}<button className="l" onClick={out}><LogOut size={20} /><span>Se déconnecter</span></button></div><div className="cx-row" style={{ justifyContent: 'space-between' }}><span className="cx-mut cx-sm">Thème</span><ThemeSwitch /></div></div></div>}
     {ver && <VerifyModal onClose={() => setVer(false)} onDone={async () => { setVer(false); await reload(); t.show('Adresse e-mail confirmée'); }} />}{t.node}</Ctx.Provider>;
 }

@@ -60,6 +60,8 @@ export function buildBody(m: Method, b: Body) {
 /** Appel générique (retraits, listes de banques) : même clé, mêmes erreurs que les encaissements. */
 export const feexCall = (path: string, init?: RequestInit) => call(path, init);
 export const initiate = async (m: Method, body: Record<string, any>) => normalizeInit(await call(REQ + m.id, { method: 'POST', body: JSON.stringify(body) }));
+/** Collecte par carte (endpoint dédié, page de paiement hébergée par FeexPay ; KYB carte requis). */
+export const initiateCard = async (b: { amount: number; firstName: string; lastName: string; email: string; phone: string; city: string; zip: string; country: string; description: string; callbackInfo: string }) => normalizeInit(await call(REQ + 'init', { method: 'POST', body: JSON.stringify({ shop: shopId(), amount: String(b.amount), currency: 'XOF', first_name: b.firstName, last_name: b.lastName, email: b.email, phoneNumber: b.phone, city: b.city, zip: b.zip, country: b.country, description: b.description.slice(0, 40), callback_info: b.callbackInfo }) }));
 export const bmoConfirm = async (reference: string, otp: string) => normalizeInit(await call(REQ + 'bmo/confirm', { method: 'POST', body: JSON.stringify({ reference, otp }) }));
 export const bmoCancel = async (reference: string) => { await call(REQ + 'bmo/cancel', { method: 'POST', body: JSON.stringify({ reference }) }); };
 export async function banks(): Promise<{ code: string; name: string }[]> {

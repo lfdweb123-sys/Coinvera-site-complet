@@ -31,7 +31,7 @@ export async function resolveNgAccount(bankCode: string, accountNumber: string) 
 const names = (n: string) => { const [f, ...r] = n.trim().replace(/[^\p{L} '-]/gu, '').split(/\s+/); return { first_name: (f || 'Client').slice(0, 30), last_name: (r.join(' ') || 'Caisse').slice(0, 30) }; };
 const refund = async (id: string, status: 'rejected', note: string) => {
   const done = await db.runTransaction(async tx => { const r = db.doc(`caisse_withdrawals/${id}`), w = (await tx.get(r)).data(); if (!w || ['paid', 'rejected'].includes(w.status)) return false; const s = (await tx.get(shopRef(w.shopId))).data() as Shop;
-    postWallet(tx, w.shopId, s.cur, s.balance ?? 0, w.amount, `wdr_${id}`, 'withdraw_refund', { withdrawalId: id }); tx.update(r, { status, resolvedAt: Date.now(), note }); return true; });
+    postWallet(tx, w.shopId, s.cur, s.balance ?? 0, w.total ?? w.amount, `wdr_${id}`, 'withdraw_refund', { withdrawalId: id }); tx.update(r, { status, resolvedAt: Date.now(), note }); return true; });
   if (done) { const w = (await db.doc(`caisse_withdrawals/${id}`).get()).data()!; await notifyShop(w.shopId, { title: 'Retrait refusé', body: `Retrait refusé : ${note}. Le montant est revenu dans votre portefeuille.`, url: '/app/portefeuille', email: w.email }); }
   return done;
 };

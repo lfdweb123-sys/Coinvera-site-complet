@@ -1,6 +1,6 @@
 import type { FiatCur } from './quote';
 // Moyens de paiement FeexPay (API v2) proposés pour les cartes. XOF et XAF (Congo) sont à parité fixe 1:1 : même taux, affichés « FCFA ».
-export type Flow = 'push' | 'otp' | 'coris' | 'bmo' | 'bank_transfer' | 'bank_redirect';
+export type Flow = 'push' | 'otp' | 'coris' | 'bmo' | 'bank_transfer' | 'bank_redirect' | 'card';
 export type Method = { id: string; cc: string; country: string; name: string; cur: FiatCur; label: 'FCFA' | 'NGN'; flow: Flow; min: number; max: number; dial?: string; digits?: [number, number]; names?: boolean; returnUrl?: boolean; otpLabel?: string };
 const X = (id: string, cc: string, country: string, name: string, dial: string, digits: [number, number], o: Partial<Method> = {}): Method => ({ id, cc, country, name, cur: 'XOF', label: 'FCFA', flow: 'push', min: 100, max: 2_000_000, dial, digits, ...o });
 export const METHODS: Method[] = [

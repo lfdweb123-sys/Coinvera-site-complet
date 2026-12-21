@@ -13,4 +13,7 @@ PWA payante (aucune offre gratuite) : commandes + liens de paiement WhatsApp, re
 - Abonnement obligatoire (Essentiel / Pro / Business, 30 jours) ; portefeuille et retraits restent consultables à l'expiration.
 - Pays : uniquement ceux pris en charge par FeexPay (BJ, TG, CI, CG, SN, BF, NG).
 - Retraits : automatiques via FeexPay Payout, statut relu par la tâche existante `/api/cron/payments` (pas de nouvelle tâche) et par webhook ; cas incertains en « à vérifier » (jamais renvoyés automatiquement) ; résolution manuelle dans Admin › Caisse (même administration que Coinvera).
-- Non proposés : retraits Orange/Wave Burkina (OTP bénéficiaire requis), paiement par carte et Coris/B-MO.
+- Paiements clients : tous les moyens FeexPay (mobile money, Coris et B-MO en 2 étapes avec code SMS, virement et Pay with Bank au Nigéria, carte Visa/Mastercard en FCFA). La carte exige que le KYB carte de la boutique FeexPay soit validé (https://app-v2.feexpay.me/card-kyb).
+- Frais de retrait : payés par le marchand. Il saisit le montant à recevoir ; son portefeuille est débité de ce montant plus les frais (taux réglable dans Admin › Caisse, 2 % par défaut). Un refus rembourse le total.
+- Non proposés : retraits Orange/Wave Burkina (OTP bénéficiaire requis).
+- Sous-domaine en 404 : ajouter `caisse.coinvera.me` dans Vercel › Settings › Domains (CNAME `caisse` → `cname.vercel-dns.com`).

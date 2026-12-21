@@ -5,7 +5,8 @@ import { HttpError } from '../auth';
 import { alertAdmins } from '../admin-alert';
 import { audit } from '../audit';
 import { warn } from '../log';
-import { WITHDRAW_MIN } from './config';
+import { WITHDRAW_MIN, withdrawFee } from './config';
+import { caisseSettings } from './shop';
 import { methodById, normalizePhone } from '../fiat/methods';
 import { ngBanks, payoutMethodOf, resolveNgAccount, sendPayout, payoutMethods } from './payout';
 import { shopRef, type Shop } from './shop';
@@ -25,26 +26,26 @@ export async function setPayout(shop: Shop, p: z.infer<typeof PayoutZ>) {
 }
 export async function requestWithdrawal(shop: Shop, amount: number) {
   if (!Number.isInteger(amount) || amount < WITHDRAW_MIN[shop.cur]) throw new HttpError(400, 'caisse_withdraw_min');
-  const id = crypto.randomBytes(10).toString('base64url');
+  const id = crypto.randomBytes(10).toString('base64url'); const fee = withdrawFee(amount, (await caisseSettings()).withdrawFeeBps), total = amount + fee;   // le marchand reçoit `amount` ; les frais du retrait sont déduits de son portefeuille
   await db.runTransaction(async tx => {
     const s = (await tx.get(shopRef(shop.uid))).data() as Shop; if (!s.payout) throw new HttpError(400, 'caisse_payout_missing');
     if (Date.now() - (s.payoutChangedAt ?? 0) < 24 * 3600_000) throw new HttpError(403, 'caisse_payout_locked');
     const pm = s.payout.type === 'momo' ? payoutMethodOf(s.cc, s.payout.methodId) : null; if (pm && amount < pm.min) throw new HttpError(400, 'caisse_withdraw_min'); if (pm?.max && amount > pm.max) throw new HttpError(400, 'amount_too_high');
-    if ((s.balance ?? 0) < amount) throw new HttpError(400, 'caisse_withdraw_balance');
-    postWallet(tx, shop.uid, s.cur, s.balance, -amount, `wd_${id}`, 'withdraw', { withdrawalId: id });
-    tx.create(db.doc(`caisse_withdrawals/${id}`), { shopId: shop.uid, shopName: s.name, email: s.email, cc: s.cc, cur: s.cur, amount, payout: s.payout, status: 'pending', createdAt: Date.now() });
+    if ((s.balance ?? 0) < total) throw new HttpError(400, 'caisse_withdraw_balance');
+    postWallet(tx, shop.uid, s.cur, s.balance, -total, `wd_${id}`, 'withdraw', { withdrawalId: id, fee });
+    tx.create(db.doc(`caisse_withdrawals/${id}`), { shopId: shop.uid, shopName: s.name, email: s.email, cc: s.cc, cur: s.cur, amount, fee, total, payout: s.payout, status: 'pending', createdAt: Date.now() });
   });
   await alertAdmins('Caisse : retrait à traiter', [`${shop.name} demande un retrait de ${fmtLocal(amount)} ${shop.cur === 'XOF' ? 'FCFA' : 'NGN'}.`, 'Versez-le depuis l’administration (Caisse), puis marquez-le payé.'], [['Boutique', shop.name], ['Pays', shop.cc]]);
   await sendPayout(id).catch(e => warn('caisse.payout_send_failed', { id, message: (e as Error).message }));   // envoi automatique ; en cas de souci le retrait reste visible pour l'administrateur
   return id;
 }
-export const listWithdrawals = async (uid: string) => (await db.collection('caisse_withdrawals').where('shopId', '==', uid).limit(200).get()).docs.map(d => { const x = d.data(); return { id: d.id, amount: x.amount, cur: x.cur, status: x.status, createdAt: x.createdAt, paidAt: x.paidAt ?? null, payout: x.payout, note: x.note ?? null }; }).sort((a, b) => b.createdAt - a.createdAt);
+export const listWithdrawals = async (uid: string) => (await db.collection('caisse_withdrawals').where('shopId', '==', uid).limit(200).get()).docs.map(d => { const x = d.data(); return { id: d.id, amount: x.amount, fee: x.fee ?? 0, cur: x.cur, status: x.status, createdAt: x.createdAt, paidAt: x.paidAt ?? null, payout: x.payout, note: x.note ?? null }; }).sort((a, b) => b.createdAt - a.createdAt);
 /** Décision de l'administrateur : payé (avec une référence facultative) ou refusé (le montant retourne au portefeuille). Chaque décision est journalisée. */
 export async function resolveWithdrawal(adminUid: string, id: string, decision: 'paid' | 'reject', note?: string) {
   await db.runTransaction(async tx => {
     const r = db.doc(`caisse_withdrawals/${id}`), w = (await tx.get(r)).data(); if (!w) throw new HttpError(404, 'not_found'); if (!['pending', 'processing', 'review'].includes(w.status)) throw new HttpError(409, 'already_resolved');
     if (decision === 'paid') { tx.update(r, { status: 'paid', paidAt: Date.now(), note: note ?? null }); return; }
-    const s = (await tx.get(shopRef(w.shopId))).data() as Shop; postWallet(tx, w.shopId, s.cur, s.balance ?? 0, w.amount, `wdr_${id}`, 'withdraw_refund', { withdrawalId: id });
+    const s = (await tx.get(shopRef(w.shopId))).data() as Shop; postWallet(tx, w.shopId, s.cur, s.balance ?? 0, w.total ?? w.amount, `wdr_${id}`, 'withdraw_refund', { withdrawalId: id });
     tx.update(r, { status: 'rejected', resolvedAt: Date.now(), note: note ?? null });
   });
   await audit(adminUid, 'caisse.withdrawal_' + decision, { id });

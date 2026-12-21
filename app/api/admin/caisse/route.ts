@@ -16,12 +16,14 @@ export async function GET(req: Request) {
 const B = z.discriminatedUnion('action', [
   z.object({ action: z.literal('withdrawal'), id: z.string().max(40), decision: z.enum(['paid', 'reject']), note: z.string().max(200).optional() }),
   z.object({ action: z.literal('suspend'), uid: z.string().max(128), suspended: z.boolean() }),
+  z.object({ action: z.literal('withdrawfee'), bps: z.number().int().min(0).max(2000) }),
   z.object({ action: z.literal('commission'), bps: z.number().int().min(0).max(2000) }),
 ]);
 export async function POST(req: Request) {
   try { const a = await requireAdmin(req); const b = B.parse(await req.json());
     if (b.action === 'withdrawal') await resolveWithdrawal(a.uid, b.id, b.decision, b.note);
     else if (b.action === 'suspend') { const r = db.doc(`caisse_shops/${b.uid}`); if (!(await r.get()).exists) throw new HttpError(404, 'not_found'); await r.update({ status: b.suspended ? 'suspended' : 'active' }); await audit(a.uid, 'caisse.shop_' + (b.suspended ? 'suspended' : 'restored'), { uid: b.uid }); }
+    else if (b.action === 'withdrawfee') { await db.doc('caisse_settings/config').set({ withdrawFeeBps: b.bps }, { merge: true }); await audit(a.uid, 'caisse.withdraw_fee', { bps: b.bps }); }
     else { await db.doc('caisse_settings/config').set({ commissionBps: b.bps }, { merge: true }); await audit(a.uid, 'caisse.commission', { bps: b.bps }); }
     return Response.json({ ok: true });
   } catch (e) { return e instanceof z.ZodError ? Response.json({ error: 'invalid_request' }, { status: 400 }) : fail(e); }

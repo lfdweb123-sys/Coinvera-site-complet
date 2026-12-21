@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { COUNTRIES, customerPays, feeOf, slugify, caisseMethods, PLANS } from '@/lib/caisse/config';
+import { withdrawFee, COUNTRIES, customerPays, feeOf, slugify, caisseMethods, PLANS } from '@/lib/caisse/config';
 import { PAYOUT_METHODS } from '@/lib/caisse/payout';
 
 describe('caisse', () => {
@@ -24,5 +24,16 @@ describe('caisse', () => {
   it('slugify', () => { expect(slugify('Chez Adjoa & Fils !')).toBe('chez-adjoa-fils'); });
   it('retrait automatique : chaque pays a au moins un réseau', () => {
     expect(Object.keys(PAYOUT_METHODS).length).toBeGreaterThan(0);
+  });
+  it('tous les moyens FeexPay sont proposés : Coris, B-MO, carte (FCFA) et Pay with Bank (Nigéria)', () => {
+    const ids = (cc: string) => caisseMethods(cc).map(m => m.id);
+    expect(ids('BJ')).toEqual(expect.arrayContaining(['mtn', 'coris', 'bmo', 'card']));
+    expect(ids('NG')).toEqual(expect.arrayContaining(['bank_transfer_ng', 'pay_with_bank_ng']));
+    expect(ids('NG')).not.toContain('card');
+  });
+  it('les frais de retrait sont à la charge du marchand', () => {
+    expect(withdrawFee(10_000, 200)).toBe(200);
+    expect(withdrawFee(1_001, 200)).toBe(21);
+    expect(withdrawFee(5_000, 0)).toBe(0);
   });
 });

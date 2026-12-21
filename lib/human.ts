@@ -24,7 +24,7 @@ export const BOT_UA = /googlebot|google-inspectiontool|storebot-google|adsbot-go
 export function needsGate(r: { method: string; path: string; host: string; ua?: string | null; dest?: string | null; accept?: string | null; rsc?: boolean }) {
   if (r.method !== 'GET' && r.method !== 'HEAD') return false;
   if (r.rsc) return false;                                                                        // navigation interne déjà autorisée par le premier chargement
-  if (/^(api|docs|status|helpcenter)\./.test(r.host.toLowerCase())) return false;                  // sous-domaines techniques
+  if (/^(api|docs|status|helpcenter|caisse)\./.test(r.host.toLowerCase())) return false;           // sous-domaines techniques (la caisse a ses propres protections : limites de débit, comptes)
   if (/^\/(api|verification|_next|opengraph-image)(\/|$)/.test(r.path)) return false;
   if (r.ua && BOT_UA.test(r.ua)) return false;
   return r.dest ? r.dest === 'document' : (r.accept ?? '').includes('text/html');                // uniquement les pages vues par un navigateur

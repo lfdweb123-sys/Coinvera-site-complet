@@ -3,7 +3,7 @@ import { adminAuth, db } from '../firebase-admin';
 import { fail, HttpError, DEFINITIVE_TOKEN_ERRORS } from '../auth';
 import { bindUser } from '../security';
 import { warn } from '../log';
-import { CAISSE_FEE_BPS, DEFAULT_COMMISSION_BPS, COUNTRIES, countryOf, planOf, slugify, type PlanId } from './config';
+import { CAISSE_FEE_BPS, DEFAULT_COMMISSION_BPS, DEFAULT_WITHDRAW_FEE_BPS, COUNTRIES, countryOf, planOf, slugify, type PlanId } from './config';
 import { fiatSettings } from '../fiat/settings';
 export type Shop = { uid: string; name: string; slug: string; cc: string; cur: 'XOF' | 'NGN'; phone: string; email: string; status: 'active' | 'suspended'; plan: PlanId | null; subUntil: number; balance: number; orderSeq: number; catalogOpen: boolean; payout?: Record<string, any> | null; payoutChangedAt?: number; createdAt: number; emailVerified?: boolean };
 export const shopRef = (uid: string) => db.doc(`caisse_shops/${uid}`);
@@ -12,7 +12,8 @@ export const subActive = (s: { subUntil?: number }) => (s.subUntil ?? 0) > Date.
 export async function caisseSettings() {
   let commissionBps = DEFAULT_COMMISSION_BPS; try { const v = Number((await db.doc('caisse_settings/config').get()).data()?.commissionBps); if (Number.isFinite(v) && v >= 0 && v <= 2000) commissionBps = Math.round(v); } catch { /* valeur par défaut */ }
   let feeBps = CAISSE_FEE_BPS; try { const f = (await fiatSettings()).feeBps; if (Number.isFinite(f)) feeBps = f; } catch { /* valeur par défaut */ }
-  return { commissionBps, feeBps };
+  let withdrawFeeBps = DEFAULT_WITHDRAW_FEE_BPS; try { const v = Number((await db.doc('caisse_settings/config').get()).data()?.withdrawFeeBps); if (Number.isFinite(v) && v >= 0 && v <= 2000) withdrawFeeBps = Math.round(v); } catch { /* valeur par défaut */ }
+  return { commissionBps, feeBps, withdrawFeeBps };
 }
 export type Authed = { uid: string; email: string; emailVerified: boolean; shop: Shop | null; admin: boolean };
 /** Utilisateur authentifié (jeton vérifié, révocation comprise). Ne demande PAS de profil marchand Coinvera : la caisse a ses propres boutiques. */

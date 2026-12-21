@@ -8,9 +8,9 @@ import { simpleEmail, greetName } from '../mail';
 import { fiatSettings } from '../fiat/settings';
 import { liveRate } from '../fiat/rates';
 import { FIAT_DEFAULTS, fmtLocal, quoteLocal } from '../fiat/quote';
-import { buildBody, history, initiate, statusOf, type Init } from '../fiat/feexpay';
-import { methodById, needsPhone, normalizePhone, type Method } from '../fiat/methods';
-import { PAY_VALID_MS, SUB_DAYS, WATCH_MS, caisseMethods, customerPays, planOf, type PlanId } from './config';
+import { banks, bmoCancel, bmoConfirm, buildBody, history, initiate, initiateCard, statusOf, type Init } from '../fiat/feexpay';
+import { needsPhone, normalizePhone, type Method } from '../fiat/methods';
+import { PAY_VALID_MS, SUB_DAYS, WATCH_MS, caisseMethodById, caisseMethods, customerPays, planOf, type PlanId } from './config';
 import { caisseSettings, shopRef, type Shop } from './shop';
 import { postWallet } from './ledger';
 import { notifyShop } from './push';
@@ -19,31 +19,42 @@ import { CAISSE_URL } from './url';
 // Règle de sécurité identique au reste du site : un webhook n'est qu'un signal, on ne crédite qu'après relecture du statut chez FeexPay, et une seule fois (transaction + écriture comptable à identifiant fixe).
 const pref = (id: string) => db.doc(`caisse_pays/${id}`);
 const END = ['paid', 'failed', 'rejected', 'closed', 'review', 'unknown'];
-export type PayIn = { kind: 'order' | 'sub'; shop: Shop; targetId: string; methodId: string; phone?: string; otp?: string; payerName: string; payerEmail?: string; amount: number; credit: number; meta?: Record<string, any> };
+const BMO_MS = 3 * 60_000;
+export type PayIn = { kind: 'order' | 'sub'; shop: Shop; targetId: string; methodId: string; phone?: string; otp?: string; bankCode?: string; city?: string; zip?: string; payerName: string; payerEmail?: string; amount: number; credit: number; meta?: Record<string, any> };
 const nameParts = (n: string) => { const c = n.trim().replace(/[^\p{L} '-]/gu, ''); const [f, ...r] = c.split(/\s+/); return { firstName: (f || 'Client').slice(0, 30), lastName: (r.join(' ') || 'Caisse').slice(0, 30) }; };
-export const payView = (id: string, o: Record<string, any>) => ({ id, status: o.status, kind: o.kind, amount: o.amount, cur: o.cur, label: o.cur === 'XOF' ? 'FCFA' : 'NGN', method: o.methodId, methodName: methodById(o.methodId)?.name ?? o.methodId, flow: methodById(o.methodId)?.flow ?? 'push', paymentUrl: o.paymentUrl ?? null, bank: o.bank ?? null, expiresAt: o.expiresAt, error: o.error ?? null });
+export const payView = (id: string, o: Record<string, any>) => ({ id, status: o.status, kind: o.kind, amount: o.amount, cur: o.cur, label: o.cur === 'XOF' ? 'FCFA' : 'NGN', method: o.methodId, methodName: caisseMethodById(o.cc ?? '', o.methodId)?.name ?? o.methodId, flow: caisseMethodById(o.cc ?? '', o.methodId)?.flow ?? 'push', paymentUrl: o.paymentUrl ?? null, bank: o.bank ?? null, expiresAt: o.expiresAt, error: o.error ?? null });
+/** Corps de la requête FeexPay, reconstruit à partir du paiement enregistré (utile pour la 2e étape Coris). */
+function payBody(m: Method, id: string, o: Record<string, any>, back: string, otp?: string) {
+  const n = nameParts(o.payerName ?? '');
+  return buildBody(m, { amount: o.amount, phone: o.phone ?? undefined, firstName: m.names || m.flow === 'bmo' ? n.firstName : undefined, lastName: m.names || m.flow === 'bmo' ? n.lastName : undefined, email: o.payerEmail ?? undefined, description: o.kind === 'sub' ? 'Caisse abonnement' : 'Caisse commande', callbackInfo: id, returnUrl: back, cancelUrl: back, otp, bankCode: o.bankCode ?? undefined });
+}
+const backOf = (o: Record<string, any>, id: string) => `${CAISSE_URL}/${o.kind === 'order' ? 'p/' + o.targetId : 'app/abonnement'}?pay=${id}`;
 export async function startPay(i: PayIn) {
   const m = caisseMethods(i.shop.cc).find(x => x.id === i.methodId); if (!m) throw new HttpError(400, 'caisse_method');
   if (i.amount < m.min) throw new HttpError(400, 'amount_too_low'); if (i.amount > m.max) throw new HttpError(400, 'amount_too_high');
   let phone: string | null = null; if (needsPhone(m)) { phone = normalizePhone(m, i.phone ?? ''); if (!phone) throw new HttpError(400, 'invalid_phone'); }
   if (m.flow === 'otp' && !/^\d{4,8}$/.test(i.otp ?? '')) throw new HttpError(400, 'otp_required');
+  if (m.flow === 'bank_redirect' && !(await banks()).some(b => b.code === i.bankCode)) throw new HttpError(400, 'invalid_bank');
+  const city = (i.city ?? '').trim().slice(0, 60), zip = (i.zip ?? '').trim().slice(0, 12);
+  if (m.flow === 'card') { if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(i.payerEmail ?? '')) throw new HttpError(400, 'caisse_card_info'); if (!city || !zip) throw new HttpError(400, 'caisse_card_info'); }
   const open = (await db.collection('caisse_pays').where('targetId', '==', i.targetId).where('status', 'in', ['creating', 'awaiting']).get()).docs.filter(d => (d.data().expiresAt ?? 0) > Date.now()).length;
   if (open >= 3) throw new HttpError(429, 'caisse_too_many_pending');
   const id = db.collection('caisse_pays').doc().id, now = Date.now();
-  const o: Record<string, any> = { kind: i.kind, shopId: i.shop.uid, targetId: i.targetId, methodId: m.id, cur: i.shop.cur, amount: i.amount, credit: i.credit, phone, payerName: i.payerName, status: 'creating', reference: null, createdAt: now, expiresAt: now + PAY_VALID_MS, ...(i.meta ?? {}) };
+  const o: Record<string, any> = { kind: i.kind, shopId: i.shop.uid, targetId: i.targetId, methodId: m.id, cc: i.shop.cc, cur: i.shop.cur, amount: i.amount, credit: i.credit, phone, payerName: i.payerName, payerEmail: i.payerEmail ?? null, bankCode: i.bankCode ?? null, status: 'creating', reference: null, createdAt: now, expiresAt: now + (m.flow === 'bmo' ? BMO_MS : PAY_VALID_MS), ...(i.meta ?? {}) };
   await pref(id).set(o);
   const back = `${CAISSE_URL}/${i.kind === 'order' ? 'p/' + i.targetId : 'app/abonnement'}?pay=${id}`; const n = nameParts(i.payerName);
   let r: Init;
-  try { r = await initiate(m, buildBody(m, { amount: i.amount, phone: phone ?? undefined, firstName: m.names ? n.firstName : undefined, lastName: m.names ? n.lastName : undefined, email: i.payerEmail, description: i.kind === 'sub' ? 'Caisse abonnement' : 'Caisse commande', callbackInfo: id, returnUrl: back, cancelUrl: back, otp: i.otp })); }
+  try { r = m.flow === 'card' ? await initiateCard({ amount: i.amount, firstName: n.firstName, lastName: n.lastName, email: i.payerEmail!, phone: phone!, city, zip, country: i.shop.cc, description: i.kind === 'sub' ? 'Caisse abonnement' : 'Caisse commande', callbackInfo: id }) : await initiate(m, payBody(m, id, o, back, i.otp)); }
   catch (e) { const code = (e as HttpError).code ?? 'provider_unavailable'; await pref(id).update({ status: code === 'provider_unavailable' ? 'unknown' : 'failed', error: code === 'provider_unavailable' ? 'provider_timeout' : code }); throw e; }
   if (!r.reference) { await pref(id).update({ status: 'failed', error: 'provider_error' }); error('caisse.no_reference', { payId: id }); throw new HttpError(502, 'provider_error'); }
   if (r.status === 'FAILED') { await pref(id).update({ status: 'failed', error: 'payment_rejected' }); return payView(id, { ...o, status: 'failed', error: 'payment_rejected' }); }
-  const patch: Record<string, any> = { reference: r.reference, status: 'awaiting' };
+  const otpStage = (m.flow === 'coris' || m.flow === 'bmo') && r.status !== 'SUCCESSFUL';
+  const patch: Record<string, any> = { reference: r.reference, status: otpStage ? 'otp' : 'awaiting' };
   if (m.flow === 'bank_transfer') { if (!r.bank || r.amountExpected == null || r.amountExpected < i.amount) { await pref(id).update({ status: 'failed', error: 'amount_mismatch', reference: r.reference }); throw new HttpError(502, 'provider_error'); } patch.bank = r.bank; patch.amount = r.amountExpected; }
   if (r.paymentUrl) patch.paymentUrl = r.paymentUrl;
   try { await db.doc(`caisse_refs/${r.reference.replace(/\//g, '_')}`).create({ payId: id, createdAt: now }); } catch { throw new HttpError(409, 'reference_conflict'); }
   await pref(id).update(patch);
-  if (r.status === 'SUCCESSFUL') return checkPay(id, { force: true });
+  if (r.status === 'SUCCESSFUL' && m.flow !== 'bmo') return checkPay(id, { force: true });
   return payView(id, { ...o, ...patch });
 }
 /** Relit le statut chez FeexPay et applique le résultat. `targetId` (facultatif) vérifie que l'appelant a bien le droit de voir ce paiement. */
@@ -51,6 +62,7 @@ export async function checkPay(id: string, opt: { force?: boolean; targetId?: st
   let o = (await pref(id).get()).data(); if (!o || (opt.targetId && o.targetId !== opt.targetId)) throw new HttpError(404, 'not_found');
   if (END.includes(o.status)) return payView(id, o);
   const now = Date.now();
+  if (o.status === 'otp') { if (o.expiresAt < now) { if (o.methodId === 'bmo' && o.reference) await bmoCancel(o.reference).catch(() => {}); await pref(id).update({ status: 'expired' }); return payView(id, { ...o, status: 'expired' }); } return payView(id, o); }
   if (o.status === 'creating') { if (now - o.createdAt > 120_000) { await pref(id).update({ status: 'unknown', error: 'provider_timeout' }); return payView(id, { ...o, status: 'unknown', error: 'provider_timeout' }); } return payView(id, o); }
   if (!opt.force && now - (o.checkedAt ?? 0) < 4000) return payView(id, o);
   await pref(id).update({ checkedAt: now });
@@ -64,6 +76,28 @@ export async function checkPay(id: string, opt: { force?: boolean; targetId?: st
   if (o.status === 'awaiting' && o.expiresAt < now) { await pref(id).update({ status: 'expired' }); o = { ...o, status: 'expired' }; }
   if (o.status === 'expired' && o.createdAt + WATCH_MS < now) { await pref(id).update({ status: 'closed' }); o = { ...o, status: 'closed' }; }   // un paiement tardif reste crédité pendant 24 h
   return payView(id, o);
+}
+/** 2e étape Coris / B-MO : le client saisit le code reçu par SMS. `targetId` (public) ou `shopId` (marchand) vérifie que l'appelant a le droit d'agir sur ce paiement. */
+export async function confirmOtpPay(id: string, otp: string, who: { targetId?: string; shopId?: string }) {
+  if (!/^\d{3,8}$/.test(otp)) throw new HttpError(400, 'invalid_otp');
+  const o = (await pref(id).get()).data(); if (!o || (who.targetId && o.targetId !== who.targetId) || (who.shopId && o.shopId !== who.shopId)) throw new HttpError(404, 'not_found');
+  const m = caisseMethodById(o.cc ?? '', o.methodId); if (!m || o.status !== 'otp') throw new HttpError(409, 'not_awaiting_code');
+  if (o.expiresAt < Date.now()) { if (m.flow === 'bmo' && o.reference) await bmoCancel(o.reference).catch(() => {}); await pref(id).update({ status: 'expired' }); throw new HttpError(409, 'expired'); }
+  if ((o.otpTries ?? 0) >= 3) { await pref(id).update({ status: 'failed', error: 'too_many_attempts' }); throw new HttpError(429, 'too_many_attempts'); }
+  await pref(id).update({ otpTries: (o.otpTries ?? 0) + 1 });
+  if (m.flow === 'bmo') {
+    const r = await bmoConfirm(o.reference, otp);
+    if (r.status === 'SUCCESSFUL') { await creditPay(id); return payView(id, (await pref(id).get()).data()!); }   // B-MO n'envoie pas de webhook : la réponse de confirmation, reçue directement de FeexPay, fait foi
+    if (r.status === 'FAILED') { await pref(id).update({ status: 'failed', error: 'invalid_otp' }); throw new HttpError(400, 'invalid_otp'); }
+    await pref(id).update({ status: 'awaiting', expiresAt: Date.now() + PAY_VALID_MS }); return payView(id, (await pref(id).get()).data()!);
+  }
+  if (m.flow === 'coris') {
+    const r = await initiate(m, payBody(m, id, o, backOf(o, id), otp)); const ref = r.reference ?? o.reference; if (!ref) throw new HttpError(502, 'provider_error');
+    if (ref !== o.reference) { try { await db.doc(`caisse_refs/${ref.replace(/\//g, '_')}`).create({ payId: id, createdAt: Date.now() }); } catch { throw new HttpError(409, 'reference_conflict'); } }
+    if (r.status === 'FAILED') { await pref(id).update({ status: 'failed', error: 'invalid_otp', reference: ref }); throw new HttpError(400, 'invalid_otp'); }
+    await pref(id).update({ status: 'awaiting', reference: ref, expiresAt: Date.now() + PAY_VALID_MS }); return checkPay(id, { force: true });
+  }
+  throw new HttpError(409, 'not_awaiting_code');
 }
 /** Crédit unique : commande payée + portefeuille crédité du total exact, ou abonnement activé. */
 export async function creditPay(id: string): Promise<boolean> {
@@ -99,7 +133,7 @@ export async function onCaisseWebhook(reference: string) {
 /** Filet de sécurité (appelé par la tâche planifiée « paiements » existante) : relit les paiements en attente et rapproche ceux dont la création est restée sans réponse. */
 export async function pollCaissePays() {
   let n = 0;
-  for (const st of ['creating', 'awaiting', 'expired']) for (const d of (await db.collection('caisse_pays').where('status', '==', st).limit(100).get()).docs) { try { await checkPay(d.id); n++; } catch (e) { warn('caisse.poll_failed', { id: d.id, message: (e as Error).message }); } }
+  for (const st of ['creating', 'awaiting', 'expired', 'otp']) for (const d of (await db.collection('caisse_pays').where('status', '==', st).limit(100).get()).docs) { try { await checkPay(d.id); n++; } catch (e) { warn('caisse.poll_failed', { id: d.id, message: (e as Error).message }); } }
   const unknown = (await db.collection('caisse_pays').where('status', '==', 'unknown').limit(100).get()).docs;
   if (unknown.length) {
     try { const day = (t: number) => new Date(t).toISOString().slice(0, 10); const rows = await history(day(Date.now() - 2 * 86400_000), day(Date.now() + 86400_000), 'SUCCESSFUL');

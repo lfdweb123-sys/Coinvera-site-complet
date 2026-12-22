@@ -2,13 +2,15 @@
 import { useState } from 'react';
 import { api, msg, useData } from '@/lib/client';
 import { PageHead } from '@/components/Bits';
+import { useConfirm } from '@/components/Confirm';
 const when = (t?: number | null) => t ? new Date(t).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
 const n = (v: number) => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const row: React.CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderTop: '1px solid var(--bd, #e5e7eb)' };
 const COSTS: [string, string][] = [['cardFeexBps', 'Carte FeexPay (%)'], ['cvCardBps', 'Carte Coinvera en dollars (%)'], ['cvCardFixedCents', 'Carte Coinvera, frais fixe ($)'], ['cryptoBps', 'Crypto (%)'], ['conversionBps', 'Conversion des dollars vers FeexPay (%)'], ['payoutBps', 'Versement d’un retrait par FeexPay (%)']];
 export default function AdminCaisse() {
+  const confirm = useConfirm();
   const { data, loading, error, reload } = useData('/api/admin/caisse'); const [err, setErr] = useState(''), [busy, setBusy] = useState(''), [bps, setBps] = useState(''), [wbps, setWbps] = useState(''), [costs, setCosts] = useState<Record<string, string>>({});
-  const act = async (id: string, body: object, ask?: string) => { if (ask && !confirm(ask)) return; setBusy(id); setErr(''); try { await api('/api/admin/caisse', { method: 'POST', body: JSON.stringify(body) }); reload(); } catch (e) { setErr(msg(e)); } setBusy(''); };
+  const act = async (id: string, body: object, ask?: string) => { if (ask && !(await confirm({ title: ask, confirmLabel: 'Confirmer' }))) return; setBusy(id); setErr(''); try { await api('/api/admin/caisse', { method: 'POST', body: JSON.stringify(body) }); reload(); } catch (e) { setErr(msg(e)); } setBusy(''); };
   const w: any[] = data?.withdrawals ?? [], shops: any[] = data?.shops ?? [], pending = w.filter(x => ['pending', 'processing', 'review', 'sending'].includes(x.status)), SL: Record<string, string> = { pending: 'en attente d’envoi', sending: 'envoi en cours', processing: 'en cours chez l’opérateur', review: 'à vérifier' };
   const dest = (p: any) => !p ? '—' : p.type === 'momo' ? `${p.methodName} · ${p.phone}` : `${p.bankName} · ${p.accountNumber} · ${p.accountName}`;
   return <div className="stack"><PageHead title="Caisse" sub="Retraits des boutiques à verser, boutiques abonnées et commission payée par les clients." />

@@ -22,3 +22,6 @@ describe('Coinvera AI visiteur : prompt', () => {
   it('liste les plugins du registre et la page de couverture', () => { expect(p).toContain('/paiement-livraison'); expect(p).toContain('/couverture'); });
   it('interdit de demander des secrets', () => { expect(p).toMatch(/Ne demande jamais de mot de passe, de clé API/); });
 });
+describe('Coinvera AI : La caisse', () => {
+  it('répond sur la caisse : adresse, formules, pays, retrait', () => { const p = publicPrompt(S, '', 250); expect(p).toContain('https://caisse.coinvera.me'); expect(p).toContain('Essentiel 4 $'); expect(p).toContain('Bénin'); expect(p).toContain('2,5 % déduits'); });
+});

@@ -3,6 +3,7 @@ import { ARTICLES, fillHelp, helpVars } from '../help';
 import { LISTED } from '../plugins';
 import { SITE, DOCS, STATUS, HELP } from '../site';
 import type { Msg } from './claude';
+import { caisseBlock } from './caisse';
 // Coinvera AI pour les VISITEURS du site (accueil, contact) : aucun compte, aucun historique côté serveur, aucune donnée personnelle.
 // La conversation vit dans le navigateur du visiteur et est renvoyée à chaque message (10 derniers échanges au plus).
 export const MAX_TURNS = 10;
@@ -17,10 +18,10 @@ export function visitorMessages(b: z.infer<typeof VisitorBody>): Msg[] {
 }
 type S = { platformFeeBps: number; processingFeeBps: number; apiActivationUsd: number; freeTrials: number; minWithdrawalUsd: number; maxWithdrawalUsd: number };
 const pct = (b: number) => String(b / 100).replace('.', ',') + ' %';
-export function publicPrompt(s: S, news = ''): string {
+export function publicPrompt(s: S, news = '', withdrawFeeBps?: number): string {
   return `Tu es « Coinvera AI », l'assistant du site de Coinvera (${SITE}), plateforme de paiement qui permet aux marchands d'accepter les cartes Visa et Mastercard et de retirer le produit de leurs ventes en cryptomonnaie (USDT), avec des cartes virtuelles, une API et des plugins WordPress. Tu parles à un VISITEUR du site, qui n'est pas forcément client : aide-le à comprendre l'offre et à se décider. Réponds dans la langue du visiteur (français par défaut), en quelques phrases claires, chaleureuses et professionnelles, sans jargon inutile.
 
-PÉRIMÈTRE : fonctionnement de Coinvera, tarifs, fonctionnalités, plugins, cartes virtuelles, API, sécurité, pays couverts, création de compte. Pour un sujet hors Coinvera, réponds en une phrase au plus et ramène la conversation vers Coinvera.
+PÉRIMÈTRE : fonctionnement de Coinvera, tarifs, fonctionnalités, plugins, cartes virtuelles, API, sécurité, pays couverts, création de compte, et La caisse (caisse des vendeurs, voir plus bas). Pour un sujet hors Coinvera, réponds en une phrase au plus et ramène la conversation vers Coinvera.
 
 RÈGLES STRICTES
 - Vérification d'identité : Coinvera ne demande AUCUNE vérification d'identité (KYC) pour créer un compte, encaisser ou retirer ; seule l'adresse e-mail est vérifiée. Seule exception : les cartes virtuelles (identité exigée par l'émetteur partenaire).
@@ -40,6 +41,8 @@ PLUGINS WORDPRESS (une seule licence pour tous)
 ${LISTED.map(p => `- ${p.name} : ${p.tagline} (${SITE}${p.href})`).join('\n')}
 
 PRODUITS (menu « Produits » du site) : Numéros WhatsApp et Telegram (${SITE}/numeros-virtuels), Numéros virtuels ProxNum (${SITE}/proxnum), eSIM de voyage (${SITE}/esim). Ils se paient avec le solde du compte, que l'on recharge en crypto à une adresse de la plateforme (« Recharger mon solde », montant exact unique valable 60 minutes). Les cartes virtuelles (standard et Pro) peuvent aussi se payer par Mobile Money ou virement (FCFA, Naira), converti au taux affiché, jusqu'à 2 000 000 FCFA par transaction ; le crédit ainsi obtenu ne sert qu'aux cartes. Les retraits vers une adresse peuvent être validés manuellement par l'équipe : ne promets aucun délai.
+
+${caisseBlock(withdrawFeeBps)}
 
 LIENS UTILES : fonctionnalités ${SITE}/features · tarifs ${SITE}/pricing · cartes ${SITE}/cartes · couverture ${SITE}/couverture · documentation ${DOCS} · état des services ${STATUS} · centre d'aide ${HELP} · inscription ${SITE}/register.
 

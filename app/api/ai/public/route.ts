@@ -6,6 +6,7 @@ import { HUMAN_COOKIE, checkHuman, gateEnabled } from '@/lib/human';
 import { getSettings } from '@/lib/settings';
 import { streamClaude } from '@/lib/ai/claude';
 import { publicPrompt, visitorMessages, VisitorBody } from '@/lib/ai/public';
+import { caisseSettings } from '@/lib/caisse/shop';
 export const maxDuration = 60;
 // Coinvera AI pour les visiteurs (sans compte). Réponse en flux (texte brut), rien n'est enregistré côté serveur.
 // Protections contre l'abus (chaque message coûte un appel au modèle) : même origine uniquement, quota par IP (heure et jour), plafond global par jour,
@@ -21,7 +22,7 @@ export async function POST(req: Request) {
     const ip = ipOf(req); await rateLimit('aip_h_' + ip, 8, 3600); await rateLimit('aip_d_' + ip, 25, 86400);
     const b = VisitorBody.parse(await req.json());
     await rateLimit('aip_all', 3000, 86400);
-    const stream = await streamClaude(publicPrompt(await getSettings(), await updatesBlock('visitor').catch(() => '')), visitorMessages(b), req.signal);
+    const stream = await streamClaude(publicPrompt(await getSettings(), await updatesBlock('visitor').catch(() => ''), (await caisseSettings().catch(() => null))?.withdrawFeeBps), visitorMessages(b), req.signal);
     const reader = stream.getReader(), enc = new TextEncoder();
     const out = new ReadableStream<Uint8Array>({
       async pull(ctrl) { try { const { done, value } = await reader.read(); if (done) { ctrl.close(); return; } ctrl.enqueue(enc.encode(value)); } catch { ctrl.error(new Error('ai_stream_error')); } },

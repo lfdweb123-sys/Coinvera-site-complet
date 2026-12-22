@@ -4,7 +4,7 @@ import { db } from './firebase-admin';
 export const USER_GROUPS: { title: string; items: [string, string, string][] }[] = [
   { title: 'Vue d’ensemble', items: [['', 'Overview', 'dash'], ['/transactions', 'Transactions', 'tx'], ['/payments', 'Payment links', 'link'], ['/comptes-bancaires', 'Comptes bancaires', 'bal'], ['/compte-bloque', 'Compte bloqué', 'bal'], ['/mes-cartes', 'Mes cartes', 'pay'], ['/mes-numeros', 'Mes numéros', 'phone']] },
   { title: 'Trésorerie', items: [['/withdrawals', 'Crypto wallet', 'wd'], ['/cards', 'Virtuals cards standard', 'pay'], ['/carte-pro', 'Virtuals cards pro', 'pay'], ['/smspva', 'WhatsApp et SMS', 'phone'], ['/numeros', 'WhatsApp et telegram 1', 'phone'], ['/proxnum', 'WhatsApp et telegram 2', 'phone'], ['/esim', 'eSIM Pro', 'esim'], ['/balances', 'Balances', 'bal'], ['/reports', 'Reports', 'rep']] },
-  { title: 'Encaisser', items: [['/activate', 'Activate', 'badge'], ['/api', 'API & developers', 'key'], ['/woocommerce', 'Plugins', 'shop'], ['/webhooks', 'Webhooks', 'hook']] },
+  { title: 'Encaisser', items: [['/activate', 'Activate', 'badge'], ['/api', 'API & developers', 'key'], ['/woocommerce', 'Plugins', 'shop'], ['/webhooks', 'Webhooks', 'hook'], ['/caisse', 'La caisse', 'caisse']] },
   { title: 'Compte', items: [['/settings', 'Settings & profile', 'set'], ['/support', 'Contact support', 'help']] }];
 export const LOCKED_MENUS = ['', '/settings', '/support'];
 export const DISABLEABLE_MENUS = USER_GROUPS.flatMap(g => g.items.map(i => i[0])).filter(h => !LOCKED_MENUS.includes(h));

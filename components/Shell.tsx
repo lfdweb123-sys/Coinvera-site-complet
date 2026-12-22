@@ -6,7 +6,7 @@ import ThemeSwitch from '@/components/ThemeSwitch';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
-import { ArrowLeftRight, BadgeCheck, Bell, CreditCard, FileBarChart, HelpCircle, KeyRound, LayoutDashboard, LifeBuoy, Link2, LogOut, Menu, PanelLeft, ScrollText, Settings, ShieldCheck, Store, Tag, Users, Wallet, Webhook, ChevronDown, Lock, Landmark, UserCog, Ellipsis, Coins, Trash2, Smartphone, Cpu } from 'lucide-react';
+import { ArrowLeftRight, BadgeCheck, Bell, CreditCard, FileBarChart, HelpCircle, KeyRound, LayoutDashboard, LifeBuoy, Link2, LogOut, Menu, PanelLeft, ScrollText, Settings, ShieldCheck, Store, Tag, Users, Wallet, Webhook, ChevronDown, Lock, Landmark, UserCog, Calculator, Ellipsis, Coins, Trash2, Smartphone, Cpu } from 'lucide-react';
 import { api, auth, isAuthFailure, logout, msg, usePending } from '@/lib/client';
 import { LogoMark } from '@/components/Illustrations';
 import SwipeRow from '@/components/SwipeRow';
@@ -18,8 +18,8 @@ import OtpInput from '@/components/OtpInput';
 import SidebarGuide from '@/components/SidebarGuide';
 import PageSwipe from '@/components/PageSwipe';
 import { HELP } from '@/lib/site';
-const ICONS: Record<string, any> = { dash: LayoutDashboard, tx: ArrowLeftRight, pay: CreditCard, link: Link2, wd: Landmark, bal: Wallet, key: KeyRound, shop: Store, hook: Webhook, rep: FileBarChart, help: LifeBuoy, set: UserCog, users: Users, shield: ShieldCheck, log: ScrollText, bell: Bell, tag: Tag, badge: BadgeCheck, coin: Coins, phone: Smartphone, esim: Cpu };
-export type NavItem = { href: string; label: string; icon: string; superOnly?: boolean };
+const ICONS: Record<string, any> = { dash: LayoutDashboard, tx: ArrowLeftRight, pay: CreditCard, link: Link2, wd: Landmark, bal: Wallet, key: KeyRound, shop: Store, hook: Webhook, rep: FileBarChart, help: LifeBuoy, set: UserCog, users: Users, shield: ShieldCheck, log: ScrollText, bell: Bell, tag: Tag, badge: BadgeCheck, coin: Coins, phone: Smartphone, esim: Cpu, caisse: Calculator };
+export type NavItem = { href: string; label: string; icon: string; superOnly?: boolean; external?: boolean };
 export type NavGroup = { title: string; items: NavItem[] };
 export default function Shell({ groups, admin, quick, children }: { groups: NavGroup[]; admin?: boolean; quick: string[]; children: React.ReactNode }) {
   const path = usePathname(), r = useRouter(); const pending = usePending();
@@ -58,7 +58,7 @@ export default function Shell({ groups, admin, quick, children }: { groups: NavG
     <OtpInput value={mc} onChange={setMc} invalid={!!mErr} disabled={mBusy} onComplete={async c => { setMBusy(true); setMErr(''); try { await api('/api/2fa/verify', { method: 'POST', body: JSON.stringify({ code: c }) }); setMe({ ...me, mfa: true }); } catch (e) { setMErr(msg(e)); setMc(''); } setMBusy(false); }} />
     {mErr && <div className="err" role="alert" style={{ marginTop: 12 }}>{mErr}</div>}<p className="mut" style={{ marginTop: 18 }}><a href="#" onClick={async e => { e.preventDefault(); await logout(); r.replace('/login'); }}>Se déconnecter</a></p></AuthShell>;
   const off: string[] = admin ? [] : (me.disabledMenus ?? []).map((h: string) => '/dashboard' + h);   // menus désactivés par l'administrateur
-  groups = groups.map(g => ({ ...g, items: g.items.filter(n => (!n.superOnly || me.superAdmin) && !off.includes(n.href)) })).filter(g => g.items.length);
+  groups = groups.map(g => ({ ...g, items: g.items.filter(n => (!n.superOnly || me.superAdmin) && !off.includes(n.external ? '/dashboard/caisse' : n.href)) })).filter(g => g.items.length);   // « La caisse » est le seul lien externe
   const all = groups.flatMap(g => g.items);
   const name = u.displayName || u.email || ''; const root = admin ? '/admin' : '/dashboard'; const on = (h: string) => h === root ? path === h : path.startsWith(h);
   const out = async () => { await logout(); r.replace('/login'); };
@@ -68,7 +68,8 @@ export default function Shell({ groups, admin, quick, children }: { groups: NavG
     <nav className={'side' + (col ? ' col' : '') + (mob ? ' mob' : '')} aria-label="Navigation principale">
       <Link href="/" className="logo"><LogoMark s={32} /><span>{admin ? 'Coinvera Admin' : 'Coinvera'}</span></Link>
       <div className="scroll">{groups.map((g, gi) => { const isOpen = opened[g.title] !== false, has = g.items.some(n => on(n.href)), id = 'grp-' + gi; return <div key={g.title} className="gw"><button type="button" className={'gh' + (has ? ' has' : '') + (isOpen ? ' open' : '')} aria-expanded={isOpen} aria-controls={id} onClick={() => setOpened(o => { const n = { ...o, [g.title]: !isOpen }; try { localStorage.setItem('cv_menu', JSON.stringify(n)); } catch { /* sans stockage */ } return n; })}><span>{g.title}</span><ChevronDown size={15} /></button>
-        <div id={id} className={'gi' + (isOpen ? '' : ' shut')}>{g.items.map(n => { const I = ICONS[n.icon] ?? LayoutDashboard; return <Link key={n.href} href={n.href} className={'it' + (on(n.href) ? ' on' : '')} title={n.label} aria-current={on(n.href) ? 'page' : undefined}><I size={19} /><span className="t">{n.label}</span></Link>; })}</div></div>; })}</div>
+        <div id={id} className={'gi' + (isOpen ? '' : ' shut')}>{g.items.map(n => { const I = ICONS[n.icon] ?? LayoutDashboard; if (n.external) return <a key={n.href} href={n.href} target="_blank" rel="noopener noreferrer" className="it" title={n.label + ' (nouvel onglet)'} onClick={() => setMob(false)}><I size={19} /><span className="t">{n.label}</span></a>;
+          return <Link key={n.href} href={n.href} className={'it' + (on(n.href) ? ' on' : '')} title={n.label} aria-current={on(n.href) ? 'page' : undefined}><I size={19} /><span className="t">{n.label}</span></Link>; })}</div></div>; })}</div>
       <div className="bot"><button onClick={out} title="Déconnexion"><LogOut size={18} /><span className="t">Déconnexion</span></button><p>© {new Date().getFullYear()} Coinvera LLC</p></div>
     </nav>
     <div className={'main' + (col ? ' col' : '')}>
@@ -89,7 +90,7 @@ export default function Shell({ groups, admin, quick, children }: { groups: NavG
               <button onClick={out}><LogOut size={15} style={{ verticalAlign: -3, marginRight: 8 }} />Déconnexion</button></div>}</div>
         </div>
       </header>
-      <PageSwipe hrefs={groups.flatMap(g => g.items.map(n => n.href))} path={path} />
+      <PageSwipe hrefs={groups.flatMap(g => g.items.filter(n => !n.external).map(n => n.href))} path={path} />
       <div className="page">{(settled !== path || pending > 0) && <PageLoader />}<div style={{ display: settled !== path || pending > 0 ? 'none' : 'block' }}>{off.some(h => path === h || path.startsWith(h + '/')) ? <div className="card" role="status"><h2 style={{ marginTop: 0 }}>Service momentanément indisponible</h2><p className="mut">Cette section est désactivée pour le moment. Contactez le support si vous avez besoin d’aide.</p></div> : children}</div></div>
     </div>
     <nav className="bnav" aria-label="Menu rapide">{quick.map(h => { const n = all.find(x => x.href === h); if (!n) return null; const I = ICONS[n.icon] ?? LayoutDashboard; return <Link key={h} href={h} className={on(h) ? 'on' : ''}><I size={20} />{n.label.split(' ')[0]}</Link>; })}<button onClick={() => setMob(true)}><Ellipsis size={20} />Menu</button></nav>

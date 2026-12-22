@@ -22,12 +22,14 @@ const TIPS: Record<string, string> = {
   '/api': 'Vos clés API pour encaisser depuis votre site.',
   '/woocommerce': 'Les plugins prêts à installer sur votre boutique.',
   '/webhooks': 'Recevez des notifications automatiques sur votre serveur.',
+  '/caisse': 'Encaissez vos ventes WhatsApp avec La caisse (s’ouvre dans un nouvel onglet).',
   '/settings': 'Votre profil, votre sécurité et vos préférences.',
   '/support': 'Écrivez-nous dès que vous avez besoin d’aide.',
 };
 const HL = 'guide-hl';
 export default function SidebarGuide({ items, uid }: { items: { href: string; label: string }[]; uid: string }) {
-  const steps = items.filter(i => TIPS[i.href.replace(/^\/dashboard/, '')] !== undefined);
+  const tipKey = (h: string) => (h.startsWith('http') ? '/caisse' : h.replace(/^\/dashboard/, ''));
+  const steps = items.filter(i => TIPS[tipKey(i.href)] !== undefined);
   const key = `cv_guide_${uid}`;
   const [show, setShow] = useState(false), [i, setI] = useState(0);
   useEffect(() => { let done = false; try { done = localStorage.getItem(key) === '1'; } catch { /* stockage indisponible : la visite s'affiche */ } if (done || !steps.length) return; const t = setTimeout(() => setShow(true), 1200); return () => clearTimeout(t); }, [key, steps.length]);
@@ -41,7 +43,7 @@ export default function SidebarGuide({ items, uid }: { items: { href: string; la
   const close = () => { setShow(false); try { localStorage.setItem(key, '1'); } catch { /* sans stockage : réapparaîtra */ } };
   useEffect(() => { if (!show) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); }; document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k); });
   if (!show || !cur) return null;
-  const last = i >= steps.length - 1, tip = TIPS[cur.href.replace(/^\/dashboard/, '')];
+  const last = i >= steps.length - 1, tip = TIPS[tipKey(cur.href)];
   return <div className="guide" role="dialog" aria-modal="false" aria-labelledby="guide-t" aria-live="polite">
     <button type="button" className="guide-x" aria-label="Ignorer la visite guidée" onClick={close}><X size={16} /></button>
     <div className="guide-n">{i + 1} / {steps.length}</div>

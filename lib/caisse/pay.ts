@@ -15,14 +15,17 @@ import { caisseSettings, shopRef, type Shop } from './shop';
 import { postWallet } from './ledger';
 import { notifyShop } from './push';
 import { CAISSE_URL } from './url';
-// Encaissements FeexPay de la caisse (collection caisse_pays) : 'order' = un client paie une commande ; 'sub' = le marchand paie son abonnement.
+import { createCollection, readCollection, type Read } from '../collect';
+import { ONLINE, ONLINE_WATCH_MS, isOnline, onlineAvailable, usdFor, type OnlineId } from './online';
+// Encaissements de la caisse (collection caisse_pays) : 'order' = un client paie une commande ; 'sub' = le marchand paie son abonnement.
+// Moyens locaux : FeexPay. Carte et crypto de Coinvera (cv_card, cv_crypto) : mêmes prestataires que la page de paiement Coinvera (voir online.ts).
 // Règle de sécurité identique au reste du site : un webhook n'est qu'un signal, on ne crédite qu'après relecture du statut chez FeexPay, et une seule fois (transaction + écriture comptable à identifiant fixe).
 const pref = (id: string) => { if (!/^[A-Za-z0-9]{10,40}$/.test(id)) throw new HttpError(404, 'not_found'); return db.doc(`caisse_pays/${id}`); };
 const END = ['paid', 'failed', 'rejected', 'closed', 'review', 'unknown'];
 const BMO_MS = 3 * 60_000;
 export type PayIn = { kind: 'order' | 'sub'; shop: Shop; targetId: string; methodId: string; phone?: string; otp?: string; bankCode?: string; city?: string; zip?: string; payerName: string; payerEmail?: string; amount: number; credit: number; meta?: Record<string, any> };
 const nameParts = (n: string) => { const c = n.trim().replace(/[^\p{L} '-]/gu, ''); const [f, ...r] = c.split(/\s+/); return { firstName: (f || 'Client').slice(0, 30), lastName: (r.join(' ') || 'Caisse').slice(0, 30) }; };
-export const payView = (id: string, o: Record<string, any>) => ({ id, status: o.status, kind: o.kind, amount: o.amount, cur: o.cur, label: o.cur === 'XOF' ? 'FCFA' : 'NGN', method: o.methodId, methodName: caisseMethodById(o.cc ?? '', o.methodId)?.name ?? o.methodId, flow: caisseMethodById(o.cc ?? '', o.methodId)?.flow ?? 'push', paymentUrl: o.paymentUrl ?? null, bank: o.bank ?? null, expiresAt: o.expiresAt, error: o.error ?? null });
+export const payView = (id: string, o: Record<string, any>) => ({ id, status: o.status, kind: o.kind, amount: o.amount, cur: o.cur, label: o.cur === 'XOF' ? 'FCFA' : 'NGN', method: o.methodId, methodName: isOnline(o.methodId) ? ONLINE[o.methodId].name : caisseMethodById(o.cc ?? '', o.methodId)?.name ?? o.methodId, flow: isOnline(o.methodId) ? 'online' : caisseMethodById(o.cc ?? '', o.methodId)?.flow ?? 'push', usd: o.usd ?? null, paymentUrl: o.paymentUrl ?? null, bank: o.bank ?? null, expiresAt: o.expiresAt, error: o.error ?? null });
 /** Corps de la requête FeexPay, reconstruit à partir du paiement enregistré (utile pour la 2e étape Coris). */
 function payBody(m: Method, id: string, o: Record<string, any>, back: string, otp?: string) {
   const n = nameParts(o.payerName ?? '');
@@ -31,6 +34,7 @@ function payBody(m: Method, id: string, o: Record<string, any>, back: string, ot
 const backOf = (o: Record<string, any>, id: string) => `${CAISSE_URL}/${o.kind === 'order' ? 'p/' + o.targetId : 'app/abonnement'}?pay=${id}`;
 export async function startPay(i: PayIn) {
   if (i.kind === 'order' && i.shop.status !== 'active') throw new HttpError(409, 'caisse_shop_closed');
+  if (isOnline(i.methodId)) return startOnline(i, i.methodId);
   const m = caisseMethods(i.shop.cc).find(x => x.id === i.methodId); if (!m) throw new HttpError(400, 'caisse_method');
   if (i.amount < m.min) throw new HttpError(400, 'amount_too_low'); if (i.amount > m.max) throw new HttpError(400, 'amount_too_high');
   let phone: string | null = null; if (needsPhone(m)) { phone = normalizePhone(m, i.phone ?? ''); if (!phone) throw new HttpError(400, 'invalid_phone'); }
@@ -58,10 +62,49 @@ export async function startPay(i: PayIn) {
   if (r.status === 'SUCCESSFUL' && m.flow !== 'bmo') return checkPay(id, { force: true });
   return payView(id, { ...o, ...patch });
 }
+const openPays = async (targetId: string) => (await db.collection('caisse_pays').where('targetId', '==', targetId).where('status', 'in', ['creating', 'awaiting']).get()).docs.filter(d => (d.data().expiresAt ?? 0) > Date.now()).length;
+/** Carte ou crypto de Coinvera : facture en dollars créée chez le prestataire ; le client paie sur sa page sécurisée. */
+async function startOnline(i: PayIn, methodId: OnlineId) {
+  if (!Number.isInteger(i.amount) || i.amount <= 0) throw new HttpError(400, 'amount_too_low');
+  const usd = await usdFor(i.amount, i.shop.cur);
+  if (!onlineAvailable(methodId, usd)) throw new HttpError(400, 'caisse_method');
+  if (await openPays(i.targetId) >= 3) throw new HttpError(429, 'caisse_too_many_pending');
+  const id = db.collection('caisse_pays').doc().id, now = Date.now();
+  const o: Record<string, any> = { kind: i.kind, shopId: i.shop.uid, targetId: i.targetId, methodId, cc: i.shop.cc, cur: i.shop.cur, amount: i.amount, credit: i.credit, usd, phone: null, payerName: i.payerName, payerEmail: i.payerEmail ?? null, status: 'creating', reference: null, createdAt: now, expiresAt: now + PAY_VALID_MS, ...(i.meta ?? {}) };
+  await pref(id).set(o);
+  let ch: { id: string; checkoutUrl: string };
+  try {
+    ch = await createCollection('live', { txId: id, amount: usd, title: i.kind === 'sub' ? 'Caisse abonnement' : `Commande ${i.shop.name}`, customerEmail: i.payerEmail, method: ONLINE[methodId].kind });
+    if (!ch.id || ch.id === 'undefined' || !/^https:\/\//i.test(ch.checkoutUrl ?? '')) throw new Error('bad_charge');
+    await db.doc(`caisse_refs/${ch.id.replace(/\//g, '_')}`).create({ payId: id, createdAt: now });
+  } catch (e) { error('caisse.online_create_failed', { payId: id, methodId, message: (e as Error).message }); await pref(id).update({ status: 'failed', error: 'provider_error' }); throw new HttpError(502, 'provider_error'); }
+  const patch = { reference: ch.id, paymentUrl: ch.checkoutUrl, status: 'awaiting' };
+  await pref(id).update(patch);
+  return payView(id, { ...o, ...patch });
+}
+/** Relit l'état chez le prestataire : crédit seulement si le montant en dollars est reçu en entier. */
+async function checkOnline(id: string, o: Record<string, any>, force: boolean) {
+  const now = Date.now();
+  if (o.status === 'creating') { if (now - o.createdAt > 120_000) { await pref(id).update({ status: 'failed', error: 'provider_timeout' }); return payView(id, { ...o, status: 'failed', error: 'provider_timeout' }); } return payView(id, o); }
+  // Interrogations espacées (limite du prestataire : 60 par minute) : les webhooks font l'essentiel.
+  if (!force && now - (o.checkedAt ?? 0) < (o.status === 'expired' ? 3600_000 : 15_000)) return payView(id, o);
+  await pref(id).update({ checkedAt: now });
+  let ch: Read; try { ch = await readCollection('live', o.reference, id); } catch (e) { warn('caisse.status_failed', { payId: id, message: (e as Error).message }); return payView(id, o); }
+  if (ch.status === 'paid') {
+    const got = Number(ch.amount);
+    if (!(got + 0.005 >= o.usd)) { await pref(id).update({ status: 'review', reviewReason: `reçu ${got} $ au lieu de ${o.usd} $` }); await alertAdmins('Caisse : paiement à examiner', ['Le montant reçu en dollars est inférieur à celui demandé : aucun crédit n’a été fait.'], [['Paiement', id], ['Reçu', `${got} $`], ['Demandé', `${o.usd} $`]]); return payView(id, { ...o, status: 'review' }); }
+    await pref(id).update({ providerFeeUsd: Number(ch.fee) || 0 });
+    await creditPay(id); return payView(id, (await pref(id).get()).data()!);
+  }
+  if (o.status === 'awaiting' && o.expiresAt < now) { await pref(id).update({ status: 'expired' }); o = { ...o, status: 'expired' }; }
+  if (o.status === 'expired' && o.createdAt + ONLINE_WATCH_MS < now) { await pref(id).update({ status: 'closed' }); o = { ...o, status: 'closed' }; }
+  return payView(id, o);
+}
 /** Relit le statut chez FeexPay et applique le résultat. `targetId` (facultatif) vérifie que l'appelant a bien le droit de voir ce paiement. */
 export async function checkPay(id: string, opt: { force?: boolean; targetId?: string } = {}) {
   let o = (await pref(id).get()).data(); if (!o || (opt.targetId && o.targetId !== opt.targetId)) throw new HttpError(404, 'not_found');
   if (END.includes(o.status)) return payView(id, o);
+  if (isOnline(o.methodId)) return checkOnline(id, o, !!opt.force);
   const now = Date.now();
   if (o.status === 'otp') { if (o.expiresAt < now) { if (o.methodId === 'bmo' && o.reference) await bmoCancel(o.reference).catch(() => {}); await pref(id).update({ status: 'expired' }); return payView(id, { ...o, status: 'expired' }); } return payView(id, o); }
   if (o.status === 'creating') { if (now - o.createdAt > 120_000) { await pref(id).update({ status: 'unknown', error: 'provider_timeout' }); return payView(id, { ...o, status: 'unknown', error: 'provider_timeout' }); } return payView(id, o); }

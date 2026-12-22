@@ -7,6 +7,7 @@ import { caisseSettings, shopRef, subActive, type Shop } from './shop';
 import { caisseMethods } from './config';
 import { methodView } from '../fiat/methods';
 import { maskName } from './mask';
+import { onlineViews } from './online';
 export const monthKey = (t = Date.now()) => new Date(t).toISOString().slice(0, 7);
 const phoneZ = z.string().trim().max(30).regex(/^[0-9+ ().-]*$/).optional().or(z.literal('').transform(() => undefined));
 export const ItemZ = z.object({ name: z.string().trim().min(1).max(80).regex(SAFE_TEXT), price: z.number().int().positive().max(5_000_000), qty: z.number().int().min(1).max(999) });
@@ -39,6 +40,6 @@ export async function publicOrder(id: string) {
   if (!/^[A-Za-z0-9_-]{8,40}$/.test(id)) throw new HttpError(404, 'not_found'); const o = (await db.doc(`caisse_orders/${id}`).get()).data(); if (!o) throw new HttpError(404, 'not_found');
   const s = (await shopRef(o.shopId).get()).data() as Shop | undefined; if (!s) throw new HttpError(404, 'not_found'); const st = await caisseSettings();
   const pay = customerPays(o.total, st.commissionBps, st.feeBps);
-  return { id, shop: { name: s.name, cc: s.cc, brandColor: hasFeature(s.plan, 'brand') && subActive(s) ? s.brandColor ?? null : null }, no: o.no, status: o.status, cur: o.cur, label: o.cur === 'XOF' ? 'FCFA' : 'NGN', total: o.total, fee: pay - o.total, pay, items: o.items, customerName: maskName(o.customer?.name ?? ''), methods: caisseMethods(s.cc).filter(m => pay >= m.min && pay <= m.max).map(methodView), paidAt: o.paidAt ?? null };
+  return { id, shop: { name: s.name, cc: s.cc, brandColor: hasFeature(s.plan, 'brand') && subActive(s) ? s.brandColor ?? null : null }, no: o.no, status: o.status, cur: o.cur, label: o.cur === 'XOF' ? 'FCFA' : 'NGN', total: o.total, fee: pay - o.total, pay, items: o.items, customerName: maskName(o.customer?.name ?? ''), methods: [...caisseMethods(s.cc).filter(m => pay >= m.min && pay <= m.max).map(methodView), ...(await onlineViews(pay, s.cur))], paidAt: o.paidAt ?? null };
 }
 export { feeOf };

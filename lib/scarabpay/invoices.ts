@@ -5,6 +5,7 @@ import { info, warn, error } from '@/lib/log';
 import { notifyMerchant } from '@/lib/webhooks';
 import { notify, merchantLabel } from '@/lib/audit';
 import { receiptPayment } from '@/lib/receipt-events';
+import { onCaisseWebhook } from '@/lib/caisse/pay';
 // Événements « invoice.* » de ScarabPay (encaissements), reçus sur le webhook ScarabPay déjà déclaré (/api/webhooks/scarab) : aucune action manuelle.
 // Un webhook seul ne crédite jamais : l'état réel de la facture est relu chez ScarabPay (readCollection). Paiement tardif complet ou incomplet : crédité automatiquement (voir collect.ts).
 // 2xx = pris en compte ou sans objet ; 5xx = ScarabPay réessaie (jusqu'à 8 fois) ; le crédit est idempotent.
@@ -12,6 +13,7 @@ export async function handleInvoiceEvent(name: string, ev: any): Promise<Respons
   const data = ev?.data ?? {}; const invoiceId = String(data.id ?? ''), txId = String(data.order_id ?? '');
   if (!/^inv_[A-Za-z0-9]+$/.test(invoiceId) || !txId || txId.includes('/')) { warn('scarabpay.webhook_bad_invoice', { event: name }); return new Response('OK'); }
   const p = await db.doc(`transactions/${txId}`).get(); const d = p.data();
+  if (!d && ev.sandbox !== true && await onCaisseWebhook(invoiceId)) return new Response('OK');   // facture de la caisse : l'état est relu chez ScarabPay avant tout crédit
   if (!d || d.processorChargeId !== invoiceId) { warn('scarabpay.webhook_unknown_invoice', { invoiceId, txId }); return new Response('OK'); }   // jamais créditer une transaction qui ne porte pas CETTE facture
   if (ev.sandbox === true || d.mode !== 'live') { warn('scarabpay.webhook_mode_mismatch', { invoiceId, txId }); return new Response('OK'); }
   if (!['invoice.paid', 'invoice.late', 'invoice.underpaid', 'invoice.expired', 'invoice.updated'].includes(name)) return new Response('OK');

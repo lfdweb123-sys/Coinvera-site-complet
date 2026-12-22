@@ -10,7 +10,7 @@ import { CAISSE_URL } from './url';
 import type { FiatCur } from '../fiat/quote';
 // Envoi automatique par le compte WhatsApp Business de Coinvera (le même que l'API des plugins).
 // Payé par le marchand sur son portefeuille, seulement quand Meta confirme la livraison (webhook). Compte de test : gratuit.
-export type WaKind = 'cod' | 'cart';   // cod : « commande reçue, confirmez ici » ; cart : relance d'un paiement non terminé
+export type WaKind = 'cod' | 'cart';   // cod : nouvelle commande, « payez ici » (modèle propre à la caisse, tarif utilitaire) ; cart : relance d'un paiement non terminé
 export type WaResult = { sent: true } | { sent: false; reason: 'off' | 'phone' | 'funds' | 'limit' | 'config' | 'error'; detail?: string; code?: number };
 export const waPrice = async (cur: FiatCur, kind: WaKind) => Math.max(1, Math.ceil(whatsappRateUsd(kind, await getSettings()) * (await liveRate(cur))));
 const HOLD_MS = 48 * 3600_000;   // un message envoyé mais pas encore livré réserve son prix pendant 48 h au plus
@@ -35,7 +35,7 @@ export async function sendOrderWa(orderId: string, o: { no: number; phone?: stri
     if (price) { held = await hold(shop.uid, key, price); if (!held) return { sent: false, reason: 'funds' }; }
     try { await rateLimit('cswa_' + shop.uid, 60, 3600); await rateLimit('cswato_' + to, 5, 86400); } catch { if (held) await release(shop.uid, key); return { sent: false, reason: 'limit' }; }   // protège le compte partagé et le destinataire
     const s = await getSettings(), url = `${CAISSE_URL}/p/${orderId}`;
-    const r = await sendWhatsAppTemplate(to, kind === 'cod' ? s.whatsappCodTemplate : s.whatsappCartTemplate, s.whatsappLang, kind === 'cod' ? [shop.name, String(o.no), url] : [shop.name, url]);
+    const r = await sendWhatsAppTemplate(to, kind === 'cod' ? s.whatsappCaissePayTemplate : s.whatsappCartTemplate, s.whatsappLang, kind === 'cod' ? [shop.name, String(o.no), url] : [shop.name, url]);
     if (r.id) { await db.doc(`whatsapp_messages/${r.id}`).set({ wallet: 'caisse', merchantId: shop.uid, category: kind, cur: shop.cur, amountLocal: price, orderNo: o.no, status: 'sent', createdAt: Date.now() }); if (held) await release(shop.uid, key, r.id); }
     return { sent: true };
   } catch (e) {

@@ -17,7 +17,8 @@ export function toE164Digits(rawPhone: string, billingCountry: string): string |
   if (d.startsWith('00')) d = d.slice(2);
   const dial = DIAL[(billingCountry || '').toUpperCase()];
   if (dial && d.startsWith(dial)) return d.length >= 8 ? d : null;
-  if (dial) { d = d.replace(/^0+/, ''); const full = dial + d; return full.length >= 8 && full.length <= 15 ? full : null; }
+  if (dial) { if (!['BJ', 'CI', 'CG'].includes(billingCountry.toUpperCase())) d = d.replace(/^0+/, '');   // Bénin, Côte d’Ivoire, Congo : le 0 fait partie du numéro
+    const full = dial + d; return full.length >= 8 && full.length <= 15 ? full : null; }
   return d.length >= 8 && d.length <= 15 ? d : null;   // indicatif déjà présent mais pays non reconnu : on tente tel quel
 }
 

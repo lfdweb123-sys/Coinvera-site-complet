@@ -63,3 +63,11 @@ describe('caisse : sécurité', () => {
     for (const u of ['http://fcm.googleapis.com/x', 'https://169.254.169.254/latest', 'https://localhost/x', 'https://fcm.googleapis.com.evil.com/x', 'https://fcm.googleapis.com:8080/x']) expect(isPushEndpoint(u), u).toBe(false);
   });
 });
+
+describe('WhatsApp automatique', () => {
+  it('garde le 0 des numéros du Bénin et de Côte d’Ivoire', async () => {
+    const { toE164Digits } = await import('@/lib/whatsapp');
+    expect(toE164Digits('01 97 00 11 22', 'BJ')).toBe('2290197001122'); expect(toE164Digits('07 07 07 07 07', 'CI')).toBe('2250707070707');
+    expect(toE164Digits('+229 01 97 00 11 22', 'BJ')).toBe('2290197001122'); expect(toE164Digits('077 123 456', 'GA')).toBe('24177123456');
+  });
+});

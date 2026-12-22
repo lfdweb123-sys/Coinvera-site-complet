@@ -5,11 +5,11 @@ import { api, msg } from '@/lib/client';
 import { useCaisse } from '@/lib/caisse/app';
 import { useApi } from '@/lib/caisse/data';
 import { CLink, copy, fmt, waLink } from '@/lib/caisse/ui';
-import { Head, Sheet } from '@/lib/caisse/bits';
+import { Head, Sheet, WA_WHY } from '@/lib/caisse/bits';
 type Line = { key: string; name: string; price: number; qty: number };
 export default function Vendre() {
   const { me, reload, toast } = useCaisse(), s = me.shop, { data } = useApi<{ items: any[] }>('/api/caisse/products');
-  const [lines, setLines] = useState<Line[]>([]), [c, setC] = useState({ name: '', phone: '', email: '' }), [free, setFree] = useState({ name: '', price: '' }), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [done, setDone] = useState<null | { id: string; no: number; url: string; total: number }>(null);
+  const [lines, setLines] = useState<Line[]>([]), [c, setC] = useState({ name: '', phone: '', email: '' }), [free, setFree] = useState({ name: '', price: '' }), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [done, setDone] = useState<null | { id: string; no: number; url: string; total: number; wa: null | { sent: boolean; reason?: string } }>(null);
   const total = lines.reduce((a, l) => a + l.price * l.qty, 0), prods = (data?.items ?? []).filter(p => p.active !== false);
   const add = (key: string, name: string, price: number) => setLines(ls => ls.some(l => l.key === key) ? ls.map(l => l.key === key ? { ...l, qty: Math.min(999, l.qty + 1) } : l) : [...ls, { key, name, price, qty: 1 }]);
   const step = (key: string, d: number) => setLines(ls => ls.flatMap(l => l.key !== key ? [l] : l.qty + d < 1 ? [] : [{ ...l, qty: l.qty + d }]));
@@ -30,7 +30,8 @@ export default function Vendre() {
         <label className="cx-lab">WhatsApp du client (facultatif)<input className="cx-in" inputMode="tel" value={c.phone} onChange={e => setC({ ...c, phone: e.target.value })} placeholder="+229…" /></label>
         <label className="cx-lab">E-mail du client (facultatif, pour les relances automatiques)<input className="cx-in" type="email" value={c.email} onChange={e => setC({ ...c, email: e.target.value })} /></label>
         {err && <div className="cx-err" role="alert">{err}</div>}<button className="cx-btn p w" disabled={busy || !lines.length || !c.name.trim()} onClick={submit}>{busy ? 'Création…' : 'Créer la commande'}</button></section></div>
-    {done && <Sheet title="Commande créée" onClose={reset}><div className="cx-okb">Commande n° {done.no} : {fmt(done.total)} {s.label}. Envoyez le lien à votre client.</div>
+    {done && <Sheet title="Commande créée" onClose={reset}><div className="cx-okb">Commande n° {done.no} : {fmt(done.total)} {s.label}. {done.wa?.sent ? 'Le lien de paiement part automatiquement sur le WhatsApp de votre client.' : 'Envoyez le lien à votre client.'}</div>
+      {done.wa && !done.wa.sent && <div className="cx-warnb">Envoi automatique non effectué. {WA_WHY[done.wa.reason ?? 'error']}</div>}
       <a className="cx-btn p w" href={waLink(c.phone, msgText)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} />Envoyer sur WhatsApp</a>
       <button className="cx-btn w" onClick={async () => toast((await copy(done.url)) ? 'Lien copié' : 'Copie impossible')}><Link2 size={18} />Copier le lien</button><button className="cx-btn g w" onClick={reset}>Nouvelle vente</button></Sheet>}</>;
 }

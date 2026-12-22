@@ -5,13 +5,13 @@ import { api, auth, msg } from '@/lib/client';
 import { useCaisse } from '@/lib/caisse/app';
 import { useApi } from '@/lib/caisse/data';
 import { CLink, copy, fmt, initial, timeFr, waLink } from '@/lib/caisse/ui';
-import { Empty, Head, OrderBadge, Sheet, Skeleton } from '@/lib/caisse/bits';
+import { Empty, Head, OrderBadge, Sheet, Skeleton, WA_WHY } from '@/lib/caisse/bits';
 const TABS = [['all', 'Toutes'], ['unpaid', 'À payer'], ['paid', 'Payées'], ['cancelled', 'Annulées']] as const;
 export default function Commandes() {
   const { me, toast } = useCaisse(), s = me.shop, { data, loading, error, reload } = useApi<{ items: any[]; base: string }>('/api/caisse/orders'); const [tab, setTab] = useState<string>('all'), [q, setQ] = useState(''), [sel, setSel] = useState<any>(null), [busy, setBusy] = useState(false);
   const list = (data?.items ?? []).filter(o => (tab === 'all' || o.status === tab) && (!q || `${o.customer?.name} ${o.no}`.toLowerCase().includes(q.toLowerCase())));
   const url = (o: any) => `${data?.base}/p/${o.id}`;
-  const act = async (o: any, action: 'cancel' | 'remind') => { if (action === 'cancel' && !confirm('Annuler cette commande ?')) return; setBusy(true); try { await api(`/api/caisse/orders/${o.id}`, { method: 'POST', body: JSON.stringify({ action }) }); toast(action === 'cancel' ? 'Commande annulée' : 'Relance envoyée par e-mail'); setSel(null); reload(); } catch (e) { toast(msg(e)); } setBusy(false); };
+  const act = async (o: any, action: 'cancel' | 'remind') => { if (action === 'cancel' && !confirm('Annuler cette commande ?')) return; setBusy(true); try { const r = await api(`/api/caisse/orders/${o.id}`, { method: 'POST', body: JSON.stringify({ action }) }); toast(action === 'cancel' ? 'Commande annulée' : r.ok ? `Relance envoyée par ${[r.wa?.sent && 'WhatsApp', r.email && 'e-mail'].filter(Boolean).join(' et ')}` : `Relance non envoyée. ${r.wa ? WA_WHY[r.wa.reason] : ''}`); setSel(null); reload(); } catch (e) { toast(msg(e)); } setBusy(false); };
   const all = data?.items ?? [], count = (k: string) => k === 'all' ? all.length : all.filter(o => o.status === k).length, canExport = s.features.includes('export');
   const exportCsv = async () => { if (!canExport) return toast('L’export est disponible avec la formule Pro.'); try { const t = await auth.currentUser?.getIdToken(); const r = await fetch('/api/caisse/orders/export', { headers: { Authorization: `Bearer ${t}` } }); if (!r.ok) throw new Error(); const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = `commandes-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); URL.revokeObjectURL(a.href); } catch { toast('Export impossible pour le moment'); } };
   return <><Head title="Commandes" sub={`${all.length} commande${all.length > 1 ? 's' : ''} au total.`}><button className="cx-btn" onClick={exportCsv}>{canExport ? <Download size={18} /> : <Lock size={16} />}Exporter</button></Head>
@@ -26,7 +26,7 @@ export default function Commandes() {
       {sel.status === 'paid' && <p className="cx-mut cx-sm">Payée le {timeFr(sel.paidAt)}.</p>}
       {sel.status === 'unpaid' && <>
         <a className="cx-btn p w" href={waLink(sel.customer?.phone, `Bonjour ${sel.customer?.name}, petit rappel pour votre commande n° ${sel.no} chez ${s.name} (${fmt(sel.total)} ${s.label}). Vous pouvez régler ici : ${url(sel)}`)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} />Relancer sur WhatsApp</a>
-        {sel.customer?.email && <button className="cx-btn w" disabled={busy} onClick={() => act(sel, 'remind')}><Mail size={18} />Relancer par e-mail</button>}
+        {(sel.customer?.email || sel.customer?.phone) && <button className="cx-btn w" disabled={busy} onClick={() => act(sel, 'remind')}><Mail size={18} />Relancer automatiquement</button>}
         <button className="cx-btn w" onClick={async () => toast((await copy(url(sel))) ? 'Lien copié' : 'Copie impossible')}><Link2 size={18} />Copier le lien de paiement</button>
         <button className="cx-btn bad w" disabled={busy} onClick={() => act(sel, 'cancel')}><XCircle size={18} />Annuler la commande</button></>}</Sheet>}</>;
 }

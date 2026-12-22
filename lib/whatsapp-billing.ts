@@ -4,6 +4,8 @@ import { postEntry, readBal, writeBal } from './ledger';
 import { toUnits } from './money';
 import { getSettings } from './settings';
 import { warn } from './log';
+import { postWallet } from './caisse/ledger';
+import { shopRef } from './caisse/shop';
 
 export type WhatsAppCategory = 'cart' | 'status' | 'cod' | 'installment';
 /** Tarif facturé au marchand : « marketing » pour la relance panier, « utilitaire » pour tout le reste (statut, confirmation COD, échéance). */
@@ -26,6 +28,13 @@ export async function billDeliveredMessage(messageId: string, metaStatus: string
   await db.runTransaction(async tx => {
     const snap = await tx.get(ref);
     if (!snap.exists || snap.data()!.status !== 'sent') return;   // déjà facturé, échoué, ou message inconnu : on ne rejoue rien
+    if (snap.data()!.wallet === 'caisse') {   // message envoyé par La caisse : débit du portefeuille de la boutique, en monnaie locale
+      const m = snap.data()!, sh = (await tx.get(shopRef(m.merchantId))).data(), balance = sh?.balance ?? 0, amount = Math.min(balance, m.amountLocal ?? 0);
+      if (amount > 0) postWallet(tx, m.merchantId, m.cur, balance, -amount, `wa_${messageId}`, 'whatsapp', { orderNo: m.orderNo });
+      tx.set(ref, { status: 'delivered', billedLocal: amount }, { merge: true });
+      if (amount < (m.amountLocal ?? 0)) warn('whatsapp.caisse_unpaid', { merchantId: m.merchantId, missing: m.amountLocal - amount });
+      return;
+    }
     const { merchantId, category } = snap.data() as { merchantId: string; category: WhatsAppCategory };
     const rateUsd = whatsappRateUsd(category, s);
     const amount = toUnits(rateUsd);

@@ -6,7 +6,7 @@ import { BarChart3, ChevronDown, CreditCard, Home, Lock, LogOut, MoreHorizontal,
 import { api, auth, msg, useAuthUser } from '@/lib/client';
 import OtpInput from '@/components/OtpInput';
 import { CLink, Logo, ThemeSwitch, dateFr, initial, useBase, useToast } from './ui';
-export type Me = { email: string; emailVerified: boolean; shop: any | null; countries: { cc: string; name: string; label: string; dial: string | null }[]; plans: any[]; commissionBps: number; vapid: string | null };
+export type Me = { email: string; emailVerified: boolean; shop: any | null; countries: { cc: string; name: string; label: string; dial: string | null }[]; plans: any[]; commissionBps: number; vapid: string | null; waPrice?: { order: number; reminder: number } | null };
 const Ctx = createContext<{ me: Me; reload: () => Promise<void>; toast: (m: string) => void; verify: () => void } | null>(null);
 export const useCaisse = () => useContext(Ctx)!;
 /** Appel public (sans connexion) : pages de paiement et catalogue du client. */

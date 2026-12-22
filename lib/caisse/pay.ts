@@ -9,21 +9,34 @@ import { fiatSettings } from '../fiat/settings';
 import { liveRate } from '../fiat/rates';
 import { FIAT_DEFAULTS, fmtLocal, quoteLocal } from '../fiat/quote';
 import { banks, bmoCancel, bmoConfirm, buildBody, history, initiate, initiateCard, statusOf, type Init } from '../fiat/feexpay';
-import { needsPhone, normalizePhone, type Method } from '../fiat/methods';
-import { hasFeature, PAY_VALID_MS, SUB_DAYS, WATCH_MS, caisseMethodById, caisseMethods, customerPays, planOf, type PlanId } from './config';
+import { methodView, needsPhone, normalizePhone, type Method } from '../fiat/methods';
+import { grossUp, hasFeature, PAY_VALID_MS, SUB_DAYS, WATCH_MS, caisseMethodById, caisseMethods, customerPays, planOf, type PlanId } from './config';
 import { caisseSettings, shopRef, type Shop } from './shop';
 import { postWallet } from './ledger';
 import { notifyShop } from './push';
 import { CAISSE_URL } from './url';
 import { createCollection, readCollection, type Read } from '../collect';
-import { ONLINE, ONLINE_WATCH_MS, isOnline, onlineAvailable, usdFor, type OnlineId } from './online';
+import { ONLINE, ONLINE_WATCH_MS, isOnline, onlineAvailable, onlineViews, quoteOnline, type Net, type OnlineId } from './online';
 // Encaissements de la caisse (collection caisse_pays) : 'order' = un client paie une commande ; 'sub' = le marchand paie son abonnement.
 // Moyens locaux : FeexPay. Carte et crypto de Coinvera (cv_card, cv_crypto) : mêmes prestataires que la page de paiement Coinvera (voir online.ts).
 // Règle de sécurité identique au reste du site : un webhook n'est qu'un signal, on ne crédite qu'après relecture du statut chez FeexPay, et une seule fois (transaction + écriture comptable à identifiant fixe).
 const pref = (id: string) => { if (!/^[A-Za-z0-9]{10,40}$/.test(id)) throw new HttpError(404, 'not_found'); return db.doc(`caisse_pays/${id}`); };
 const END = ['paid', 'failed', 'rejected', 'closed', 'review', 'unknown'];
 const BMO_MS = 3 * 60_000;
-export type PayIn = { kind: 'order' | 'sub'; shop: Shop; targetId: string; methodId: string; phone?: string; otp?: string; bankCode?: string; city?: string; zip?: string; payerName: string; payerEmail?: string; amount: number; credit: number; meta?: Record<string, any> };
+export type PayIn = { kind: 'order' | 'sub'; shop: Shop; targetId: string; methodId: string; phone?: string; otp?: string; bankCode?: string; city?: string; zip?: string; payerName: string; payerEmail?: string; net: Net; credit: number; meta?: Record<string, any> };
+/** Montant local à payer par un moyen FeexPay : ce que Coinvera doit recevoir, majoré des frais de ce moyen. Un abonnement (en dollars) inclut le coussin de change et s'arrondit à la dizaine. */
+export async function localPrice(flow: string, net: Net, cur: Shop['cur'], st: Awaited<ReturnType<typeof caisseSettings>>) {
+  const bps = flow === 'card' ? st.costs.cardFeexBps : st.feeBps;
+  if ('local' in net) return grossUp(net.local, bps);
+  const s = { ...FIAT_DEFAULTS, ...(await fiatSettings()), marginBps: 0, minGainUsd: 0, feeBps: bps };
+  return Math.ceil(quoteLocal(toUnits(net.usd), await liveRate(cur), s, cur) / 10) * 10;
+}
+/** Tous les moyens proposés pour ce montant, chacun avec son prix. */
+export async function priceViews(cc: string, cur: Shop['cur'], net: Net) {
+  const st = await caisseSettings(); const out = [];
+  for (const m of caisseMethods(cc)) { let pay: number; try { pay = await localPrice(m.flow, net, cur, st); } catch { continue; } if (pay >= m.min && pay <= m.max) out.push({ ...methodView(m), pay }); }
+  return [...out, ...(await onlineViews(net, cur, st))];
+}
 const nameParts = (n: string) => { const c = n.trim().replace(/[^\p{L} '-]/gu, ''); const [f, ...r] = c.split(/\s+/); return { firstName: (f || 'Client').slice(0, 30), lastName: (r.join(' ') || 'Caisse').slice(0, 30) }; };
 export const payView = (id: string, o: Record<string, any>) => ({ id, status: o.status, kind: o.kind, amount: o.amount, cur: o.cur, label: o.cur === 'XOF' ? 'FCFA' : 'NGN', method: o.methodId, methodName: isOnline(o.methodId) ? ONLINE[o.methodId].name : caisseMethodById(o.cc ?? '', o.methodId)?.name ?? o.methodId, flow: isOnline(o.methodId) ? 'online' : caisseMethodById(o.cc ?? '', o.methodId)?.flow ?? 'push', usd: o.usd ?? null, paymentUrl: o.paymentUrl ?? null, bank: o.bank ?? null, expiresAt: o.expiresAt, error: o.error ?? null });
 /** Corps de la requête FeexPay, reconstruit à partir du paiement enregistré (utile pour la 2e étape Coris). */
@@ -36,7 +49,8 @@ export async function startPay(i: PayIn) {
   if (i.kind === 'order' && i.shop.status !== 'active') throw new HttpError(409, 'caisse_shop_closed');
   if (isOnline(i.methodId)) return startOnline(i, i.methodId);
   const m = caisseMethods(i.shop.cc).find(x => x.id === i.methodId); if (!m) throw new HttpError(400, 'caisse_method');
-  if (i.amount < m.min) throw new HttpError(400, 'amount_too_low'); if (i.amount > m.max) throw new HttpError(400, 'amount_too_high');
+  const amount = await localPrice(m.flow, i.net, i.shop.cur, await caisseSettings());   // recalculé ici : jamais fourni par le navigateur
+  if (amount < m.min) throw new HttpError(400, 'amount_too_low'); if (amount > m.max) throw new HttpError(400, 'amount_too_high');
   let phone: string | null = null; if (needsPhone(m)) { phone = normalizePhone(m, i.phone ?? ''); if (!phone) throw new HttpError(400, 'invalid_phone'); }
   if (m.flow === 'otp' && !/^\d{4,8}$/.test(i.otp ?? '')) throw new HttpError(400, 'otp_required');
   if (m.flow === 'bank_redirect' && !(await banks()).some(b => b.code === i.bankCode)) throw new HttpError(400, 'invalid_bank');
@@ -45,17 +59,17 @@ export async function startPay(i: PayIn) {
   const open = (await db.collection('caisse_pays').where('targetId', '==', i.targetId).where('status', 'in', ['creating', 'awaiting']).get()).docs.filter(d => (d.data().expiresAt ?? 0) > Date.now()).length;
   if (open >= 3) throw new HttpError(429, 'caisse_too_many_pending');
   const id = db.collection('caisse_pays').doc().id, now = Date.now();
-  const o: Record<string, any> = { kind: i.kind, shopId: i.shop.uid, targetId: i.targetId, methodId: m.id, cc: i.shop.cc, cur: i.shop.cur, amount: i.amount, credit: i.credit, phone, payerName: i.payerName, payerEmail: i.payerEmail ?? null, bankCode: i.bankCode ?? null, status: 'creating', reference: null, createdAt: now, expiresAt: now + (m.flow === 'bmo' ? BMO_MS : PAY_VALID_MS), ...(i.meta ?? {}) };
+  const o: Record<string, any> = { kind: i.kind, shopId: i.shop.uid, targetId: i.targetId, methodId: m.id, cc: i.shop.cc, cur: i.shop.cur, amount, credit: i.credit, phone, payerName: i.payerName, payerEmail: i.payerEmail ?? null, bankCode: i.bankCode ?? null, status: 'creating', reference: null, createdAt: now, expiresAt: now + (m.flow === 'bmo' ? BMO_MS : PAY_VALID_MS), ...(i.meta ?? {}) };
   await pref(id).set(o);
   const back = `${CAISSE_URL}/${i.kind === 'order' ? 'p/' + i.targetId : 'app/abonnement'}?pay=${id}`; const n = nameParts(i.payerName);
   let r: Init;
-  try { r = m.flow === 'card' ? await initiateCard({ amount: i.amount, firstName: n.firstName, lastName: n.lastName, email: i.payerEmail!, phone: phone!, city, zip, country: i.shop.cc, description: i.kind === 'sub' ? 'Caisse abonnement' : 'Caisse commande', callbackInfo: id }) : await initiate(m, payBody(m, id, o, back, i.otp)); }
+  try { r = m.flow === 'card' ? await initiateCard({ amount, firstName: n.firstName, lastName: n.lastName, email: i.payerEmail!, phone: phone!, city, zip, country: i.shop.cc, description: i.kind === 'sub' ? 'Caisse abonnement' : 'Caisse commande', callbackInfo: id }) : await initiate(m, payBody(m, id, o, back, i.otp)); }
   catch (e) { const code = (e as HttpError).code ?? 'provider_unavailable'; await pref(id).update({ status: code === 'provider_unavailable' ? 'unknown' : 'failed', error: code === 'provider_unavailable' ? 'provider_timeout' : code }); throw e; }
   if (!r.reference) { await pref(id).update({ status: 'failed', error: 'provider_error' }); error('caisse.no_reference', { payId: id }); throw new HttpError(502, 'provider_error'); }
   if (r.status === 'FAILED') { await pref(id).update({ status: 'failed', error: 'payment_rejected' }); return payView(id, { ...o, status: 'failed', error: 'payment_rejected' }); }
   const otpStage = (m.flow === 'coris' || m.flow === 'bmo') && r.status !== 'SUCCESSFUL';
   const patch: Record<string, any> = { reference: r.reference, status: otpStage ? 'otp' : 'awaiting' };
-  if (m.flow === 'bank_transfer') { if (!r.bank || r.amountExpected == null || r.amountExpected < i.amount) { await pref(id).update({ status: 'failed', error: 'amount_mismatch', reference: r.reference }); throw new HttpError(502, 'provider_error'); } patch.bank = r.bank; patch.amount = r.amountExpected; }
+  if (m.flow === 'bank_transfer') { if (!r.bank || r.amountExpected == null || r.amountExpected < amount) { await pref(id).update({ status: 'failed', error: 'amount_mismatch', reference: r.reference }); throw new HttpError(502, 'provider_error'); } patch.bank = r.bank; patch.amount = r.amountExpected; }
   if (r.paymentUrl) patch.paymentUrl = r.paymentUrl;
   try { await db.doc(`caisse_refs/${r.reference.replace(/\//g, '_')}`).create({ payId: id, createdAt: now }); } catch { throw new HttpError(409, 'reference_conflict'); }
   await pref(id).update(patch);
@@ -65,12 +79,11 @@ export async function startPay(i: PayIn) {
 const openPays = async (targetId: string) => (await db.collection('caisse_pays').where('targetId', '==', targetId).where('status', 'in', ['creating', 'awaiting']).get()).docs.filter(d => (d.data().expiresAt ?? 0) > Date.now()).length;
 /** Carte ou crypto de Coinvera : facture en dollars créée chez le prestataire ; le client paie sur sa page sécurisée. */
 async function startOnline(i: PayIn, methodId: OnlineId) {
-  if (!Number.isInteger(i.amount) || i.amount <= 0) throw new HttpError(400, 'amount_too_low');
-  const usd = await usdFor(i.amount, i.shop.cur);
+  const { usd, amount, minNetUsd } = await quoteOnline(methodId, i.net, i.shop.cur, await caisseSettings());
   if (!onlineAvailable(methodId, usd)) throw new HttpError(400, 'caisse_method');
   if (await openPays(i.targetId) >= 3) throw new HttpError(429, 'caisse_too_many_pending');
   const id = db.collection('caisse_pays').doc().id, now = Date.now();
-  const o: Record<string, any> = { kind: i.kind, shopId: i.shop.uid, targetId: i.targetId, methodId, cc: i.shop.cc, cur: i.shop.cur, amount: i.amount, credit: i.credit, usd, phone: null, payerName: i.payerName, payerEmail: i.payerEmail ?? null, status: 'creating', reference: null, createdAt: now, expiresAt: now + PAY_VALID_MS, ...(i.meta ?? {}) };
+  const o: Record<string, any> = { kind: i.kind, shopId: i.shop.uid, targetId: i.targetId, methodId, cc: i.shop.cc, cur: i.shop.cur, amount, credit: i.credit, usd, minNetUsd, phone: null, payerName: i.payerName, payerEmail: i.payerEmail ?? null, status: 'creating', reference: null, createdAt: now, expiresAt: now + PAY_VALID_MS, ...(i.meta ?? {}) };
   await pref(id).set(o);
   let ch: { id: string; checkoutUrl: string };
   try {
@@ -93,7 +106,8 @@ async function checkOnline(id: string, o: Record<string, any>, force: boolean) {
   if (ch.status === 'paid') {
     const got = Number(ch.amount);
     if (!(got + 0.005 >= o.usd)) { await pref(id).update({ status: 'review', reviewReason: `reçu ${got} $ au lieu de ${o.usd} $` }); await alertAdmins('Caisse : paiement à examiner', ['Le montant reçu en dollars est inférieur à celui demandé : aucun crédit n’a été fait.'], [['Paiement', id], ['Reçu', `${got} $`], ['Demandé', `${o.usd} $`]]); return payView(id, { ...o, status: 'review' }); }
-    await pref(id).update({ providerFeeUsd: Number(ch.fee) || 0 });
+    const fee = Number(ch.fee) || 0; await pref(id).update({ providerFeeUsd: fee });
+    if (got - fee < (o.minNetUsd ?? 0) - 0.005) await alertAdmins('Caisse : frais du prestataire sous-estimés', ['Le prestataire a prélevé plus que prévu sur ce paiement : votre bénéfice de 1 % n’est pas garanti. Augmentez le coût de ce moyen dans Administration, Caisse.'], [['Paiement', id], ['Reçu après frais', `${(got - fee).toFixed(2)} $`], ['Attendu au moins', `${Number(o.minNetUsd).toFixed(2)} $`]]).catch(() => {});
     await creditPay(id); return payView(id, (await pref(id).get()).data()!);
   }
   if (o.status === 'awaiting' && o.expiresAt < now) { await pref(id).update({ status: 'expired' }); o = { ...o, status: 'expired' }; }
@@ -193,10 +207,9 @@ export async function pollCaissePays() {
   }
   return n;
 }
-/** Prix de l'abonnement dans la monnaie de la boutique : le montant en dollars + frais de l'opérateur + coussin de change (jamais de perte pour le site). */
+/** Prix de l'abonnement dans la monnaie de la boutique (mobile money) : le montant en dollars + frais de l'opérateur + coussin de change (jamais de perte pour le site). */
 export async function planPrice(shop: Shop, planId: PlanId) {
   const plan = planOf(planId); if (!plan) throw new HttpError(400, 'invalid_request');
-  const s = { ...FIAT_DEFAULTS, ...(await fiatSettings()), marginBps: 0, minGainUsd: 0 }; const rate = await liveRate(shop.cur);
-  const local = quoteLocal(toUnits(plan.usd), rate, s, shop.cur); return { plan, local: Math.ceil(local / 10) * 10 };
+  return { plan, local: await localPrice('push', { usd: plan.usd }, shop.cur, await caisseSettings()) };
 }
 export { customerPays, caisseSettings };

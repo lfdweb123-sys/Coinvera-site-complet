@@ -34,6 +34,15 @@ export const CAISSE_FEE_BPS = 300;           // frais FeexPay retenus sur l'enca
 /** Montant que le client paie pour que le marchand reçoive EXACTEMENT `total` : total + notre commission, majorés des frais retenus par l'opérateur. */
 export const customerPays = (total: number, commissionBps: number, feeBps: number) => Math.ceil((total * (10_000 + commissionBps)) / (10_000 - feeBps));
 export const feeOf = (total: number, commissionBps: number, feeBps: number) => customerPays(total, commissionBps, feeBps) - total;
+/** Coinvera ne perd jamais : tous les frais sont payés par le client ou le marchand, et la commission ne descend jamais sous 1 % du montant, après déductions. */
+export const MIN_COMMISSION_BPS = 100;
+/** Coûts réels à couvrir (points de base, 100 = 1 %). Valeurs prudentes par défaut : à remplacer dans l'administration par les tarifs des contrats. Mobile money : réglage « frais FeexPay » de l'administration. */
+export type Costs = { cardFeexBps: number; cvCardBps: number; cvCardFixedCents: number; cryptoBps: number; conversionBps: number; payoutBps: number };
+export const DEFAULT_COSTS: Costs = { cardFeexBps: 500, cvCardBps: 600, cvCardFixedCents: 30, cryptoBps: 100, conversionBps: 300, payoutBps: 200 };
+export const COST_KEYS = Object.keys(DEFAULT_COSTS) as (keyof Costs)[];
+export const costMax = (k: keyof Costs) => (k === 'cvCardFixedCents' ? 500 : 2000);
+/** Montant à facturer pour recevoir au moins `net` après un prélèvement de `bps`. */
+export const grossUp = (net: number, bps: number) => Math.ceil((net * 10_000) / (10_000 - bps) - 1e-7);
 export const slugify = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
 
 /** Fonction disponible pour une boutique : abonnement actif ET formule qui l'inclut. */

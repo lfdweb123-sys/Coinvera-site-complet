@@ -101,6 +101,12 @@ html[data-theme=dark] .cx-phone{border-color:#26382F}
  .cx-seg button{font-size:13px;padding:0 4px;flex-direction:column;gap:2px;min-height:52px}.cx-top .cx-btn.p{display:none}.cx-soc{grid-template-columns:1fr}}
 /* Mobile : les boutons prennent toute la largeur (sauf boutons à icône seule, barre du haut et actions de ligne) */
 @media(max-width:699px){.cx .cx-btn:not([aria-label]){width:100%}.cx .cx-top .cx-btn,.cx .cx-item .cx-btn{width:auto}}
+/* Barre latérale sur ordinateur : sections, lignes plus fines, repère de la page active */
+@media(min-width:1024px){.cx-app{grid-template-columns:256px 1fr}.cx-side{padding:0 14px 14px;gap:2px}.cx-side>a[aria-label=Accueil]{display:block;margin:0 -14px 12px;padding:18px 20px 16px;border-bottom:1px solid var(--line)}.cx-side .cx-logo{padding:0}
+.cx-side .cx-nav h6{margin:16px 12px 6px;font:700 11px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}.cx-side .cx-nav h6:first-child{margin-top:4px}
+.cx-side .cx-nav a,.cx-side .cx-nav button.l{padding:9px 12px;border-radius:10px;font-size:14px;gap:11px;transition:background .15s,color .15s}.cx-side .cx-nav a svg,.cx-side .cx-nav button.l svg{color:var(--mut);flex:none}.cx-side .cx-nav a:hover svg,.cx-side .cx-nav a.on svg{color:var(--brand)}.cx-side .cx-nav a.on{font-weight:700}
+.cx-side>.cx-nav:last-child{border-top:1px solid var(--line);padding-top:8px}.cx-side .cx-plan{border-radius:14px;padding:12px}}
+@media(max-width:1023px){.cx-side .cx-nav h6{display:none}}
 @media(prefers-reduced-motion:reduce){.cx *{transition:none!important;animation:none!important}}
 .cx-hide-d{display:none}@media(max-width:1023px){.cx-hide-d{display:block;flex:1}}
 @media(max-width:520px){.cx-top .cx-theme{display:none}}

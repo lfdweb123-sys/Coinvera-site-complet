@@ -641,3 +641,11 @@ nav.side a.it.guide-hl{outline:2px solid var(--brand);outline-offset:-2px;border
 .ai-act i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--bg)}.ai-act:hover i,.ai-act.on i{color:var(--brand);border-color:var(--brand)}.ai-act.on{color:var(--brand)}.ai-act:disabled{opacity:.45;cursor:default}
 .ai-edit{display:grid;gap:8px;width:86%}.ai-edit textarea{width:100%;resize:vertical;font-size:14.5px}.ai-edit>div{display:flex;gap:8px;justify-content:flex-end}
 .ai-time{font-size:11px;color:var(--mut);line-height:1;padding:0 4px}.ai-turn.a .ai-time{padding-left:34px}
+/* Barre latérale sur ordinateur (marchand et administration) : en-tête séparé, groupes délimités, lignes compactes, repère de la page active */
+@media(min-width:1001px){
+.side:not(.col) .logo{padding:17px 20px;border-bottom:1px solid var(--line)}.side .scroll{padding:8px 12px 14px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.side .gw+.gw{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}.side .gh{margin-top:2px;padding:9px 12px;font-size:11px;letter-spacing:.13em}
+.side a.it{position:relative;padding:8.5px 12px;font-size:14px;gap:11px;border-radius:9px;transition:background .15s,color .15s}.side a.it svg{color:#64748B}.side a.it:hover svg,.side a.it.on svg{color:var(--brand)}
+.side a.it.on::before{content:'';position:absolute;left:-12px;top:7px;bottom:7px;width:3px;border-radius:0 3px 3px 0;background:var(--brand)}
+.side .bot{background:var(--soft)}.side .bot button:hover{background:var(--bg)}
+}

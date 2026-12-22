@@ -5,6 +5,7 @@ import { bindUser } from '../security';
 import { warn } from '../log';
 import { hasFeature, isTesterEmail, type Feature, CAISSE_FEE_BPS, DEFAULT_COMMISSION_BPS, DEFAULT_WITHDRAW_FEE_BPS, COUNTRIES, countryOf, planOf, slugify, type PlanId } from './config';
 import { fiatSettings } from '../fiat/settings';
+import { mfaPassed, mfaState, type MfaState } from './mfa';
 export type Shop = { uid: string; name: string; slug: string; cc: string; cur: 'XOF' | 'NGN'; phone: string; email: string; status: 'active' | 'suspended'; plan: PlanId | null; subUntil: number; balance: number; orderSeq: number; catalogOpen: boolean; tester?: boolean; waAuto?: boolean; brandColor?: string | null; welcome?: string | null; payout?: Record<string, any> | null; payoutChangedAt?: number; createdAt: number; emailVerified?: boolean };
 export const shopRef = (uid: string) => db.doc(`caisse_shops/${uid}`);
 export const subActive = (s: { subUntil?: number }) => (s.subUntil ?? 0) > Date.now();
@@ -15,16 +16,19 @@ export async function caisseSettings() {
   let withdrawFeeBps = DEFAULT_WITHDRAW_FEE_BPS; try { const v = Number((await db.doc('caisse_settings/config').get()).data()?.withdrawFeeBps); if (Number.isFinite(v) && v >= 0 && v <= 2000) withdrawFeeBps = Math.round(v); } catch { /* valeur par défaut */ }
   return { commissionBps, feeBps, withdrawFeeBps };
 }
-export type Authed = { uid: string; email: string; emailVerified: boolean; shop: Shop | null; admin: boolean };
+export type Authed = { uid: string; email: string; emailVerified: boolean; shop: Shop | null; admin: boolean; authTime: number; mfa: MfaState; mfaOk: boolean };
 /** Utilisateur authentifié (jeton vérifié, révocation comprise). Ne demande PAS de profil marchand Coinvera : la caisse a ses propres boutiques. */
-export async function requireCaisseUser(req: Request): Promise<Authed> {
+export async function requireCaisseUser(req: Request, opt: { mfa?: boolean } = {}): Promise<Authed> {
   const t = req.headers.get('authorization')?.replace(/^Bearer /, ''); if (!t) throw new HttpError(401, 'unauthenticated');
   const dec = await adminAuth.verifyIdToken(t, true).catch((e: any) => { warn('caisse.invalid_token', { reason: e?.code }); throw new HttpError(DEFINITIVE_TOKEN_ERRORS.has(e?.code) ? 401 : 503, DEFINITIVE_TOKEN_ERRORS.has(e?.code) ? 'invalid_token' : 'auth_unavailable'); });
   bindUser(dec.uid);
+  // Double authentification : vérifiée ICI, côté serveur, pour toutes les routes de la caisse (sauf celles qui servent justement à la saisir).
+  const mfa = await mfaState(dec.uid); const mfaOk = !mfa.on || await mfaPassed(dec.uid, dec.auth_time);
+  if (!mfaOk && opt.mfa !== false) throw new HttpError(403, 'mfa_required');
   let s = (await shopRef(dec.uid).get()).data() as Shop | undefined;
   // Compte de test : formule Business sans paiement, uniquement pour l'e-mail désigné ET confirmé (impossible à usurper avec un e-mail non confirmé).
   if (s && dec.email && dec.email_verified && isTesterEmail(String(dec.email)) && (s.plan !== 'business' || (s.subUntil ?? 0) < Date.now() + 30 * 86400_000)) { const g = { plan: 'business' as const, subUntil: Date.now() + 400 * 86400_000, tester: true }; await shopRef(dec.uid).update(g); s = { ...s, ...g }; }
-  return { uid: dec.uid, email: String(dec.email ?? ''), emailVerified: !!dec.email_verified, shop: s ? { ...s, uid: dec.uid } : null, admin: dec.role === 'admin' };
+  return { uid: dec.uid, email: String(dec.email ?? ''), emailVerified: !!dec.email_verified, shop: s ? { ...s, uid: dec.uid } : null, admin: dec.role === 'admin', authTime: dec.auth_time, mfa, mfaOk };
 }
 export type Need = { sub?: boolean; verified?: boolean };
 /** Boutique de l'utilisateur. sub : abonnement actif obligatoire ; verified : e-mail confirmé. */

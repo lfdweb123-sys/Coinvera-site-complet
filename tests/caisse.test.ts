@@ -71,3 +71,10 @@ describe('WhatsApp automatique', () => {
     expect(toE164Digits('+229 01 97 00 11 22', 'BJ')).toBe('2290197001122'); expect(toE164Digits('077 123 456', 'GA')).toBe('24177123456');
   });
 });
+
+describe('masquage des informations personnelles', () => {
+  it('cache environ la moitié', async () => {
+    const { half, maskEmail, maskName } = await import('@/lib/caisse/mask');
+    expect(half('0197001122')).toBe('019•••••22'); expect(maskEmail('sononkpon@gmail.com')).toBe('so•••••on@gmail.com'); expect(maskName('Gérard Ko')).toBe('Gé•••d K•');
+  });
+});

@@ -14,7 +14,7 @@ export default function CaisseAuth({ mode }: { mode: 'login' | 'register' }) {
   const r = useRouter(), base = useBase(), { user, ready } = useAuthUser();
   const [f, setF] = useState({ email: '', pw: '' }), [show, setShow] = useState(false), [e, setE] = useState(''), [busy, setBusy] = useState(false), [step, setStep] = useState<'account' | 'shop'>('account'), [countries, setCountries] = useState<Me['countries']>([]);
   const next = () => { const n = new URLSearchParams(location.search).get('next'); return safeNext(n) ? base + n : base + '/app'; };
-  useEffect(() => { if (ready && user && step === 'account') { if (mode === 'login') r.replace(next()); else api('/api/caisse/me').then((m: Me) => { if (m.shop) r.replace(base + '/app'); else { setCountries(m.countries); setStep('shop'); } }).catch(() => {}); } }, [ready, user]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (ready && user && step === 'account') { if (mode === 'login') r.replace(next()); else api('/api/caisse/me').then((m: Me) => { if (m.shop || m.mfaRequired) r.replace(base + '/app'); else { setCountries(m.countries); setStep('shop'); } }).catch(() => {}); } }, [ready, user]);   // eslint-disable-line react-hooks/exhaustive-deps
   const social = async (P: any) => { setBusy(true); setE(''); try { await signInWithPopup(auth, new P()); touchSession(); } catch (x) { setE(err(x)); } setBusy(false); };
   const go = async (ev: React.FormEvent) => { ev.preventDefault(); setBusy(true); setE('');
     try { if (mode === 'login') { await signInWithEmailAndPassword(auth, f.email.trim(), f.pw); touchSession(); r.replace(next()); return; }

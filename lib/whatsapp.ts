@@ -4,7 +4,7 @@ import { warn, info } from './log';
  *  aucun marchand n'a de compte WhatsApp à créer ou de jeton à configurer. */
 const BASE = () => `https://graph.facebook.com/v22.0/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`;
 
-export class WhatsAppError extends Error { constructor(public code: string, message: string) { super(message); } }
+export class WhatsAppError extends Error { constructor(public code: string, message: string, public meta?: number) { super(message); } }
 
 /** Indicatifs téléphoniques des marchés desservis. À compléter si Coinvera s'étend ailleurs. */
 const DIAL: Record<string, string> = { BJ: '229', CI: '225', SN: '221', TG: '228', ML: '223', BF: '226', NE: '227', GN: '224', TD: '235', CG: '242', CD: '243', CM: '237', GA: '241', FR: '33', BE: '32', CH: '41', LU: '352', CA: '1', US: '1', GB: '44' };
@@ -32,7 +32,7 @@ export async function sendWhatsAppTemplate(toDigits: string, template: string, l
       components: params.length ? [{ type: 'body', parameters: params.map(p => ({ type: 'text', text: p.slice(0, 1024) })) }] : [] } }),
   });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) { warn('whatsapp.send_failed', { status: r.status, error: d?.error?.message, template }); throw new WhatsAppError('send_failed', d?.error?.message ?? `HTTP ${r.status}`); }
+  if (!r.ok) { warn('whatsapp.send_failed', { status: r.status, error: d?.error?.message, template }); throw new WhatsAppError('send_failed', [d?.error?.message ?? `HTTP ${r.status}`, d?.error?.error_data?.details].filter(Boolean).join(' · '), Number(d?.error?.code) || undefined); }
   info('whatsapp.sent', { template, messageId: d?.messages?.[0]?.id });
   return { id: d?.messages?.[0]?.id as string | undefined };
 }

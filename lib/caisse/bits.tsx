@@ -12,5 +12,11 @@ export const LEDGER: Record<string, string> = { order_paid: 'Commande payée', w
 export function Locked({ title, text, plan = 'Pro', to }: { title: string; text: string; plan?: string; to: React.ReactNode }) {
   return <div className="cx-card cx-lock"><span className="cx-ic"><Lock size={26} /></span><h3>{title}</h3><p className="cx-mut" style={{ maxWidth: 440 }}>{text}</p><span className="cx-badge">Formule {plan} et au-dessus</span>{to}</div>;
 }
-/** Explique pourquoi le message WhatsApp automatique n'est pas parti. */
-export const WA_WHY: Record<string, string> = { off: 'L’envoi automatique est désactivé dans les paramètres.', phone: 'Le numéro du client n’est pas reconnu.', funds: 'Le solde de votre portefeuille ne couvre pas le message.', limit: 'La limite d’envois est atteinte, réessayez plus tard.', error: 'WhatsApp est momentanément indisponible.' };
+/** Explique en clair pourquoi le message WhatsApp automatique n'est pas parti, avec la réponse de WhatsApp. */
+const WA_WHY: Record<string, string> = { off: 'L’option d’envoi automatique n’est pas cochée.', phone: 'Le numéro du client n’est pas reconnu.', funds: 'Le solde de votre portefeuille ne couvre pas le message.', limit: 'La limite d’envois est atteinte, réessayez plus tard.', config: 'WhatsApp n’est pas configuré sur le serveur (variables WHATSAPP_TOKEN et WHATSAPP_PHONE_NUMBER_ID).', error: 'WhatsApp a refusé le message.' };
+const WA_META: Record<number, string> = { 10: 'Le compte Meta n’a pas l’autorisation d’envoyer des messages.', 100: 'Un réglage envoyé à Meta est invalide (vérifiez l’identifiant du numéro).', 190: 'Le jeton d’accès WhatsApp est expiré ou invalide.', 200: 'Le compte Meta n’a pas l’autorisation d’envoyer des messages.', 131026: 'Ce numéro ne peut pas recevoir de message WhatsApp.', 131030: 'Ce numéro n’est pas dans la liste des destinataires autorisés (numéro de test Meta).', 131042: 'Le moyen de paiement du compte WhatsApp Business pose problème.', 132000: 'Le nombre de variables ne correspond pas au modèle approuvé.', 132001: 'Le modèle de message n’existe pas ou n’est pas approuvé dans cette langue.', 133010: 'Le numéro expéditeur n’est pas enregistré chez Meta.' };
+export function waWhy(w?: { reason?: string; detail?: string; code?: number } | null) {
+  if (!w) return '';
+  const base = (w.code && WA_META[w.code]) || WA_WHY[w.reason ?? 'error'] || WA_WHY.error;
+  return w.reason === 'error' && w.detail ? `${base} Réponse de WhatsApp : ${w.detail}${w.code ? ` (code ${w.code})` : ''}` : base;
+}

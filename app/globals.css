@@ -640,3 +640,4 @@ nav.side a.it.guide-hl{outline:2px solid var(--brand);outline-offset:-2px;border
 .ai-act{display:grid;justify-items:center;gap:2px;min-width:48px;padding:0;border:0;background:none;color:var(--mut);cursor:pointer;font:500 10px Inter,sans-serif;text-transform:lowercase}
 .ai-act i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--bg)}.ai-act:hover i,.ai-act.on i{color:var(--brand);border-color:var(--brand)}.ai-act.on{color:var(--brand)}.ai-act:disabled{opacity:.45;cursor:default}
 .ai-edit{display:grid;gap:8px;width:86%}.ai-edit textarea{width:100%;resize:vertical;font-size:14.5px}.ai-edit>div{display:flex;gap:8px;justify-content:flex-end}
+.ai-time{font-size:11px;color:var(--mut);line-height:1;padding:0 4px}.ai-turn.a .ai-time{padding-left:34px}

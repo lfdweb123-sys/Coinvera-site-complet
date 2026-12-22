@@ -7,7 +7,7 @@ import AiAvatar from '@/components/AiAvatar';
 import { api, auth, msg } from '@/lib/client';
 import { useConfirm } from '@/components/Confirm';
 import { dropExchange, nthFromEnd } from '@/lib/ai/history';
-type M = { r: 'u' | 'a'; t: string; like?: boolean; x?: boolean };   // x : jamais enregistré (envoi échoué)
+type M = { r: 'u' | 'a'; t: string; at?: number; like?: boolean; x?: boolean };   // x : jamais enregistré (envoi échoué)
 type H = { id: string; title: string; updatedAt: number };
 const SUGGEST = ['Comment créer une carte virtuelle ?', 'Quels sont les frais de retrait ?', 'Comment connecter mon site avec l’API ?', 'Comment activer la double authentification ?'];
 const SUGGEST_V = ['Quels sont les frais et les tarifs ?', 'Faut-il une vérification d’identité ?', 'Quels pays sont couverts ?', 'Comment fonctionne le plugin WooCommerce ?'];
@@ -46,6 +46,8 @@ export function Md({ t, onNav }: { t: string; onNav?: () => void }) {
   }); flush(); return <>{out}</>;
 }
 const ago = (t: number) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'À l’instant' : m < 60 ? `Il y a ${m} min` : m < 1440 ? `Il y a ${Math.round(m / 60)} h` : new Date(t).toLocaleDateString('fr-FR'); };
+// Heure sous chaque message ; la date est ajoutée quand le message n'est pas d'aujourd'hui.
+const heure = (t: number) => { const d = new Date(t), h = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? h : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' ' + h; };
 // Message préparé par l'assistant pour le support ou l'administrateur : jamais envoyé sans clic de confirmation. Pas de carte en mode visiteur (sans compte).
 type Card = { to: 'support' | 'admin'; subject: string; message: string };
 function splitContact(t: string, keep: boolean): { text: string; card?: Card } {
@@ -89,7 +91,7 @@ export default function CoinveraAI({ visitor = false }: { visitor?: boolean }) {
   async function send(q?: string, from?: number) {
     const m = (q ?? text).trim(); if (!m || busy) return; if (visitor && !chatId) setChatId('v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)); setErr(''); if (q === undefined) setText(''); setBusy(true);
     const before = msgs, base = from === undefined ? msgs : msgs.slice(0, from), replace = from === undefined || msgs[from].x || visitor ? undefined : { text: msgs[from].t, nth: nthFromEnd(msgs, from) };
-    setMsgs([...base, { r: 'u', t: m }, { r: 'a', t: '' }]);
+    const at = Date.now(); setMsgs([...base, { r: 'u', t: m, at }, { r: 'a', t: '', at }]);
     const ac = new AbortController(); abort.current = ac;
     try {
       const tok = visitor ? undefined : await auth.currentUser?.getIdToken();
@@ -100,7 +102,7 @@ export default function CoinveraAI({ visitor = false }: { visitor?: boolean }) {
       if (!r.ok || !r.body) { const j = await r.json().catch(() => ({})); throw new Error(j.error || 'error'); }
       const id = r.headers.get('X-Chat-Id'); if (id) setChatId(id);
       const rd = r.body.getReader(), dec = new TextDecoder(); let acc = '';
-      for (;;) { const { done, value } = await rd.read(); if (done) break; acc += dec.decode(value, { stream: true }); setMsgs(x => { const c = [...x]; c[c.length - 1] = { r: 'a', t: acc }; return c; }); }
+      for (;;) { const { done, value } = await rd.read(); if (done) break; acc += dec.decode(value, { stream: true }); setMsgs(x => { const c = [...x]; c[c.length - 1] = { r: 'a', t: acc, at: c[c.length - 1].at }; return c; }); }
       if (!acc.trim()) throw new Error('ai_unavailable');
     } catch (e) {
       // Rien reçu : le serveur n'a rien enregistré. Un remplacement est annulé ; un nouveau message est marqué « non enregistré ».
@@ -141,6 +143,7 @@ export default function CoinveraAI({ visitor = false }: { visitor?: boolean }) {
         {!!hist?.length && <button className="btn sm d" style={{ margin: '12px auto 0' }} onClick={delAll}>Effacer tout l’historique</button>}</div></div> :
         <div className="ai-body"><div className="ai-msgs">{!msgs.length && <div className="ai-empty"><div className="ai-logo lg"><AiAvatar size={72} /></div><h3>Bonjour, comment puis-je vous aider ?</h3><p>{visitor ? 'Posez-moi vos questions sur Coinvera : tarifs, fonctionnalités, plugins, cartes virtuelles, API et pays couverts.' : 'Posez-moi vos questions sur vos paiements, retraits, cartes virtuelles, API ou la sécurité de votre compte.'}</p><div className="ai-sg">{(visitor ? SUGGEST_V : SUGGEST).map(s => <button key={s} onClick={() => send(s)}>{s}</button>)}</div></div>}
           {msgs.map((m, i) => { const writing = busy && i === msgs.length - 1; return <div key={i} className={'ai-turn ' + m.r}><div className={'ai-m ' + (m.r === 'u' ? 'u' : 'a')}>{m.r === 'a' && <div className="ai-av"><AiAvatar size={26} /></div>}{edit?.i === i ? <div className="ai-edit"><textarea className="in" aria-label="Modifier le message" rows={3} maxLength={2000} autoFocus value={edit.t} onChange={e => setEdit({ i, t: e.target.value })} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); setEdit(null); } else if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); saveEdit(); } }} /><div><button type="button" className="btn sm" onClick={() => setEdit(null)}>Annuler</button><button type="button" className="btn sm p" disabled={busy || !edit.t.trim()} onClick={saveEdit}>Envoyer</button></div></div> : <div className="ai-bub">{m.r === 'u' ? m.t : m.t ? (() => { const c = splitContact(m.t, !visitor && !writing); return <>{c.text && <Md t={c.text} onNav={() => { if (window.innerWidth <= 560) setOpen(false); }} />}{c.card && <ContactCard card={c.card} />}</>; })() : <span className="ai-dots" aria-label="Rédaction"><i /><i /><i /></span>}</div>}</div>
+            {edit?.i !== i && m.t && !!m.at && <time className="ai-time" dateTime={new Date(m.at).toISOString()}>{heure(m.at)}</time>}
             {edit?.i !== i && m.t && !writing && <div className="ai-acts"><Act label={copied === i ? 'copié' : 'copier'} onClick={() => copyMsg(i)}>{copied === i ? <Check size={14} /> : <Copy size={14} />}</Act>
               {m.r === 'u' ? <><Act label="modifier" disabled={busy} onClick={() => setEdit({ i, t: m.t })}><Pencil size={14} /></Act><Act label="relancer" disabled={busy} onClick={() => retry(i)}><RotateCcw size={14} /></Act><Act label="supprimer" disabled={busy} onClick={() => delMsg(i)}><Trash2 size={14} /></Act></>
                 : <Act label="j’aime" on={!!m.like} disabled={busy} onClick={() => like(i)}><Heart size={14} fill={m.like ? 'currentColor' : 'none'} /></Act>}</div>}</div>; })}

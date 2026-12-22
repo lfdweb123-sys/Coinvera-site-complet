@@ -40,7 +40,7 @@ describe('caisse : carte et crypto de Coinvera', () => {
     for (const total of [500, 5700, 250_000]) {
       const net = total * 1.01;   // montant reçu par le marchand + 1 % de bénéfice minimum
       for (const [flow, bps] of [['push', st.feeBps], ['card', DEFAULT_COSTS.cardFeexBps]] as const) expect((await localPrice(flow, { local: net }, 'XOF', st)) * (1 - bps / 10_000)).toBeGreaterThanOrEqual(net - 1e-6);
-      for (const [id, bps, fixed] of [['cv_card', 600, 0.3], ['cv_crypto', 100, 0]] as const) {
+      for (const [id, bps, fixed] of [['cv_card', 600, 0.3], ['cv_crypto', 300, 0]] as const) {
         const q = await quoteOnline(id, { local: net }, 'XOF', st);
         expect((q.usd * (1 - bps / 10_000) - fixed) * 600 * (1 - DEFAULT_COSTS.conversionBps / 10_000)).toBeGreaterThanOrEqual(net);
       }
@@ -64,7 +64,7 @@ describe('caisse : carte et crypto de Coinvera', () => {
   for (const [method, chargeId] of [['cv_card', 'ch_card'], ['cv_crypto', 'inv_abc']]) {
     it(`${method} : crédite le marchand une seule fois, après confirmation chez le prestataire`, async () => {
       const p = await order(method);
-      expect(p).toMatchObject({ status: 'awaiting', flow: 'online', usd: method === 'cv_card' ? 11.1 : 10.23 });
+      expect(p).toMatchObject({ status: 'awaiting', flow: 'online', usd: method === 'cv_card' ? 11.1 : 10.44 });
       expect(await onCaisseWebhook(chargeId)).toBe(true);
       expect(store['caisse_shops/u1'].balance).toBe(0);   // le signal seul ne crédite pas
       charge.status = 'paid'; charge.amount = p.usd;

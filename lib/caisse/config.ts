@@ -38,7 +38,7 @@ export const feeOf = (total: number, commissionBps: number, feeBps: number) => c
 export const MIN_COMMISSION_BPS = 100;
 /** Coûts réels à couvrir (points de base, 100 = 1 %). Valeurs prudentes par défaut : à remplacer dans l'administration par les tarifs des contrats. Mobile money : réglage « frais FeexPay » de l'administration. */
 export type Costs = { cardFeexBps: number; cvCardBps: number; cvCardFixedCents: number; cryptoBps: number; conversionBps: number; payoutBps: number };
-export const DEFAULT_COSTS: Costs = { cardFeexBps: 500, cvCardBps: 600, cvCardFixedCents: 30, cryptoBps: 100, conversionBps: 300, payoutBps: 200 };
+export const DEFAULT_COSTS: Costs = { cardFeexBps: 500, cvCardBps: 600, cvCardFixedCents: 30, cryptoBps: 300, conversionBps: 300, payoutBps: 200 };
 export const COST_KEYS = Object.keys(DEFAULT_COSTS) as (keyof Costs)[];
 export const costMax = (k: keyof Costs) => (k === 'cvCardFixedCents' ? 500 : 2000);
 /** Montant à facturer pour recevoir au moins `net` après un prélèvement de `bps`. */

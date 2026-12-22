@@ -5,6 +5,7 @@ import { signOut } from 'firebase/auth';
 import { BarChart3, ChevronDown, CreditCard, Home, Lock, LogOut, MoreHorizontal, Package, Plus, Receipt, Settings, ShoppingBag, Wallet, X } from 'lucide-react';
 import { api, auth, msg, useAuthUser } from '@/lib/client';
 import OtpInput from '@/components/OtpInput';
+import { RobotCheck, useRobot } from './robot';
 import { maskEmail } from './mask';
 import { CLink, Logo, ThemeSwitch, dateFr, initial, useBase, useToast } from './ui';
 export type Me = { email: string; emailVerified: boolean; shop: any | null; countries: { cc: string; name: string; label: string; dial: string | null }[]; plans: any[]; commissionBps: number; vapid: string | null; waPrice?: { order: number; reminder: number } | null; twoFactor?: { on: boolean; source: 'caisse' | 'coinvera' | null }; mfaRequired?: boolean };
@@ -25,13 +26,14 @@ function MfaGate({ onDone, onOut }: { onDone: () => void; onOut: () => void }) {
 }
 /** Formulaire de création de la boutique : pays limités à ceux pris en charge par le prestataire de paiement. */
 export function ShopForm({ countries, onDone }: { countries: Me['countries']; onDone: () => void }) {
-  const [f, setF] = useState({ name: '', cc: '', phone: '' }), [err, setErr] = useState(''), [busy, setBusy] = useState(false); const c = countries.find(x => x.cc === f.cc);
-  const go = async (e: React.FormEvent) => { e.preventDefault(); setBusy(true); setErr(''); try { await api('/api/caisse/register', { method: 'POST', body: JSON.stringify({ ...f, phone: (c?.dial && !f.phone.replace(/\D/g, '').startsWith(c.dial) ? c.dial : '') + f.phone.replace(/\D/g, '') }) }); onDone(); } catch (x) { setErr(msg(x)); setBusy(false); } };
+  const [f, setF] = useState({ name: '', cc: '', phone: '' }), [err, setErr] = useState(''), [busy, setBusy] = useState(false); const c = countries.find(x => x.cc === f.cc); const bot = useRobot();
+  const go = async (e: React.FormEvent) => { e.preventDefault(); setBusy(true); setErr(''); try { await api('/api/caisse/register', { method: 'POST', body: JSON.stringify({ ...f, turnstileToken: bot.token || undefined, phone: (c?.dial && !f.phone.replace(/\D/g, '').startsWith(c.dial) ? c.dial : '') + f.phone.replace(/\D/g, '') }) }); onDone(); } catch (x) { bot.reset(); setErr(msg(x)); setBusy(false); } };
   return <form className="cx-form" onSubmit={go}>
     <label className="cx-lab">Nom de votre boutique<input className="cx-in" required minLength={2} maxLength={60} value={f.name} onChange={e => setF({ ...f, name: e.target.value })} placeholder="Ex. Boutique Aïcha" autoComplete="organization" /></label>
     <label className="cx-lab">Pays<select className="cx-in" required value={f.cc} onChange={e => setF({ ...f, cc: e.target.value })}><option value="">Choisir…</option>{countries.map(x => <option key={x.cc} value={x.cc}>{x.name}</option>)}</select></label>
     <label className="cx-lab">Votre numéro WhatsApp<input className="cx-in" required inputMode="tel" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} placeholder={c?.dial ? `+${c.dial} …` : '+…'} autoComplete="tel" /></label>
-    {err && <div className="cx-err" role="alert">{err}</div>}<button className="cx-btn p w" disabled={busy || !f.cc}>{busy ? 'Création…' : 'Créer ma boutique'}</button>
+    <RobotCheck bot={bot} onError={setErr} />
+    {err && <div className="cx-err" role="alert">{err}</div>}<button className="cx-btn p w" disabled={busy || !f.cc || bot.wait}>{busy ? 'Création…' : 'Créer ma boutique'}</button>
     <p className="cx-mut cx-xs">La caisse n’est disponible que dans les pays pris en charge par notre partenaire de paiement.</p></form>;
 }
 export function VerifyModal({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {

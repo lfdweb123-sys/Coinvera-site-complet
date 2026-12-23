@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { db } from '../firebase-admin';
 import { enc, dec } from '../apikey';
 import { notify } from '../audit';
+import { sendCardCode, purgeCardCodes } from '../card-code';
 import { chargeCardFee } from './declinefee';
 import { enforceReserve, freezeAfterDecline } from './reserve';
 import { warn } from '../log';
@@ -23,11 +24,12 @@ const uidOfCard = async (cardId: string) => ((await cardRef(cardId).get()).data(
 
 // Code à usage unique (3-D Secure, Apple Pay / Google Pay) : seul le titulaire doit le voir, et tout de suite. Livré UNE fois par ScarabPay, jamais rejoué.
 // Pour qu'il atteigne le titulaire sans qu'il reste ici : chiffré, valable quelques minutes au plus (échéance du prestataire), effacé à la première lecture,
-// jamais journalisé ni affiché au support. La notification ne contient pas le code.
+// jamais journalisé ni affiché au support. Le titulaire le reçoit aussi par e-mail et en notification (lib/card-code.ts).
 async function relayCode(uid: string, cardId: string, d: any) {
   const expiresAt = d.expires_at ? Math.min(Date.parse(d.expires_at) || Infinity, Date.now() + 10 * 60_000) : Date.now() + 5 * 60_000;
   await db.doc(`scarab_codes/${cardId}`).set({ merchantId: uid, enc: enc(String(d.activation_code)), purpose: d.purpose === 'wallet' ? 'wallet' : 'purchase', merchant: d.merchant_name ?? null, amount: d.amount_minor != null ? (Number(d.amount_minor) / 100).toFixed(2) : null, currency: d.currency ?? null, expiresAt });
   await cardRef(cardId).set({ codeWaiting: true, updatedAt: Date.now() }, { merge: true });
+  await sendCardCode(uid, { cardId, code: String(d.activation_code), last4: d.last4 ?? (await cardRef(cardId).get()).data()?.last4 ?? null, merchant: d.merchant_name ?? null, amount: d.amount_minor != null ? (Number(d.amount_minor) / 100).toFixed(2) : null, currency: d.currency ?? null, expiresAt });
 }
 // Lecture unique : le document est supprimé dans la même transaction que la lecture.
 export async function takeCode(uid: string, cardId: string) {
@@ -40,6 +42,7 @@ export async function takeCode(uid: string, cardId: string) {
   await cardRef(cardId).set({ codeWaiting: false }, { merge: true }); return out;
 }
 export async function purgeExpiredCodes() {
+  await purgeCardCodes().catch(e => warn('card_code.purge_failed', { message: (e as Error).message }));
   const q = await db.collection('scarab_codes').where('expiresAt', '<', Date.now()).limit(200).get(); const b = db.batch(); q.docs.forEach(d => b.delete(d.ref)); await b.commit(); return q.size;
 }
 
@@ -68,7 +71,7 @@ export async function handleEvent(type: string, d: any) {
     case 'card.withdrawn': await onWithdrawn(cid, d); break;
     case 'card.withdrawal_failed': await onWithdrawalFailed(cid, d); break;
     case 'card.terminated': await creditTermination(cid, Number(d.refunded_amount_minor ?? 0)); break;
-    case 'card.activation_code': if (d.activation_code) { await relayCode(uid, cid, d); await notify(uid, 'Code de vérification disponible', `Ouvrez votre Virtuals cards pro •••• ${d.last4 ?? ''} pour l’afficher. Il expire dans quelques minutes.`); } break;
+    case 'card.activation_code': if (d.activation_code) { await relayCode(uid, cid, d); } break;
     case 'card.transaction.declined': {
       await refreshCard(uid, cid).catch(() => {});
       // Dès le 2ᵉ refus, le message « frais débités » (card.fee_charged) prend le relais : on n'envoie ici que l'explication de la règle.

@@ -5,9 +5,12 @@ import { guard, idOf } from '@/lib/cards/http';
 import { ci } from '@/lib/cards/cryptoinfra';
 import { ownedCard } from '@/lib/cards/cards';
 import { requireHolder } from '@/lib/cards/holder';
-// Code à usage unique (3-D Secure / portefeuille mobile) : lecture unique, jamais stocké ni journalisé.
+import { takeCiCode } from '@/lib/cards/code';
+// Code à usage unique (3-D Secure / portefeuille mobile) : lecture unique, jamais journalisé. S'il a déjà été envoyé au titulaire, il est rendu depuis sa copie chiffrée.
 export const GET = guard(async (_r, ctx, u) => {
   const id = await idOf(ctx); await ownedCard(u.uid, id); const h = await requireHolder(u.uid); await rateLimit('cardotp_' + u.uid, 60, 3600);
+  const kept = await takeCiCode(u.uid, id);
+  if (kept) { await db.doc(`card_items/${id}`).set({ otpWaiting: false }, { merge: true }); return Response.json({ available: true, ...kept }, { headers: { 'Cache-Control': 'no-store' } }); }
   try {
     const d = (await ci('GET', `/v1/cards/${id}/otp`, { query: { user_id: h.externalId } })).data;
     await db.doc(`card_items/${id}`).set({ otpWaiting: false }, { merge: true });

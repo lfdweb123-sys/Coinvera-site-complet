@@ -1,0 +1,4 @@
+.brandtype{display:inline-flex;font:800 clamp(28px,8vw,38px)/1.2 Manrope,Inter,system-ui,sans-serif;letter-spacing:.01em}
+.brandtype>span{display:inline-block;animation:brandtype 2.4s ease-in-out infinite both}
+@keyframes brandtype{0%{opacity:0;transform:translateY(10px) scale(.7)}12%{opacity:1;transform:translateY(-3px) scale(1.08)}20%,80%{opacity:1;transform:none}92%,100%{opacity:0;transform:translateY(-6px)}}
+@media(prefers-reduced-motion:reduce){.brandtype>span{animation:none}}

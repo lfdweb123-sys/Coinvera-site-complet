@@ -2,6 +2,7 @@
 import { Fragment, createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { signOut } from 'firebase/auth';
+import BrandType from '@/components/BrandType';
 import IdleLogout from '@/components/IdleLogout';
 import { Clock, BarChart3, ChevronDown, CreditCard, Home, Lock, LogOut, MoreHorizontal, Package, Plus, Receipt, Settings, ShoppingBag, Wallet, X } from 'lucide-react';
 import { api, auth, msg, useAuthUser } from '@/lib/client';
@@ -17,7 +18,7 @@ export async function papi(path: string, init: RequestInit = {}) {
   const r = await fetch(path, { ...init, headers: { 'Content-Type': 'application/json' } }); const j = await r.json().catch(() => ({}));
   if (!r.ok) { const e: any = new Error(j.error || 'error'); e.status = r.status; throw e; } return j;
 }
-export function Loader() { return <div className="cx-full"><span className="cx-spin" role="status" aria-label="Chargement" /></div>; }
+export function Loader() { return <div className="cx-full"><div style={{ display: 'grid', justifyItems: 'center', gap: 18 }}><BrandType name="La caisse" /><span className="cx-spin" role="status" aria-label="Chargement" /></div></div>; }
 /** Code demandé à chaque nouvelle connexion quand la double authentification est activée. */
 function MfaGate({ onDone, onOut }: { onDone: () => void; onOut: () => void }) {
   const [code, setCode] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);

@@ -14,6 +14,8 @@ const err = (e: any) => E[e?.code] ?? msg(e);
 export default function CaisseAuth({ mode }: { mode: 'login' | 'register' }) {
   const r = useRouter(), base = useBase(), { user, ready } = useAuthUser(), bot = useRobot();
   const [f, setF] = useState({ email: '', pw: '' }), [show, setShow] = useState(false), [e, setE] = useState(''), [busy, setBusy] = useState(false), [step, setStep] = useState<'account' | 'shop'>('account'), [countries, setCountries] = useState<Me['countries']>([]);
+  const [expired, setExpired] = useState(false);
+  useEffect(() => { try { if (sessionStorage.getItem('cvc_expired')) { setExpired(true); sessionStorage.removeItem('cvc_expired'); } } catch {} }, []);
   const next = () => { const n = new URLSearchParams(location.search).get('next'); return safeNext(n) ? base + n : base + '/app'; };
   useEffect(() => { if (ready && user && step === 'account') { if (mode === 'login') r.replace(next()); else api('/api/caisse/me').then((m: Me) => { if (m.shop || m.mfaRequired) r.replace(base + '/app'); else { setCountries(m.countries); setStep('shop'); } }).catch(() => {}); } }, [ready, user]);   // eslint-disable-line react-hooks/exhaustive-deps
   const social = async (P: any) => { setBusy(true); setE(''); try { await signInWithPopup(auth, new P()); touchSession(); await checkRobot(bot.token).catch(async x => { await signOut(auth); throw x; }); } catch (x) { setE(err(x)); } bot.reset(); setBusy(false); };
@@ -25,6 +27,7 @@ export default function CaisseAuth({ mode }: { mode: 'login' | 'register' }) {
     <div className="cx-row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}><CLink to="/"><Logo /></CLink><ThemeSwitch /></div>
     {step === 'shop' ? <><div><h1 style={{ fontSize: 28 }}>Votre boutique</h1><p className="cx-mut" style={{ marginTop: 6 }}>Dernière étape : quelques informations.</p></div><ShopForm countries={countries} onDone={() => r.replace(base + '/app/abonnement')} /></>
       : <><div><h1 style={{ fontSize: 28 }}>{mode === 'login' ? 'Bon retour' : 'Créez votre caisse'}</h1><p className="cx-mut" style={{ marginTop: 6 }}>{mode === 'login' ? 'Connectez-vous pour retrouver vos commandes.' : 'Deux minutes pour commencer à encaisser.'}</p></div>
+      {expired && mode === 'login' && <div className="cx-warnb" role="status">Vous avez été déconnecté après 30 minutes d’inactivité. Reconnectez-vous.</div>}
       <div className="cx-soc"><button type="button" className="cx-btn" onClick={() => social(GoogleAuthProvider)} disabled={busy || bot.wait}><GoogleG />Google</button><button type="button" className="cx-btn" onClick={() => social(GithubAuthProvider)} disabled={busy || bot.wait}><Github size={20} />GitHub</button></div>
       <div className="cx-sep">{mode === 'login' ? 'ou avec votre e-mail' : 'ou inscription par e-mail'}</div>
       <form className="cx-form" onSubmit={go}><label className="cx-lab">Adresse e-mail<input className="cx-in" type="email" required autoComplete="email" value={f.email} onChange={x => setF({ ...f, email: x.target.value })} /></label>

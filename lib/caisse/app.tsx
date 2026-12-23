@@ -2,7 +2,8 @@
 import { Fragment, createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { signOut } from 'firebase/auth';
-import { BarChart3, ChevronDown, CreditCard, Home, Lock, LogOut, MoreHorizontal, Package, Plus, Receipt, Settings, ShoppingBag, Wallet, X } from 'lucide-react';
+import IdleLogout from '@/components/IdleLogout';
+import { Clock, BarChart3, ChevronDown, CreditCard, Home, Lock, LogOut, MoreHorizontal, Package, Plus, Receipt, Settings, ShoppingBag, Wallet, X } from 'lucide-react';
 import { api, auth, msg, useAuthUser } from '@/lib/client';
 import OtpInput from '@/components/OtpInput';
 import { RobotCheck, useRobot } from './robot';
@@ -73,11 +74,16 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => { if (!ready) return; if (!user) { r.replace(`${base}/connexion?next=${encodeURIComponent(path.replace(new RegExp('^' + base), '') || '/app')}`); return; } reload(); }, [ready, user, reload, r, base, path]);
   useEffect(() => { if ('serviceWorker' in navigator) navigator.serviceWorker.register(base ? base + '/sw' : '/sw', { scope: base ? base + '/' : '/' }).catch(() => {}); }, [base]);
   useEffect(() => { setMore(false); }, [path]);
+  const expire = useCallback(async () => { try { sessionStorage.setItem('cvc_expired', '1'); } catch {} await signOut(auth); }, []);   // l'effet ci-dessus renvoie vers la connexion
+  // Déconnexion de cet appareil seulement : une caisse laissée inactive ne coupe pas les autres sessions du marchand.
+  const idle = user ? <IdleLogout onExpire={expire} render={(time, stay) => <div className="cx-ask" role="alertdialog" aria-modal="true" aria-label="Session sur le point d’expirer"><div>
+    <span className="ic warn"><Clock size={26} /></span><h3>Toujours là ?</h3><p>Sans activité, la caisse se déconnecte pour votre sécurité.</p><b className="time">{time}</b>
+    <div className="bt"><button className="cx-btn" onClick={() => signOut(auth)}>Quitter</button><button className="cx-btn p" autoFocus onClick={stay}>Rester</button></div></div></div>} /> : null;
   if (!ready || (user && !me && !bad)) return <Loader />;
-  if (bad) return <div className="cx-full"><div className="cx-card" style={{ maxWidth: 380, textAlign: 'center', display: 'grid', gap: 12 }}><h3>Service momentanément indisponible</h3><p className="cx-mut">Votre session est conservée.</p><button className="cx-btn p" onClick={() => { setBad(false); reload(); }}>Réessayer</button></div></div>;
+  if (bad) return <div className="cx-full">{idle}<div className="cx-card" style={{ maxWidth: 380, textAlign: 'center', display: 'grid', gap: 12 }}><h3>Service momentanément indisponible</h3><p className="cx-mut">Votre session est conservée.</p><button className="cx-btn p" onClick={() => { setBad(false); reload(); }}>Réessayer</button></div></div>;
   if (!me) return <Loader />;
-  if (me.mfaRequired) return <MfaGate onDone={reload} onOut={() => signOut(auth)} />;
-  if (!me.shop) return <div className="cx-full" style={{ padding: 20 }}><div className="cx-card" style={{ width: '100%', maxWidth: 440, display: 'grid', gap: 16 }}><Logo /><div><h2 style={{ fontSize: 24 }}>Créez votre boutique</h2><p className="cx-mut" style={{ marginTop: 6 }}>Dernière étape avant de commencer.</p></div><ShopForm countries={me.countries} onDone={reload} /><button className="cx-btn g sm" onClick={() => signOut(auth)}>Se déconnecter</button></div></div>;
+  if (me.mfaRequired) return <>{idle}<MfaGate onDone={reload} onOut={() => signOut(auth)} /></>;
+  if (!me.shop) return <div className="cx-full" style={{ padding: 20 }}>{idle}<div className="cx-card" style={{ width: '100%', maxWidth: 440, display: 'grid', gap: 16 }}><Logo /><div><h2 style={{ fontSize: 24 }}>Créez votre boutique</h2><p className="cx-mut" style={{ marginTop: 6 }}>Dernière étape avant de commencer.</p></div><ShopForm countries={me.countries} onDone={reload} /><button className="cx-btn g sm" onClick={() => signOut(auth)}>Se déconnecter</button></div></div>;
   const s = me.shop; const on = (h: string) => { const p = path.replace(new RegExp('^' + base), '') || '/'; return h === '/app' ? p === '/app' : p.startsWith(h); }; const out = async () => { await signOut(auth); r.replace(base + '/'); };
   const days = s.subActive ? Math.max(0, Math.ceil((s.subUntil - Date.now()) / 86400_000)) : 0;
   return <Ctx.Provider value={{ me, reload, toast: t.show, verify: () => setVer(true) }}>
@@ -92,5 +98,5 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     <nav className="cx-bottom" aria-label="Menu principal"><CLink to="/app" className={on('/app') ? 'on' : ''}><Home size={22} /><span>Accueil</span></CLink><CLink to="/app/commandes" className={on('/app/commandes') ? 'on' : ''}><Receipt size={22} /><span>Commandes</span></CLink>
       <CLink to="/app/vendre" className="mid" aria-label="Nouvelle vente"><i><Plus size={26} /></i><span>Vendre</span></CLink><CLink to="/app/portefeuille" className={on('/app/portefeuille') ? 'on' : ''}><Wallet size={22} /><span>Portefeuille</span></CLink><button onClick={() => setMore(true)} className={more ? 'on' : ''}><MoreHorizontal size={22} /><span>Plus</span></button></nav>
     {more && <div className="cx-sheet" onClick={e => e.target === e.currentTarget && setMore(false)}><div role="dialog" aria-label="Plus"><div className="cx-nav" style={{ display: 'grid', gap: 4 }}>{[['/app/produits', 'Produits et catalogue', ShoppingBag], ['/app/statistiques', 'Statistiques', BarChart3], ['/app/abonnement', 'Abonnement', CreditCard], ['/app/parametres', 'Paramètres', Settings]].map(([h, l, I]: any) => <CLink key={h} to={h}><I size={20} /><span>{l}</span></CLink>)}<button className="l" onClick={out}><LogOut size={20} /><span>Se déconnecter</span></button></div><div className="cx-row" style={{ justifyContent: 'space-between' }}><span className="cx-mut cx-sm">Thème</span><ThemeSwitch /></div></div></div>}
-    {ver && <VerifyModal onClose={() => setVer(false)} onDone={async () => { setVer(false); await reload(); t.show('Adresse e-mail confirmée'); }} />}{t.node}</Ctx.Provider>;
+    {ver && <VerifyModal onClose={() => setVer(false)} onDone={async () => { setVer(false); await reload(); t.show('Adresse e-mail confirmée'); }} />}{t.node}{idle}</Ctx.Provider>;
 }

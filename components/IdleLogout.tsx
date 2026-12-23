@@ -4,7 +4,8 @@ import { Clock } from 'lucide-react';
 import { IDLE_KEY, touchSession } from '@/lib/client';
 const LIMIT = 30 * 60_000, WARN = 2 * 60_000;
 // Deconnexion automatique apres 30 minutes d'inactivite (synchronisee entre onglets, robuste a la mise en veille).
-export default function IdleLogout({ onExpire }: { onExpire: () => void }) {
+// `render` permet à la caisse d'afficher l'avertissement avec son propre style.
+export default function IdleLogout({ onExpire, render }: { onExpire: () => void; render?: (time: string, stay: () => void) => React.ReactNode }) {
   const [left, setLeft] = useState<number | null>(null); const warning = useRef(false); const lastWrite = useRef(0);
   useEffect(() => {
     const stored = Number(localStorage.getItem(IDLE_KEY) || 0);
@@ -16,8 +17,10 @@ export default function IdleLogout({ onExpire }: { onExpire: () => void }) {
   }, [onExpire]);
   if (left === null) return null;
   const mm = Math.floor(left / 60000), ss = String(Math.floor((left % 60000) / 1000)).padStart(2, '0');
+  const stay = () => { warning.current = false; touchSession(); setLeft(null); };
+  if (render) return <>{render(`${mm}:${ss}`, stay)}</>;
   return <div className="modal" role="alertdialog" aria-modal="true" aria-label="Session sur le point d’expirer"><div className="mbox" style={{ maxWidth: 440, textAlign: 'center' }}>
     <div className="ic" style={{ margin: '0 auto 14px', background: 'var(--warnsoft)', color: 'var(--warn)' }}><Clock size={24} /></div><h3 style={{ fontSize: 22 }}>Toujours là ?</h3>
     <p className="mut" style={{ margin: '8px 0 6px', fontSize: 15 }}>Pour votre sécurité, vous allez être déconnecté après 30 minutes d’inactivité.</p><div style={{ font: '800 38px Manrope,Inter,sans-serif', letterSpacing: '-.03em', margin: '10px 0 20px' }}>{mm}:{ss}</div>
-    <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}><button className="btn" onClick={onExpire}>Se déconnecter</button><button className="btn p" autoFocus onClick={() => { warning.current = false; touchSession(); setLeft(null); }}>Rester connecté</button></div></div></div>;
+    <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}><button className="btn" onClick={onExpire}>Se déconnecter</button><button className="btn p" autoFocus onClick={stay}>Rester connecté</button></div></div></div>;
 }

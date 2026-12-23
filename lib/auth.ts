@@ -3,6 +3,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { adminAuth, db } from './firebase-admin';
 import { info, warn, error } from './log';
 import { checkEnv } from './env';
+import { sessionRevoked } from './sessions';
 import { bindUser, who, onRejected, onAdminProbe } from './security';
 export class HttpError extends Error { constructor(public status: number, public code: string, public extra?: Record<string, unknown>) { super(code); } }
 // Un administrateur n'est PAS un marchand : son profil est dans `admins/{uid}`. Un ancien profil marchand d'admin est migre puis supprime.
@@ -21,6 +22,7 @@ async function verify(req: Request, o: { mfa: boolean; verified: boolean; lockOk
   if (!t) throw new HttpError(401, 'unauthenticated');
   // 401 seulement si le jeton est réellement invalide, expiré ou révoqué. Une panne passagère de la vérification (réseau, service d'authentification) répond 503 : le navigateur garde alors la session au lieu de déconnecter l'utilisateur.
   const dec = await adminAuth.verifyIdToken(t, true).catch((e: any) => { warn('auth.invalid_token', { reason: e?.code }); throw new HttpError(DEFINITIVE_TOKEN_ERRORS.has(e?.code) ? 401 : 503, DEFINITIVE_TOKEN_ERRORS.has(e?.code) ? 'invalid_token' : 'auth_unavailable'); });
+  if (await sessionRevoked(dec.uid, dec.auth_time)) throw new HttpError(401, 'invalid_token');   // session fermée par « Se déconnecter »
   if (o.verified && !dec.email_verified) { warn('auth.email_not_verified', { uid: dec.uid }); throw new HttpError(403, 'email_not_verified'); }
   const role = (dec.role as string) ?? 'merchant';
   const prof: Record<string, any> | null = role === 'admin' ? await loadAdmin(dec) : (await db.doc(`merchants/${dec.uid}`).get()).data() ?? null;

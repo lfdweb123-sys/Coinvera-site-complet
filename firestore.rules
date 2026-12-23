@@ -1,7 +1,8 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
+    // Connecté, avec une session que « Se déconnecter » n'a pas fermée.
+    function signedIn() { return request.auth != null && !exists(/databases/$(database)/documents/revoked_sessions/$(request.auth.uid + '_' + string(request.auth.token.auth_time))); }
     match /merchants/{id} { allow read: if signedIn() && request.auth.uid == id; allow write: if false; }
     match /balances/{id} { allow read: if signedIn() && request.auth.uid == id; allow write: if false; }
     match /transactions/{id} { allow read: if signedIn() && resource.data.merchantId == request.auth.uid; allow write: if false; }

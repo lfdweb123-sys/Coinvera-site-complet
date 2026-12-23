@@ -1,3 +1,4 @@
+import { sessionRevoked } from '@/lib/sessions';
 import { isBlocked } from '@/lib/login-methods';
 import { z } from 'zod';
 import { adminAuth, db } from '@/lib/firebase-admin';
@@ -13,6 +14,7 @@ export async function POST(req: Request) {
     await rateLimit('init_' + ipOf(req), 20, 3600);
     const t = req.headers.get('authorization')?.replace(/^Bearer /, ''); if (!t) throw new HttpError(401, 'unauthenticated');
     const dec = await adminAuth.verifyIdToken(t).catch(() => { throw new HttpError(401, 'invalid_token'); });
+    if (await sessionRevoked(dec.uid, dec.auth_time)) throw new HttpError(401, 'invalid_token');
     const b = Body.parse(await req.json());
     // Création de profil réservée aux connexions Google / GitHub dont l'adresse est vérifiée par le fournisseur : l'inscription par e-mail passe par /api/auth/signup-start puis /signup-complete.
     const ex = await db.doc(`merchants/${dec.uid}`).get();

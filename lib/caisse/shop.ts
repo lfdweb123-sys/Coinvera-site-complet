@@ -2,6 +2,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { adminAuth, db } from '../firebase-admin';
 import { fail, HttpError, DEFINITIVE_TOKEN_ERRORS } from '../auth';
 import { bindUser } from '../security';
+import { sessionRevoked } from '../sessions';
 import { warn } from '../log';
 import { hasFeature, isTesterEmail, type Feature, type Costs, CAISSE_FEE_BPS, COST_KEYS, DEFAULT_COSTS, MIN_COMMISSION_BPS, costMax, DEFAULT_COMMISSION_BPS, DEFAULT_WITHDRAW_FEE_BPS, COUNTRIES, countryOf, planOf, slugify, type PlanId } from './config';
 import { fiatSettings } from '../fiat/settings';
@@ -22,6 +23,7 @@ export type Authed = { uid: string; email: string; emailVerified: boolean; shop:
 export async function requireCaisseUser(req: Request, opt: { mfa?: boolean } = {}): Promise<Authed> {
   const t = req.headers.get('authorization')?.replace(/^Bearer /, ''); if (!t) throw new HttpError(401, 'unauthenticated');
   const dec = await adminAuth.verifyIdToken(t, true).catch((e: any) => { warn('caisse.invalid_token', { reason: e?.code }); throw new HttpError(DEFINITIVE_TOKEN_ERRORS.has(e?.code) ? 401 : 503, DEFINITIVE_TOKEN_ERRORS.has(e?.code) ? 'invalid_token' : 'auth_unavailable'); });
+  if (await sessionRevoked(dec.uid, dec.auth_time)) throw new HttpError(401, 'invalid_token');
   bindUser(dec.uid);
   // Double authentification : vérifiée ICI, côté serveur, pour toutes les routes de la caisse (sauf celles qui servent justement à la saisir).
   const mfa = await mfaState(dec.uid); const mfaOk = !mfa.on || await mfaPassed(dec.uid, dec.auth_time);

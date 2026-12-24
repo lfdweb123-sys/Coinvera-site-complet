@@ -4,6 +4,7 @@ import { adminAuth, db } from './firebase-admin';
 import { info, warn, error } from './log';
 import { checkEnv } from './env';
 import { sessionRevoked } from './sessions';
+import { actAllowed, actTarget } from './act-for';
 import { bindUser, who, onRejected, onAdminProbe } from './security';
 export class HttpError extends Error { constructor(public status: number, public code: string, public extra?: Record<string, unknown>) { super(code); } }
 // Un administrateur n'est PAS un marchand : son profil est dans `admins/{uid}`. Un ancien profil marchand d'admin est migre puis supprime.
@@ -35,12 +36,21 @@ async function verify(req: Request, o: { mfa: boolean; verified: boolean; lockOk
   if (o.mfa && !mfaOk) { warn('auth.mfa_required', { uid: dec.uid }); throw new HttpError(403, 'mfa_required'); }
   return { uid: dec.uid, role, provider: (dec.firebase as any)?.sign_in_provider as string | undefined, merchant: prof, authTime: dec.auth_time as number, emailVerified: !!dec.email_verified, mfaOk, email: dec.email as string };
 }
-export const requireUser = (req: Request) => verify(req, { mfa: true, verified: true });
+export async function requireUser(req: Request) {
+  const u = await verify(req, { mfa: true, verified: true });
+  const target = req.headers.get('x-act-for'); if (!target) return u;
+  // Achat fait par un administrateur pour un client (lib/act-for.ts) : routes listées seulement, sinon refus (jamais un repli silencieux sur le compte administrateur).
+  const path = new URL(req.url).pathname;
+  if (u.role !== 'admin' || !u.merchant.twoFactor || !actAllowed(req.method, path)) { warn('auth.act_for_refused', { uid: u.uid, path }); throw new HttpError(403, 'forbidden'); }
+  const client = await actTarget(target); if (!client) throw new HttpError(403, 'account_disabled');
+  if (req.method !== 'GET') { const { audit } = await import('./audit'); await audit(u.uid, 'merchant.act_for', { merchantId: target, method: req.method, path }); }
+  return { ...u, uid: target, role: 'merchant', merchant: client, email: String(client.email ?? ''), provider: undefined };
+}
 /** Pour /api/me uniquement : laisse passer un compte verrouillé afin d'afficher la page de verrouillage. */
 export const requireUserLockable = (req: Request) => verify(req, { mfa: false, verified: false, lockOk: true });
 export const requireUserBasic = (req: Request) => verify(req, { mfa: false, verified: false });
 export async function requireAdmin(req: Request) {
-  const u = await requireUser(req);
+  const u = await verify(req, { mfa: true, verified: true });   // jamais « au nom de » quelqu’un
   if (u.role !== 'admin') { warn('auth.forbidden_admin', { uid: u.uid }); await onAdminProbe(u.uid, new URL(req.url).pathname); throw new HttpError(403, 'forbidden'); }
   if (!u.merchant.twoFactor) { warn('auth.admin_mfa_setup_required', { uid: u.uid }); throw new HttpError(403, 'mfa_setup_required'); }   // un administrateur doit protéger son accès par la double authentification
   return u;

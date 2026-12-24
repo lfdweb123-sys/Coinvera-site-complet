@@ -7,7 +7,7 @@ self.addEventListener('fetch', () => {});
 self.addEventListener('push', e => {
   let m = {}; try { m = e.data ? e.data.json() : {}; } catch {}
   const d = m.data || m;
-  e.waitUntil(self.registration.showNotification(d.title || 'Coinvera', { body: d.body || '', icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: d.tag || undefined, data: { url: d.url || '/dashboard' } }));
+  e.waitUntil(self.registration.showNotification(d.title || 'Coinvera', { body: d.body || '', icon: '/icons/icon-192.png', badge: '/badge-96.png', tag: d.tag || undefined, data: { url: d.url || '/dashboard' } }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();

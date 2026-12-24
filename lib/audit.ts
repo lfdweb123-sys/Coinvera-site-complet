@@ -1,6 +1,7 @@
 import { adminAuth, db } from './firebase-admin';
 import { info, warn } from './log';
 import { sendMail } from './brevo';
+import { pushUser } from './push';
 import { notificationEmail, greetName } from './mail';
 export const audit = async (adminUid: string, action: string, details: object = {}) => {
   let adminEmail = ''; try { adminEmail = (await adminAuth.getUser(adminUid)).email ?? ''; } catch {}
@@ -29,6 +30,7 @@ async function emailTo(merchantId: string, title: string, body: string) {
 }
 export const notify = async (merchantId: string, title: string, body = '') => {
   const ref = await db.collection('notifications').add({ merchantId, title, body, read: false, createdAt: new Date() });
+  await pushUser(merchantId, 'main', { title, body });
   await emailTo(merchantId, title, body).catch(e => warn('notify.email_failed', { merchantId, message: (e as Error).message }));
   return ref;
 };

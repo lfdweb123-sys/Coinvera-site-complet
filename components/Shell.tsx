@@ -13,6 +13,7 @@ import SwipeRow from '@/components/SwipeRow';
 import { PageLoader } from '@/components/Loader';
 import AuthShell from '@/components/AuthShell';
 import IdleLogout from '@/components/IdleLogout';
+import PushPrompt from '@/components/PushPrompt';
 import AppLock from '@/components/AppLock';
 import OtpInput from '@/components/OtpInput';
 import SidebarGuide from '@/components/SidebarGuide';
@@ -51,7 +52,7 @@ export default function Shell({ groups, admin, quick, children }: { groups: NavG
   useEffect(() => { const down = (e: MouseEvent | TouchEvent) => { const t = e.target as Node; if (menu && !refMenu.current?.contains(t)) setMenu(false); if (bell && !refBell.current?.contains(t)) setBell(false); };
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { setMenu(false); setBell(false); } };
     document.addEventListener('mousedown', down); document.addEventListener('touchstart', down); document.addEventListener('keydown', key); return () => { document.removeEventListener('mousedown', down); document.removeEventListener('touchstart', down); document.removeEventListener('keydown', key); }; }, [menu, bell]);
-  const expire = useCallback(async () => { try { sessionStorage.setItem('cv_expired', '1'); } catch {} await logout(); r.replace(loginUrl()); }, [r]);
+  const expire = useCallback(async () => { try { sessionStorage.setItem('cv_expired', '1'); } catch {} await logout({ keepPush: true }); r.replace(loginUrl()); }, [r]);
   // suppression d'une notification (balayage mobile ou bouton) ou de toutes : retirée tout de suite de l'écran, puis supprimée côté serveur
   const dropNotes = (ids: string[]) => { const keep = notes; setNotes(n => n.filter(x => !ids.includes(x.id))); api('/api/records', { method: 'DELETE', body: JSON.stringify({ c: 'notifications', ids: ids.slice(0, 500) }) }).catch(() => setNotes(keep)); };
   if (bootErr && !me) return <AuthShell title="Service momentanément indisponible" sub="Impossible de charger votre compte pour le moment. Votre session est conservée."><button className="btn" onClick={() => { setBootErr(false); setAttempt(n => n + 1); }}>Réessayer</button><p className="mut" style={{ marginTop: 18 }}><a href="#" onClick={async e => { e.preventDefault(); await logout(); r.replace('/login'); }}>Se déconnecter</a></p></AuthShell>;
@@ -98,7 +99,7 @@ export default function Shell({ groups, admin, quick, children }: { groups: NavG
         </div>
       </header>
       <PageSwipe hrefs={groups.flatMap(g => g.items.filter(n => !n.external).map(n => n.href))} path={path} />
-      <div className="page">{(settled !== path || pending > 0) && <PageLoader />}<div style={{ display: settled !== path || pending > 0 ? 'none' : 'block' }}>{off.some(h => path === h || path.startsWith(h + '/')) ? <div className="card" role="status"><h2 style={{ marginTop: 0 }}>Service momentanément indisponible</h2><p className="mut">Cette section est désactivée pour le moment. Contactez le support si vous avez besoin d’aide.</p></div> : children}</div></div>
+      <div className="page">{(settled !== path || pending > 0) && <PageLoader />}<div style={{ display: settled !== path || pending > 0 ? 'none' : 'block' }}>{!me.locked && (!me.twoFactor || me.mfa) && <PushPrompt app="main" />}{off.some(h => path === h || path.startsWith(h + '/')) ? <div className="card" role="status"><h2 style={{ marginTop: 0 }}>Service momentanément indisponible</h2><p className="mut">Cette section est désactivée pour le moment. Contactez le support si vous avez besoin d’aide.</p></div> : children}</div></div>
     </div>
     <nav className="bnav" aria-label="Menu rapide">{quick.map(h => { const n = all.find(x => x.href === h); if (!n) return null; const I = ICONS[n.icon] ?? LayoutDashboard; return <Link key={h} href={h} className={on(h) ? 'on' : ''}><I size={20} />{n.label.split(' ')[0]}</Link>; })}<button onClick={() => setMob(true)}><Ellipsis size={20} />Menu</button></nav>
   </div>;

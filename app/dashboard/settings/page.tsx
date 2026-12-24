@@ -9,6 +9,7 @@ import { api, auth, logout, msg, pub, useAuthUser, useData } from '@/lib/client'
 import { PageHead } from '@/components/Bits';
 import { CardLogos } from '@/components/Logos';
 import OtpInput from '@/components/OtpInput';
+import PushSettings from '@/components/PushSettings';
 export default function Profile() {
   const { data, reload } = useData('/api/settings'); const me = useData('/api/me'); const p = data?.profile;
   const [tab, setTab] = useState('profile'), [name, setName] = useState(''), [url, setUrl] = useState(''), [m, setM] = useState(''), [e, setE] = useState(''), [busy, setBusy] = useState(false);
@@ -50,6 +51,7 @@ export default function Profile() {
         <form onSubmit={savePw}><p className="mut" style={{ margin: '6px 0 14px' }}>Saisissez le code reçu puis votre nouveau mot de passe.</p><OtpInput value={pwCode} onChange={setPwCode} invalid={!!pwErr} /><label htmlFor="np">Nouveau mot de passe</label><input id="np" className="in" type="password" required minLength={8} value={pw} onChange={ev => setPw(ev.target.value)} autoComplete="new-password" />{pwErr && <div className="err" role="alert">{pwErr}</div>}<button className="btn p" style={{ marginTop: 16 }} disabled={pwBusy || pwCode.length < 6}>{pwBusy ? 'Enregistrement…' : hasPw || !fu ? 'Modifier le mot de passe' : 'Ajouter le mot de passe'}</button></form>}</div>
       <LoginMethods />
       <PasskeyCard />
+      <PushSettings />
       <div className="card"><h3 style={{ fontSize: 19 }}>Session</h3><p className="mut" style={{ margin: '6px 0 16px' }}>Déconnectez-vous de cet appareil.</p><button className="btn d btn-ctr" onClick={() => logout().then(() => location.assign('/login'))}>Se déconnecter</button></div></div>}
     {tab === '2fa' && <div className="g2" style={{ alignItems: 'start' }}>
       <div className="card"><div style={{ display: 'flex', gap: 14, alignItems: 'center', marginBottom: 10 }}><div className="ic" style={{ margin: 0 }}><Smartphone size={22} /></div><div><h3 style={{ fontSize: 19 }}>Authentification à deux facteurs</h3><p className="mut" style={{ margin: 0 }}>Protégez votre compte avec un code temporaire.</p></div></div>

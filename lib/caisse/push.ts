@@ -3,6 +3,7 @@ import { warn } from '../log';
 import { sendMail } from '../brevo';
 import { simpleEmail, greetName } from '../mail';
 import { CAISSE_URL } from './url';
+import { pushUser } from '../push';
 // Notifications de la caisse : push sur le téléphone (si l'application est installée et autorisée), sinon e-mail. Ne lève jamais d'erreur.
 export const pushReady = () => !!(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY);
 export const vapidPublic = () => process.env.VAPID_PUBLIC_KEY ?? null;
@@ -12,7 +13,7 @@ const subDoc = (uid: string, endpoint: string) => db.doc(`caisse_push/${uid}_${B
 export async function saveSub(uid: string, sub: { endpoint: string; keys: { p256dh: string; auth: string } }) { await subDoc(uid, sub.endpoint).set({ uid, sub, at: Date.now() }); }
 export async function dropSub(uid: string, endpoint: string) { await subDoc(uid, endpoint).delete(); }
 export async function notifyShop(uid: string, p: { title: string; body: string; url?: string; email?: string; name?: string }) {
-  let sent = 0;
+  let sent = await pushUser(uid, 'caisse', { title: p.title, body: p.body, url: p.url });   // Firebase Cloud Messaging ; les anciens abonnements restent servis ci-dessous
   try {
     if (pushReady()) {
       const m: any = await import('web-push'); const webpush = m.default ?? m;

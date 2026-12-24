@@ -5,6 +5,7 @@ import { sendMail, greetName } from './brevo';
 import { simpleEmail } from './mail';
 import { merchantEmail } from './audit';
 import { SITE } from './site';
+import { pushUser } from './push';
 import { warn } from './log';
 
 // Code de vérification d'une carte (3-D Secure, Apple Pay / Google Pay) : envoyé au titulaire par e-mail ET en notification sur le site.
@@ -16,6 +17,7 @@ export async function sendCardCode(uid: string, c: CardCode) {
   const card = c.last4 ? `Carte •••• ${c.last4}` : 'Votre carte';
   await db.collection('notifications').add({ merchantId: uid, title: 'Code de vérification de votre carte', body: [card, c.merchant, amount].filter(Boolean).join(' · '), codeEnc: enc(c.code), expiresAt: c.expiresAt, read: false, createdAt: new Date() });
   await db.doc(`card_code_alerts/${uid}`).set({ at: Date.now() });   // signal lu par le tableau de bord ouvert (une seule lecture)
+  await pushUser(uid, 'main', { title: `${c.code} : code de votre carte`, body: [card, c.merchant, amount].filter(Boolean).join(' · '), ttl: Math.max(30, Math.round((c.expiresAt - Date.now()) / 1000)), tag: `code-${c.cardId}` });
   try {
     const to = await merchantEmail(uid); if (!to || !process.env.BREVO_API_KEY || !process.env.SUPPORT_EMAIL) return;
     const m = (await db.doc(`merchants/${uid}`).get()).data();

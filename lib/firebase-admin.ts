@@ -1,6 +1,7 @@
 import { getApps, initializeApp, cert, App } from 'firebase-admin/app';
 import { getFirestore, Firestore } from 'firebase-admin/firestore';
 import { getAuth, Auth } from 'firebase-admin/auth';
+import { getMessaging, Messaging } from 'firebase-admin/messaging';
 type Env = Record<string, string | undefined>;
 // Accepte soit FIREBASE_SERVICE_ACCOUNT (contenu JSON complet ou base64 du fichier), soit les 3 variables separees.
 // Tolere les guillemets autour de la cle et les "\n" echappes.
@@ -21,3 +22,4 @@ const app = () => (_app ??= getApps()[0] ?? initializeApp({ credential: cert(loa
 const lazy = <T extends object>(f: () => T) => new Proxy({} as T, { get: (_, p) => { const o: any = f(); const v = o[p]; return typeof v === 'function' ? v.bind(o) : v; } });
 export const db = lazy<Firestore>(() => getFirestore(app()));
 export const adminAuth = lazy<Auth>(() => getAuth(app()));
+export const messaging = lazy<Messaging>(() => getMessaging(app()));

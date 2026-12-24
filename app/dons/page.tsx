@@ -35,7 +35,7 @@ const CODE = `[coinvera_campaign id="12"]            cagnotte complète
 export default async function P() { const s = await getSettings();
   return <><Header /><PageHero v={1} eyebrow="Plugin de dons" title="Collectez des dons et gérez vos cagnottes sur WordPress" sub="Cagnottes avec objectif, paiement sécurisé par carte ou crypto et dons comptés uniquement après confirmation. Fonctionne seul ou avec WooCommerce." /><SeoBlock path="/dons" faq={FAQ} />
     <main className="sec"><div className="wrap stack">
-      <div className="g3">{F.map(([I, t, d]) => <div className="card feat" key={t}><div className="ic"><I size={22} /></div><h3>{t}</h3><p>{d}</p></div>)}</div>
+      <h2 className="sr-only">Fonctions du plugin</h2><div className="g3">{F.map(([I, t, d]) => <div className="card feat" key={t}><div className="ic"><I size={22} /></div><h3>{t}</h3><p>{d}</p></div>)}</div>
       <div className="split"><div className="g2" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}>{STEPS.map(([t, d], i) => <div className="step" key={t}><i>{i + 1}</i><h3 style={{ fontSize: 17 }}>{t}</h3><p className="mut" style={{ margin: 0 }}>{d}</p></div>)}</div>
         <div className="card price hi"><span className="mut">Inclus dans l’activation</span><div className="big">{s.apiActivationUsd} $</div><p className="mut">Un seul paiement unique : API de production, plugin WooCommerce et plugin de dons, avec la même licence.</p>
           <ul className="ck">{['Même licence unique que le plugin WooCommerce', 'Cagnottes et dons illimités', 'Mises à jour du plugin', 'Dons en USD, par carte (Visa, Mastercard) ou crypto'].map(x => <li key={x}><Check size={18} />{x}</li>)}</ul>

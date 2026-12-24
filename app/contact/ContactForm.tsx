@@ -18,7 +18,7 @@ export default function Contact({ siteKey }: { siteKey: string }) {
     if (siteKey) { setTok(''); setReset(n => n + 1); } else load();
   }
   return <><Header /><PageHero v={1} eyebrow="Contact" title="Une question ? Écrivez-nous" sub="Notre équipe vous répond par email dans les meilleurs délais." />
-    <main className="sec"><div className="wrap cgrid"><div className="stack" style={{ gridTemplateRows: 'repeat(3,1fr)' }}>
+    <main className="sec"><div className="wrap cgrid"><h2 className="sr-only">Nous joindre</h2><div className="stack" style={{ gridTemplateRows: 'repeat(3,1fr)' }}>
       {[[LifeBuoy, 'Support', 'Paiement, retrait, API ou compte : choisissez la catégorie qui correspond à votre demande.', ['mailto:support@coinvera.me', 'support@coinvera.me']], [BookOpen, 'Documentation', 'Guides, exemples de code et référence de l’API.', [DOCS, 'Ouvrir la documentation']], [Activity, 'État des services', 'Consultez la disponibilité en temps réel.', [STATUS, 'Voir l’état des services']]].map(([I, t, d, l]: any) => <div className="card feat" key={t}><div className="ic"><I size={22} /></div><h3>{t}</h3><p>{d}</p>{l && <p style={{ margin: '10px 0 0' }}><a href={l[0]}>{l[1]}{l[0].startsWith('mailto:') ? '' : ' →'}</a></p>}</div>)}</div>
       <div className="card">{s === 'ok' ? <div className="empty"><div className="ic" style={{ background: 'var(--oksoft)', color: 'var(--ok)' }}><Clock size={22} /></div><b>Message envoyé</b>Merci ! Vous allez recevoir une confirmation par email et nous vous répondrons rapidement.</div> :
         <form onSubmit={submit}><h2 style={{ fontSize: 26, marginBottom: 4 }}>Envoyer un message</h2><p className="mut">Tous les champs sont obligatoires.</p>

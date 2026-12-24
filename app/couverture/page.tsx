@@ -16,7 +16,7 @@ const F = [
 export default function P() {
   return <><Header /><PageHero v={2} eyebrow="Couverture mondiale" title="Coinvera, pour le monde entier" sub={`Marchands et clients de tous les continents : ${COUNTRY_TOTAL} pays, d’Afrique, d’Amérique, d’Asie, d’Europe et d’Océanie.`} /><SeoBlock path="/couverture" />
     <main className="sec"><div className="wrap stack">
-      <div className="g4">{F.map(([I, t, d]) => <div className="card feat" key={t}><div className="ic"><I size={22} /></div><h3>{t}</h3><p>{d}</p></div>)}</div>
+      <h2 className="sr-only">En bref</h2><div className="g4">{F.map(([I, t, d]) => <div className="card feat" key={t}><div className="ic"><I size={22} /></div><h3>{t}</h3><p>{d}</p></div>)}</div>
       <div style={{ marginTop: 'clamp(40px,6vw,72px)' }}><SectionTitle eyebrow="Tous les pays" title="Les pays couverts, " em="continent par continent" sub="Coinvera est conçu pour fonctionner partout : voici tous les pays du monde, continent par continent." />
         <CountryGrid />
         <p className="mut" style={{ marginTop: 28, fontSize: 13.5 }}>Antarctique : aucun État souverain, donc aucun pays à lister.</p></div>

@@ -23,7 +23,7 @@ export default function CardPage({ path, name, eyebrow, title, sub, blocks, faq 
       {blocks.map(b => <section key={b.h}><h2>{b.h}</h2>{b.p?.map(t => <p key={t}>{t}</p>)}{b.sub?.map(([h, t]) => <div key={h}><h3>{h}</h3><p>{t}</p></div>)}{b.steps && <ol>{b.steps.map(([h, t]) => <li key={h}><b>{h}.</b> {t}</li>)}</ol>}{b.ul && <ul>{b.ul.map(t => <li key={t}>{t}</li>)}</ul>}</section>)}
       {faq.length > 0 && <section><h2>Questions fréquentes</h2>{faq.map(([q, a]) => <details className="faq" key={q}><summary>{q}</summary><p>{a}</p></details>)}</section>}
       <div className="pmore"><h3>Pages liées</h3><div className="chips">{links.map(([h, l]) => <Link className="chip" key={h} href={h}>{l}</Link>)}</div></div>
-      <div className="pcta"><CtaLink className="btn p lg" guest={['/register', 'Créer un compte gratuitement']} user={['/dashboard/cards', 'Ouvrir mes cartes']}><Check size={18} /></CtaLink></div>
+      <div className="pcta"><CtaLink className="btn p lg" guest={['/register', 'Créer un compte gratuitement']} user={service ? ['/dashboard/cards', 'Ouvrir mes cartes'] : ['/dashboard', 'Tableau de bord']}><Check size={18} /></CtaLink></div>
       <p className="mut" style={{ fontSize: 13 }}>Dernière mise à jour : {updated}. Coinvera LLC n’est pas une banque.</p>
     </article></div></main><Footer /></>;
 }

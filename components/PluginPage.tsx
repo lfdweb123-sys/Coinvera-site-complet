@@ -22,7 +22,7 @@ export type PluginPageProps = {
 export default function PluginPage(p: PluginPageProps) {
   return <><Header /><PageHero v={p.v ?? 1} eyebrow={p.eyebrow} title={p.title} sub={p.sub} /><SeoBlock path={p.path} faq={p.faq} />
     <main className="sec"><div className="wrap stack">
-      <div className="g3">{p.features.map(([I, t, d]) => <div className="card feat" key={t}><div className="ic"><I size={22} /></div><h3>{t}</h3><p>{d}</p></div>)}</div>
+      <h2 className="sr-only">Fonctions du plugin</h2><div className="g3">{p.features.map(([I, t, d]) => <div className="card feat" key={t}><div className="ic"><I size={22} /></div><h3>{t}</h3><p>{d}</p></div>)}</div>
       <div className="split"><div className="g2" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}>{p.steps.map(([t, d], i) => <div className="step" key={t}><i>{i + 1}</i><h3 style={{ fontSize: 17 }}>{t}</h3><p className="mut" style={{ margin: 0 }}>{d}</p></div>)}</div>
         <div className="card price hi"><span className="mut">Inclus dans l’activation</span><div className="big">{p.price} $</div><p className="mut">{p.priceNote}</p>
           <ul className="ck">{p.bullets.map(x => <li key={x}><Check size={18} />{x}</li>)}</ul>

@@ -64,3 +64,20 @@ Créer de vraies pages `/en/...` (en-tête, pied de page et contenu traduits, `l
 4. Vercel / Cloudflare : vérifier qu'aucune règle pare-feu ou « bot protection » ne bloque les robots ci-dessus.
 5. Vérifier que `caisse.coinvera.me` répond.
 6. Mesurer les Core Web Vitals avec PageSpeed Insights (non mesurés ici).
+
+## Positionnement de marque
+Formule à répéter partout (site, profils, annuaires, articles) : **« Coinvera : paiements crypto sans KYC »** (encaissement par carte, retrait en crypto, sans KYC à l'inscription). Ne jamais promettre l'anonymat : une vérification peut être demandée (conditions, article 3).
+
+## Contenus et backlinks sur ce créneau (à mener à la main)
+- Article pilier : `/blog/coinvera-paiements-crypto-sans-kyc`.
+- Annuaires de passerelles de paiement crypto et fintech africaine, avec la même formule.
+- Fiches des plugins WordPress (lien vers `/woocommerce`).
+- Articles invités : « être payé par carte depuis l'Afrique », « retirer ses ventes en USDT ».
+- Profils officiels à créer puis à ajouter dans `SOCIALS` (`sameAs`).
+- Jamais de liens achetés, de faux avis ni de faux profils.
+
+## Décisions techniques
+- `robots.txt` : seul `/dashboard` est interdit. `/admin` n'est pas nommé, `/api` reste lisible (des pages publiques le consultent), `/login` est en noindex (il doit rester lisible pour que la balise soit vue).
+- `coinvera.me` est redirigé (308) vers `www.coinvera.me`, sauf `/api`.
+- Mentions légales complètes : adresse, immatriculation et responsable à fournir.
+

@@ -46,7 +46,7 @@ details.faq{border:1px solid var(--line);border-radius:12px;margin-bottom:12px;b
 .cta{background:var(--navy);color:#fff;border-radius:24px;padding:clamp(32px,6vw,68px);text-align:center;position:relative;overflow:hidden}.cta .art{position:absolute;inset:0;width:100%;height:100%;opacity:.9}.cta>*:not(.art){position:relative;z-index:2}.cta p{color:#C9D5EA}
 /* footer */
 .foot{background:var(--navy);color:#B6C2D6;padding:clamp(44px,6vw,72px) 0 24px;font-size:14px}.foot .in2{padding:0 var(--px)}.foot a{color:#B6C2D6}.foot a:hover{color:#fff}.foot .cols{display:grid;grid-template-columns:1.6fr repeat(4,minmax(0,1fr));gap:clamp(24px,3vw,48px)}
-.foot h4{color:#fff;font:700 13px Inter;letter-spacing:.1em;text-transform:uppercase;margin-bottom:16px}.foot ul{list-style:none;padding:0;margin:0;display:grid;gap:11px}.foot .risk{border-top:1px solid #1D2B52;margin-top:44px;padding-top:22px;display:grid;gap:14px;font-size:13px;color:#8FA0BF}.foot .bar2{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center}
+.foot .fh{color:#fff;font:700 13px Inter;letter-spacing:.1em;text-transform:uppercase;margin-bottom:16px}.foot ul{list-style:none;padding:0;margin:0;display:grid;gap:11px}.foot .risk{border-top:1px solid #1D2B52;margin-top:44px;padding-top:22px;display:grid;gap:14px;font-size:13px;color:#8FA0BF}.foot .bar2{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center}
 @media(max-width:1000px){.foot .cols{grid-template-columns:repeat(2,minmax(0,1fr))}.foot .cols>:first-child{grid-column:1/-1}}@media(max-width:340px){.foot .cols{grid-template-columns:minmax(0,1fr)}}
 .code{background:#0B1220;color:#D8E2F0;padding:18px;border-radius:12px;overflow:auto;font:13px/1.65 ui-monospace,Menlo,Consolas,monospace;position:relative;max-width:100%}.code pre{margin:0}
 /* tableaux */
@@ -649,3 +649,4 @@ nav.side a.it.guide-hl{outline:2px solid var(--brand);outline-offset:-2px;border
 .side a.it.on::before{content:'';position:absolute;left:-12px;top:7px;bottom:7px;width:3px;border-radius:0 3px 3px 0;background:var(--brand)}
 .side .bot{background:var(--soft)}.side .bot button:hover{background:var(--bg)}
 }
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}

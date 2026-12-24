@@ -1,7 +1,7 @@
 import CardPage, { type Block } from '@/components/CardPage';
 import { seo } from '@/lib/seo';
 import { getSettings } from '@/lib/settings';
-export const metadata = seo({ title: 'À propos de Coinvera', description: 'Qui est Coinvera : la plateforme de Coinvera LLC pour encaisser par carte, retirer en crypto, utiliser des cartes virtuelles, des numéros virtuels et des eSIM.', path: '/a-propos', keywords: ['à propos de Coinvera', 'Coinvera LLC', 'qu’est-ce que Coinvera'] });
+export const metadata = seo({ title: 'À propos : paiements crypto sans KYC', description: 'Qui est Coinvera : la plateforme de Coinvera LLC pour encaisser par carte, retirer en crypto, utiliser des cartes virtuelles, des numéros virtuels et des eSIM.', path: '/a-propos', keywords: ['à propos de Coinvera', 'Coinvera LLC', 'qu’est-ce que Coinvera'] });
 export const dynamic = 'force-dynamic';
 export default async function P() {
   const s = await getSettings(); const pct = String((s.processingFeeBps + s.platformFeeBps) / 100).replace('.', ',');

@@ -2,6 +2,17 @@ import type { Post } from './blog';
 // Articles de décembre 2026 : contenu informatif, sans promesse de gain ni avis inventé.
 const D = '2026-12-17';
 export const POSTS_DEC: Post[] = [
+  { slug: 'coinvera-paiements-crypto-sans-kyc', date: '2026-12-24', min: 4, cat: 'Guide',
+    title: 'Paiements crypto sans KYC avec Coinvera',
+    description: 'Ce que « sans KYC » veut dire chez Coinvera : encaisser par carte, retirer en crypto, les cas où une vérification peut être demandée et les cartes.',
+    keywords: ['Coinvera paiements crypto sans KYC', 'paiements crypto sans KYC', 'retrait crypto sans KYC', 'encaisser par carte sans KYC'],
+    intro: 'Chez Coinvera, ouvrir un compte, encaisser et retirer ne demandent pas de vérification d’identité : seule l’adresse e-mail est vérifiée. Voici précisément ce que cela couvre, et ce que cela ne couvre pas.',
+    sections: [
+      { h: 'Le parcours', p: ['Votre client paie par carte Visa ou Mastercard. Après confirmation réelle du paiement, votre solde est crédité. Vous le retirez ensuite en cryptomonnaie, par exemple en USDT, vers votre propre portefeuille. Votre client n’a pas besoin de cryptomonnaie.'] },
+      { h: 'Sans KYC ne veut pas dire sans règles', p: ['Une vérification peut être demandée lorsque la loi, un partenaire ou les contrôles contre la fraude l’exigent, et le compte peut être suspendu pendant ce temps. Les activités interdites par les conditions d’utilisation restent interdites. Le paiement de votre client par carte passe par l’authentification de sa banque lorsqu’elle est disponible.'] },
+      { h: 'Et les cartes virtuelles', p: ['La Virtuals cards standard existe avec KYC et sans KYC. La carte sans KYC coûte nettement plus cher et se renouvelle chaque année. La Virtuals cards pro exige une vérification d’identité.'] },
+      { h: 'Les risques à connaître', p: ['Un envoi de cryptomonnaie est irréversible et les cours varient. Vérifiez l’adresse et le réseau, et respectez la réglementation et les obligations fiscales de votre pays.'] },
+    ], more: [['/pricing', 'Tarification'], ['/cartes', 'Cartes avec ou sans KYC'], ['/securite', 'Sécurité'], ['/terms', 'Conditions d’utilisation']] },
   { slug: 'carte-bancaire-physique-ou-virtuelle', date: '2026-12-24', min: 4, cat: 'Guide',
     title: 'Carte bancaire physique ou virtuelle : quelles différences ?',
     description: 'Usage en magasin, retraits, sécurité, frais et contrôle : ce qui distingue une carte physique d’une carte virtuelle, et comment choisir.',

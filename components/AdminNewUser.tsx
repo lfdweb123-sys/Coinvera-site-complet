@@ -10,8 +10,7 @@ export default function AdminNewUser({ onClose, onDone }: { onClose: () => void;
   const digits = f.phone.replace(/\D/g, '').replace(/^00/, '');
   const text = res ? `Bonjour ${f.fullName},\nVotre compte Coinvera est prêt.\nE-mail : ${res.email}\nMot de passe provisoire : ${res.password}\nConnexion : ${res.login}\nChangez le mot de passe dans Paramètres.` : '';
   return <Modal title="Ajouter un utilisateur" size="md" onClose={onClose}><div className="sbody">
-    {res ? <><p className="okm" role="status">Compte créé. {res.mailed ? 'E-mail envoyé.' : 'L’e-mail n’a pas pu être envoyé.'}{res.whatsapp?.sent ? ' Message WhatsApp envoyé.' : ''}</p>
-      {res.whatsapp && !res.whatsapp.sent && <p className="err" role="alert">WhatsApp automatique non envoyé : {res.whatsapp.error}</p>}
+    {res ? <><p className="okm" role="status">Compte créé. {res.mailed ? 'E-mail envoyé.' : 'L’e-mail n’a pas pu être envoyé.'}</p>
       <div className="kv"><div>E-mail <b>{res.email}</b></div><div>Mot de passe provisoire <b><code>{res.password}</code></b></div></div>
       <p className="mut" style={{ fontSize: 13 }}>Ce mot de passe ne sera plus affiché après fermeture.</p>
       <div className="btns">{digits && <a className="btn p" href={`https://wa.me/${digits}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">Envoyer depuis mon WhatsApp</a>}<button className="btn" onClick={() => navigator.clipboard?.writeText(text)}>Copier</button><button className="btn" onClick={onClose}>Fermer</button></div></>

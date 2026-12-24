@@ -50,7 +50,12 @@ export function CardsList({ cards, onOpen }: { cards: any[]; onOpen: (c: any) =>
 }
 
 function OtpHint({ waiting }: { waiting?: boolean }) {
-  return <div className="dw-note" role="note" style={{ marginTop: 10 }}>{waiting ? <b>Un code de vérification vous attend. </b> : null}<b>Où trouver votre code 3-D Secure ?</b> Sur la page du marchand, demandez l’envoi du code (choisissez « E-mail »). Vous le recevez par e-mail et dans les notifications du site. Vous pouvez aussi l’afficher ici : menu <b>⋮</b> → <b>Code de vérification</b>. Il est valable ~10 min.</div>;
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => { try { setHidden(localStorage.getItem('cv_otp_hint') === 'off'); } catch {} }, []);
+  const toggle = (off: boolean) => { setHidden(off); try { if (off) localStorage.setItem('cv_otp_hint', 'off'); else localStorage.removeItem('cv_otp_hint'); } catch {} };
+  const link = { background: 'none', border: 0, padding: 0, font: 'inherit', fontWeight: 700, color: 'var(--brand)', cursor: 'pointer', textDecoration: 'underline' } as const;
+  if (hidden) return <p style={{ margin: '10px 0 0', fontSize: 13 }}>{waiting ? <b>Un code de vérification vous attend. </b> : null}<button type="button" style={link} onClick={() => toggle(false)}>Afficher l’aide 3-D Secure</button></p>;
+  return <div className="dw-note" role="note" style={{ marginTop: 10 }}>{waiting ? <b>Un code de vérification vous attend. </b> : null}<b>Où trouver votre code 3-D Secure ?</b> Sur la page du marchand, demandez l’envoi du code (choisissez « E-mail »). Vous le recevez par e-mail et dans les notifications du site. Vous pouvez aussi l’afficher ici : menu <b>⋮</b> → <b>Code de vérification</b>. Il est valable ~10 min. <button type="button" style={link} onClick={() => toggle(true)}>Masquer</button></div>;
 }
 export function Sec({ title, children, open: o = true }: { title: string; children: React.ReactNode; open?: boolean }) {
   const [open, setOpen] = useState(o);

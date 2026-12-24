@@ -9,7 +9,7 @@ export async function POST(req: Request) {
     const a = await requireAdmin(req); await rateLimit('adminuser_' + a.uid, 30, 3600);
     const p = S.safeParse(await req.json()); if (!p.success) return Response.json({ error: 'invalid_request' }, { status: 400 });
     const r = await createUserByAdmin(p.data);
-    await audit(a.uid, 'merchant.created', { merchantId: r.uid, email: r.email, mailed: r.mailed, whatsapp: r.whatsapp?.sent ?? null });
+    await audit(a.uid, 'merchant.created', { merchantId: r.uid, email: r.email, mailed: r.mailed });
     return Response.json(r, { status: 201, headers: { 'Cache-Control': 'no-store' } });
   } catch (e) { return fail(e); }
 }

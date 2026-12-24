@@ -82,7 +82,7 @@ export default function Shell({ groups, admin, quick, children }: { groups: NavG
     </nav>
     <div className={'main' + (col ? ' col' : '')}>
       <header className="top">
-        <div style={{ display: 'flex', gap: 8 }}><button className="btn sm burger-d" aria-label="Ouvrir le menu" onClick={() => setMob(true)}><Menu size={18} /></button><button className="btn sm hide-m" aria-label="Réduire la barre latérale" onClick={() => setCol(!col)}><PanelLeft size={18} /></button></div>
+        <div style={{ display: 'flex', gap: 8 }}><button className="btn sm burger-d" aria-label="Ouvrir le menu" onClick={() => setMob(true)}><Menu size={18} /></button><button className="btn sm hide-m" aria-label={col ? 'Ouvrir la barre latérale' : 'Fermer la barre latérale'} aria-expanded={!col} onClick={() => setCol(!col)}><PanelLeft size={18} /></button></div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           {!admin && <CoinveraAI />}
           <a className="btn sm" href={HELP} target="_blank" rel="noreferrer" aria-label="Centre d’aide" title="Centre d’aide"><HelpCircle size={18} /></a>

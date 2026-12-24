@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/lib/firebase-admin', () => ({ db: {} }));
 vi.mock('@/lib/auth', () => ({ HttpError: class extends Error {} }));
 vi.mock('@/lib/ledger', () => ({ postEntry: () => {}, readBal: async () => ({}), writeBal: () => {} }));
-vi.mock('@/lib/audit', () => ({ notify: async () => {} }));
+vi.mock('@/lib/audit', () => ({ notifyQuiet: async () => {}, notify: async () => {} }));
 vi.mock('@/lib/log', () => ({ info: () => {}, warn: () => {}, error: () => {} }));
 vi.mock('@/lib/scarab/client', () => ({ spx: async () => ({}), sp: async () => ({}), SpError: class extends Error {}, publicCode: () => 'x' }));
 import { cardView, holderOf } from '@/lib/scarab/cards';

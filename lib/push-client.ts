@@ -36,7 +36,12 @@ export async function syncPush(o: PushOpts) {
   if (!get('cv_fid') && old) return;
   await connect(o, false);
 }
-/** Retire cet appareil du compte (déconnexion volontaire). Le navigateur reste prêt pour la prochaine connexion. */
+/** Déconnexion : l'appareil reste abonné et reçoit toujours les notifications (sans les codes de vérification). */
+export async function leavePush(app: PushApp) {
+  const fid = get('cv_fid'); if (!fid) return;
+  try { await api(route(app), { method: 'PATCH', body: JSON.stringify({ fid }) }); } catch { /* hors ligne ou session déjà fermée */ }
+}
+/** Retire cet appareil du compte (bouton « Désactiver »). */
 export async function forgetPush(app: PushApp) {
   const fid = get('cv_fid'); if (!fid) return;
   try { await api(route(app), { method: 'DELETE', body: JSON.stringify({ fid }) }); } catch { /* hors ligne ou session déjà fermée */ }

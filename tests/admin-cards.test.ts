@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // Les réglages doivent toujours être renvoyés, même si CryptoInfra ou un indicateur Firestore est en panne ; l'enregistrement refuse proprement les valeurs invalides.
 const store: Record<string, any> = {};
 vi.mock('@/lib/auth', () => ({ requireAdmin: async () => ({ uid: 'a1' }), fail: (e: any) => Response.json({ error: 'internal_error', m: String(e?.message) }, { status: 500 }), HttpError: class extends Error {} }));
-vi.mock('@/lib/audit', () => ({ audit: async () => {} }));
+vi.mock('@/lib/audit', () => ({ notifyQuiet: async () => {}, audit: async () => {} }));
 vi.mock('@/lib/log', () => ({ warn: () => {}, info: () => {}, error: () => {} }));
 vi.mock('@/lib/cards/cryptoinfra', () => ({ ci: async () => { throw new Error('cards_not_configured'); } }));
 vi.mock('firebase-admin/firestore', () => ({ AggregateField: { sum: () => ({}) } }));

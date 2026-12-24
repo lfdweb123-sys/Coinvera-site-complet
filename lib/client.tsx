@@ -79,9 +79,8 @@ export const IDLE_KEY = 'cv_last_activity';
 export const touchSession = () => { try { localStorage.setItem(IDLE_KEY, String(Date.now())); } catch {} };
 // Déconnexion totale : le serveur révoque d'abord TOUS les jetons de l'utilisateur (le jeton actuel est refusé immédiatement, y compris s'il avait été copié ailleurs),
 // puis la session locale est effacée. Même sans réseau, la session locale est toujours fermée.
-// keepPush : la déconnexion pour inactivité garde les notifications de l'appareil ; une déconnexion volontaire les retire.
-export async function logout(o: { keepPush?: boolean } = {}) {
-  if (!o.keepPush) { try { const { forgetPush } = await import('./push-client'); await forgetPush('main'); } catch {} }
+export async function logout() {
+  try { const { leavePush } = await import('./push-client'); await leavePush('main'); } catch {}
   try { const t = await auth.currentUser?.getIdToken(); if (t) await fetch('/api/auth/logout', { method: 'POST', headers: { Authorization: `Bearer ${t}` }, keepalive: true }); } catch {}
   try { await signOut(auth); } catch {}
   try { clearAllDrafts(); } catch {}

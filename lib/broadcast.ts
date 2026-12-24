@@ -1,3 +1,4 @@
+import { pushUser } from './push';
 import { z } from 'zod';
 import { db } from './firebase-admin';
 import { HttpError } from './auth';
@@ -16,7 +17,7 @@ export const htmlOf = (i: MailInput) => {
   if ((i.buttonUrl ?? '') !== '' && !(i.buttonLabel ?? '')) throw new HttpError(400, 'invalid_button_label');
   return announcementEmail({ title: i.title, message: i.message, button: i.buttonUrl ? { label: i.buttonLabel ?? '', href: i.buttonUrl } : undefined });
 };
-type R = { email: string; name: string };
+type R = { email: string; name: string; uid?: string };
 const nameOf = (m: Record<string, any>) => String([m.fullName, m.name, m.displayName, m.businessName].find(x => typeof x === 'string' && x.trim()) ?? '').trim().slice(0, 80) || 'cher client';
 // Destinataires : comptes marchands (jamais les administrateurs), adresse valide, sans doublon.
 export async function recipients(i: MailInput): Promise<R[]> {
@@ -27,7 +28,7 @@ export async function recipients(i: MailInput): Promise<R[]> {
   if (i.mode === 'some') { const w = new Set(i.ids ?? []); docs = docs.filter(d => w.has(d.id)); }
   if (i.onlyActive) docs = docs.filter(d => d.data().status === 'active');
   const seen = new Set<string>(), out: R[] = [];
-  for (const d of docs) { const m = d.data(), e = String(m.email ?? '').trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) || seen.has(e)) continue; seen.add(e); out.push({ email: e, name: nameOf(m) }); }
+  for (const d of docs) { const m = d.data(), e = String(m.email ?? '').trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) || seen.has(e)) continue; seen.add(e); out.push({ email: e, name: nameOf(m), uid: d.id }); }
   if (out.length > MAX_RECIPIENTS) throw new HttpError(400, 'too_many_recipients');
   return out;
 }
@@ -36,4 +37,8 @@ export async function deliver(list: R[], subject: string, html: string, send: ty
   let sent = 0; const failed: string[] = [];
   for (let k = 0; k < list.length; k += 5) await Promise.all(list.slice(k, k + 5).map(async r => { try { await send(r.email, subject, html.split(NAME_MARK).join(esc(r.name))); sent++; } catch { failed.push(r.email); } }));
   return { sent, failed };
+}
+/** La même annonce en notification sur les appareils des destinataires qui ont un compte. Rien n'est conservé. */
+export async function pushAnnouncement(list: R[], title: string, message: string) {
+  for (let k = 0; k < list.length; k += 20) await Promise.all(list.slice(k, k + 20).map(r => (r.uid ? pushUser(r.uid, 'main', { title, body: message.slice(0, 200) }) : 0)));
 }

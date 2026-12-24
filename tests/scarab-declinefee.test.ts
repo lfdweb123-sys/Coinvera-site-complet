@@ -6,7 +6,7 @@ return { store, ref }; });
 vi.mock('@/lib/firebase-admin', () => ({ db: { doc: ref, collection: (c: string) => ({ doc: (id: string) => ref(`${c}/${id}`) }), runTransaction: async (fn: any) => fn({ get: async (r: any) => r.get(), set: (r: any, u: any, o?: any) => { store[r.path] = o?.merge ? { ...store[r.path], ...u } : u; }, create: (r: any, u: any) => { if (r.path in store) throw new Error('exists'); store[r.path] = u; } }) } }));
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: { serverTimestamp: () => 'TS' } }));
 vi.mock('@/lib/auth', () => ({ HttpError: class extends Error { constructor(public status: number, public code: string) { super(code); } } }));
-const { notify } = vi.hoisted(() => ({ notify: vi.fn(async () => {}) })); vi.mock('@/lib/audit', () => ({ notify, audit: async () => {} }));
+const { notify } = vi.hoisted(() => ({ notify: vi.fn(async () => {}) })); vi.mock('@/lib/audit', () => ({ notifyQuiet: async () => {}, notify, audit: async () => {} }));
 import { chargeCardFee as chargeDeclineFee, splitFee } from '@/lib/scarab/declinefee';
 const seed = (uid: string, bal: any) => { store[`scarab_cards/c_${uid}`] = { merchantId: uid, last4: '4821' }; store[`balances/${uid}`] = bal; };
 const net = (uid: string) => Object.values(store).filter((e: any) => e?.lines).flatMap((e: any) => e.lines).filter((l: any) => l.account.startsWith(`merchant:${uid}:`)).reduce((a: number, l: any) => a + (l.dir === 'credit' ? l.amount : -l.amount), 0);

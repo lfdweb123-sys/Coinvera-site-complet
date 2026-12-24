@@ -9,7 +9,7 @@ vi.mock('@/lib/firebase-admin', () => {
   return { db: { doc, collection: (c: string) => col(c), runTransaction: async (f: any) => f({ get: async (r: any) => r.get(), set: (r: any, d: any, o?: any) => r.set(d, o), update: (r: any, d: any) => r.update(d), create: (r: any, d: any) => { if (r.path in store) throw new Error('exists'); store[r.path] = d; } }) } };
 });
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: { serverTimestamp: () => 0 } }));
-vi.mock('@/lib/audit', () => ({ notify: async () => {}, audit: async () => {} }));
+vi.mock('@/lib/audit', () => ({ notifyQuiet: async () => {}, notify: async () => {}, audit: async () => {} }));
 vi.mock('@/lib/log', () => ({ info: () => {}, warn: () => {}, error: () => {} }));
 vi.mock('@/lib/cards/cryptoinfra', () => ({ ci: async (m: string, p: string) => { calls.push(`${m} ${p}`); return { status: 200, data: {} }; } }));
 vi.mock('@/lib/cards/holder', () => ({ requireHolder: async () => ({ externalId: 'ext' }), getHolder: async () => ({ registered: true, externalId: 'ext' }), readKyc: async () => 'approved' }));

@@ -1,3 +1,4 @@
+import { notifyQuiet } from '../audit';
 import { FieldValue } from 'firebase-admin/firestore';
 import { HttpError } from '../auth';
 import { notify } from '../audit';
@@ -160,6 +161,7 @@ async function settle(id: string, code: string, text: string, p: P5Order) {
     txWrite(tx, o.merchantId, apply(rs, now <= num(o.expiresAt) ? 'completedEarly' : 'completedLate', now), now);   // +0,5 avant la fin du délai, +0,4 après
     tx.update(ref, { status: 'received', code, smsText: text, providerStatus: p.status, receivedAt: Date.now(), updatedAt: Date.now() }); return true;
   });
+  if (done) { const o = (await oref(id).get()).data(); if (o) await notifyQuiet(o.merchantId, 'Code reçu sur votre numéro', `${o.phone ?? ''} : ${code || text}`, { title: 'Code reçu sur votre numéro', body: 'Connectez-vous pour le voir.' }); }
   if (done) await p5.finish(p.id).catch(() => {});   // clôture chez 5sim (documentation : « finish » après réception du code)
   return done;
 }

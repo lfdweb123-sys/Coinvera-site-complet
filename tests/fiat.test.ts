@@ -8,7 +8,7 @@ vi.mock('firebase-admin/firestore', () => ({ FieldValue: { serverTimestamp: () =
 const status = vi.hoisted(() => ({ next: { status: 'PENDING', reference: null as string | null, amount: null as number | null } }));
 const hist = vi.hoisted(() => ({ rows: [] as any[] }));
 vi.mock('@/lib/fiat/feexpay', async orig => ({ ...(await orig<any>()), statusOf: vi.fn(async () => status.next), history: vi.fn(async () => hist.rows), feexConfigured: () => true, bmoCancel: vi.fn(async () => {}) }));
-vi.mock('@/lib/audit', () => ({ notify: vi.fn(async () => {}), merchantEmail: vi.fn(async () => 'client@example.com') }));
+vi.mock('@/lib/audit', () => ({ notifyQuiet: async () => {}, notify: vi.fn(async () => {}), merchantEmail: vi.fn(async () => 'client@example.com') }));
 vi.mock('@/lib/receipt-events', () => ({ receiptFiatDeposit: vi.fn(async () => {}) }));
 vi.mock('@/lib/brevo', () => ({ sendMail: vi.fn(async () => {}) }));
 import { quoteLocal, needUnits, FIAT_DEFAULTS, gainEstimateUsd, effectiveRate } from '@/lib/fiat/quote';

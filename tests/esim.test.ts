@@ -12,7 +12,7 @@ const { store, ref, coll } = vi.hoisted(() => {
 vi.mock('@/lib/firebase-admin', () => ({ db: { doc: ref, collection: coll, runTransaction: async (fn: any) => fn({ get: async (r: any) => r.get(), set: (r: any, u: any, o?: any) => { store[r.path] = o?.merge ? { ...store[r.path], ...u } : u; }, update: (r: any, u: any) => { store[r.path] = { ...store[r.path], ...u }; }, create: (r: any, u: any) => { if (r.path in store) throw new Error('exists'); store[r.path] = u; } }) } }));
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: { serverTimestamp: () => 'TS' } }));
 vi.mock('@/lib/auth', () => ({ HttpError: class extends Error { constructor(public status: number, public code: string) { super(code); } } }));
-vi.mock('@/lib/audit', () => ({ notify: async () => {} }));
+vi.mock('@/lib/audit', () => ({ notifyQuiet: async () => {}, notify: async () => {} }));
 vi.mock('@/lib/log', () => ({ info: () => {}, warn: () => {}, error: () => {} }));
 import { adminAction, adminOverview, buyEsim, cancelOrder, handleEvent, listOrders, providerBalance, quote, reconcileOrdered, reconcileReview, reconcileStalled, refreshOrder, stateOf, topupEsim, topupOptions, view } from '@/lib/esim/orders';
 import { _resetCatalog, _resetRules, chargeOf, costUnits, markup, normalize, searchPlans, summary } from '@/lib/esim/pricing';

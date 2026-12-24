@@ -11,7 +11,7 @@ vi.mock('@/lib/scarab/catalog', () => ({ productOf: vi.fn(), wallet: vi.fn(), ne
 vi.mock('@/lib/scarab/customers', () => ({ requireApprovedCustomer: vi.fn() }));
 vi.mock('@/lib/scarab/refill', () => ({ ensureScarabFunds: vi.fn() }));
 vi.mock('@/lib/scarab/cards', () => ({ ownedCard: vi.fn(), saveCard: vi.fn(), cardRef: vi.fn(), cardPatch: vi.fn(), liveCount: vi.fn(), refreshCard: vi.fn() }));
-vi.mock('@/lib/audit', () => ({ notify: vi.fn(async () => {}) }));
+vi.mock('@/lib/audit', () => ({ notifyQuiet: async () => {}, notify: vi.fn(async () => {}) }));
 vi.mock('@/lib/receipt-events', () => ({ receiptScarabOrder: vi.fn(async () => {}) }));
 import { placeOrder } from '@/lib/scarab/orders';
 

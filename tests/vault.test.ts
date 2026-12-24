@@ -8,7 +8,7 @@ vi.mock('@/lib/firebase-admin', () => {
   return { db: { doc, collection: (c: string) => col(c), runTransaction: async (fn: any) => fn({ get: async (r: any) => r.get(), set: (r: any, d: any, o?: any) => r.set(d, o), update: (r: any, d: any) => r.update(d), create: (r: any, d: any) => { store[r.path] = d; } }) } };
 });
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: { serverTimestamp: () => 0 } }));
-vi.mock('@/lib/audit', () => ({ notify: async () => {}, audit: async () => {} }));
+vi.mock('@/lib/audit', () => ({ notifyQuiet: async () => {}, notify: async () => {}, audit: async () => {} }));
 vi.mock('@/lib/log', () => ({ info: () => {}, warn: () => {}, error: () => {} }));
 import { createLock, parseUnlock, release, releaseDue, vaultCredit, lockView } from '@/lib/vault';
 import { vaultReceipt } from '@/lib/receipt-events';

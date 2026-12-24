@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const { store, audits } = vi.hoisted(() => ({ store: {} as Record<string, any>, audits: [] as string[] }));
 vi.mock('@/lib/firebase-admin', () => ({ db: { doc: (p: string) => ({ get: async () => { if (p === 'boom') throw new Error('x'); return { exists: p in store, data: () => store[p] }; }, set: async (v: any) => { store[p] = v; } }) } }));
 vi.mock('@/lib/auth', () => ({ requireAdmin: async () => ({ uid: 'adm' }), fail: (e: any) => Response.json({ error: e?.message }, { status: 500 }) }));
-vi.mock('@/lib/audit', () => ({ audit: async (_a: string, action: string) => { audits.push(action); } }));
+vi.mock('@/lib/audit', () => ({ notifyQuiet: async () => {}, audit: async (_a: string, action: string) => { audits.push(action); } }));
 import { DISABLEABLE_MENUS, LOCKED_MENUS, USER_GROUPS, disabledMenus } from '@/lib/menus';
 import { GET, PUT } from '@/app/api/admin/menus/route';
 beforeEach(() => { for (const k of Object.keys(store)) delete store[k]; audits.length = 0; });

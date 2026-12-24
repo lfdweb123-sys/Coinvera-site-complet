@@ -6,7 +6,7 @@ vi.mock('@/lib/firebase-admin', () => {
   return { db: { doc, collection: (c: string) => ({ where: (f: string, _o: string, v: any) => ({ get: async () => ({ docs: Object.entries(store).filter(([k, d]) => k.startsWith(c + '/') && d[f] === v).map(([k, d]) => ({ id: k.split('/').pop()!, data: () => d })) }) }) }) } };
 });
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: { serverTimestamp: () => 0 } }));
-vi.mock('@/lib/audit', () => ({ notify: async () => {}, audit: async () => {} }));
+vi.mock('@/lib/audit', () => ({ notifyQuiet: async () => {}, notify: async () => {}, audit: async () => {} }));
 vi.mock('@/lib/log', () => ({ info: () => {}, warn: () => {}, error: () => {} }));
 vi.mock('@/lib/scarab/client', async () => { const a = await vi.importActual<any>('@/lib/scarab/client'); return { ...a, sp: async (m: string, p: string, o: any) => { calls.push({ m, p, b: o?.body }); return next.fn!(m, p, o?.body); } }; });
 import { SpError } from '@/lib/scarab/client';

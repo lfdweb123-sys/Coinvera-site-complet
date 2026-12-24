@@ -5,7 +5,7 @@ const h = vi.hoisted(() => { const store: Record<string, any> = {};
   return { store, ref, coll, freeze: vi.fn(async (_u: string, id: string, a: string) => { store[`scarab_cards/${id}`].status = a === 'freeze' ? 'frozen' : 'active'; }), term: vi.fn(async () => {}), notify: vi.fn(async () => {}) }; });
 vi.mock('@/lib/firebase-admin', () => ({ db: { doc: h.ref, collection: h.coll } }));
 vi.mock('@/lib/auth', () => ({ HttpError: class extends Error { constructor(public status: number, public code: string) { super(code); } } }));
-vi.mock('@/lib/audit', () => ({ notify: h.notify }));
+vi.mock('@/lib/audit', () => ({ notifyQuiet: async () => {}, notify: h.notify }));
 vi.mock('@/lib/log', () => ({ info: () => {}, warn: () => {} }));
 vi.mock('@/lib/scarab/cards', () => ({ cardRef: (id: string) => h.ref(`scarab_cards/${id}`), freezeCard: h.freeze, terminateCard: h.term }));
 import { reserveOf, enforceReserve, assertReserve, freezeAfterDecline, RESERVE_UNITS } from '@/lib/scarab/reserve';

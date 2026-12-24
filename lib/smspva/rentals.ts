@@ -1,3 +1,4 @@
+import { notifyQuiet } from '../audit';
 import { FieldValue } from 'firebase-admin/firestore';
 import { HttpError } from '../auth';
 import { audit, notify } from '../audit';
@@ -190,7 +191,10 @@ export async function syncMine(uid: string) {
 async function loadSms(id: string, providerId: number) {
   const r = await rent.getSms(providerId);
   const messages = (r?.SmsList ?? []).map(m => ({ text: String(m.text ?? '').slice(0, 1000), sender: String(m.sender ?? '').slice(0, 60), date: num(Number(m.date)) })).sort((a, b) => b.date - a.date).slice(0, 30);
-  await rref(id).update({ messages, hasNewSms: false, smsAt: Date.now() }); return messages;
+  const o = (await rref(id).get()).data(); const seen = new Set((o?.messages ?? []).map((m: any) => `${m.date}|${m.text}`)); const fresh = messages.filter(m => !seen.has(`${m.date}|${m.text}`));
+  await rref(id).update({ messages, hasNewSms: false, smsAt: Date.now() });
+  if (o && fresh.length) await notifyQuiet(o.merchantId, 'Nouveau SMS sur votre numéro loué', `${fresh[0].sender} : ${fresh[0].text}`.slice(0, 200), { title: 'Nouveau SMS sur votre numéro loué', body: 'Connectez-vous pour le lire.' });
+  return messages;
 }
 /** Relecture à la demande des SMS d'une location. */
 export async function refreshSms(uid: string, id: string) {
@@ -272,5 +276,8 @@ export async function sweepRentals() {
     const s = await db.collection(col).where('status', '==', status).limit(200).get();
     for (const d of s.docs) { try { await reconcile(d.id); out.checked++; } catch (e) { out.errors++; warn('smspva.rental_sweep_error', { rentalId: d.id, error: String((e as Error).message) }); } }
   }
+  // Locations en cours : on relit les SMS pour notifier même si l'utilisateur n'est pas sur le site.
+  const active = await db.collection(col).where('status', '==', 'active').limit(500).get();
+  for (const uid of new Set(active.docs.map(d => d.data().merchantId as string))) { try { await syncMine(uid); } catch (e) { out.errors++; warn('smspva.rental_sync_error', { uid, error: String((e as Error).message) }); } }
   return out;
 }

@@ -1,3 +1,4 @@
+import { notifyShop } from '@/lib/caisse/push';
 import { z } from 'zod';
 import { db } from '@/lib/firebase-admin';
 import { fail, requireAdmin, HttpError } from '@/lib/auth';
@@ -24,7 +25,7 @@ const B = z.discriminatedUnion('action', [
 export async function POST(req: Request) {
   try { const a = await requireAdmin(req); const b = B.parse(await req.json());
     if (b.action === 'withdrawal') await resolveWithdrawal(a.uid, b.id, b.decision, b.note);
-    else if (b.action === 'suspend') { const r = db.doc(`caisse_shops/${b.uid}`); if (!(await r.get()).exists) throw new HttpError(404, 'not_found'); await r.update({ status: b.suspended ? 'suspended' : 'active' }); await audit(a.uid, 'caisse.shop_' + (b.suspended ? 'suspended' : 'restored'), { uid: b.uid }); }
+    else if (b.action === 'suspend') { const r = db.doc(`caisse_shops/${b.uid}`); if (!(await r.get()).exists) throw new HttpError(404, 'not_found'); await r.update({ status: b.suspended ? 'suspended' : 'active' }); await notifyShop(b.uid, { title: b.suspended ? 'Boutique suspendue' : 'Boutique réactivée', body: b.suspended ? 'Votre boutique est suspendue. Contactez le support.' : 'Votre boutique est de nouveau active.' }); await audit(a.uid, 'caisse.shop_' + (b.suspended ? 'suspended' : 'restored'), { uid: b.uid }); }
     else if (b.action === 'withdrawfee') { await db.doc('caisse_settings/config').set({ withdrawFeeBps: b.bps }, { merge: true }); await audit(a.uid, 'caisse.withdraw_fee', { bps: b.bps }); }
     else if (b.action === 'costs') { await db.doc('caisse_settings/config').set({ costs: b.costs }, { merge: true }); await audit(a.uid, 'caisse.costs', b.costs); }
     else { await db.doc('caisse_settings/config').set({ commissionBps: b.bps }, { merge: true }); await audit(a.uid, 'caisse.commission', { bps: b.bps }); }

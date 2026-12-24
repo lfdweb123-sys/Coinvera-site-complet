@@ -34,3 +34,8 @@ export const notify = async (merchantId: string, title: string, body = '') => {
   await emailTo(merchantId, title, body).catch(e => warn('notify.email_failed', { merchantId, message: (e as Error).message }));
   return ref;
 };
+/** Cloche + push, sans e-mail (l'événement a déjà son e-mail, ou n'en demande pas). `secret` : texte sans code pour un appareil déconnecté. */
+export const notifyQuiet = async (merchantId: string, title: string, body = '', safe?: { title: string; body?: string }) => {
+  try { await db.collection('notifications').add({ merchantId, title, body, read: false, createdAt: new Date() }); await pushUser(merchantId, 'main', { title, body, safe }); }
+  catch (e) { warn('notify.quiet_failed', { merchantId, message: (e as Error).message }); }
+};

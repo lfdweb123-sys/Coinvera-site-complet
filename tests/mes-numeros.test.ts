@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // « Mes numéros » : regroupe les commandes de tous les fournisseurs, uniquement celles de l'utilisateur.
 const { store } = vi.hoisted(() => ({ store: {} as Record<string, Record<string, any>> }));
 vi.mock('@/lib/firebase-admin', () => ({ db: { collection: (c: string) => ({ where: (_f: string, _o: string, v: string) => ({ limit: () => ({ get: async () => ({ docs: Object.entries(store[c] ?? {}).filter(([, d]) => d.merchantId === v).map(([id, d]) => ({ id, data: () => d })) }) }) }) }), doc: () => ({ get: async () => ({ exists: false, data: () => undefined }) }), runTransaction: async () => null } }));
-vi.mock('@/lib/audit', () => ({ notify: async () => {}, audit: async () => {} }));
+vi.mock('@/lib/audit', () => ({ notifyQuiet: async () => {}, notify: async () => {}, audit: async () => {} }));
 vi.mock('@/lib/log', () => ({ info: () => {}, warn: () => {}, error: () => {} }));
 vi.mock('@/lib/admin-alert', () => ({ alertAdmins: async () => {} }));
 import { listMyNumbers } from '@/lib/mes-numeros';

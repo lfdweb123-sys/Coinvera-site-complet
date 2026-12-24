@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 // Effacer l'historique remboursé : archivage des seules commandes remboursées de CET utilisateur.
 const { store } = vi.hoisted(() => ({ store: { smspva_orders: {} as Record<string, any>, smspva_rentals: {} as Record<string, any> } }));
-vi.mock('@/lib/audit', () => ({ audit: async () => {}, notify: async () => {} }));
+vi.mock('@/lib/audit', () => ({ notifyQuiet: async () => {}, audit: async () => {}, notify: async () => {} }));
 vi.mock('@/lib/firebase-admin', () => ({ db: { collection: (c: 'smspva_orders' | 'smspva_rentals') => ({ where: (_f: string, _o: string, v: string) => ({ limit: () => ({ get: async () => ({ docs: Object.entries(store[c]).filter(([, d]) => d.merchantId === v).map(([id, d]) => ({ id, data: () => d, ref: { update: async (u: any) => { Object.assign(store[c][id], u); } } })) }) }) }) }) } }));
 import { archiveRefunded } from '@/lib/smspva/history';
 describe('historique remboursé', () => {

@@ -4,7 +4,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { signOut } from 'firebase/auth';
 import BrandType from '@/components/BrandType';
 import PushPrompt from '@/components/PushPrompt';
-import { forgetPush } from '@/lib/push-client';
+import { leavePush } from '@/lib/push-client';
 import IdleLogout from '@/components/IdleLogout';
 import { Clock, BarChart3, ChevronDown, CreditCard, Home, Lock, LogOut, MoreHorizontal, Package, Plus, Receipt, Settings, ShoppingBag, Wallet, X } from 'lucide-react';
 import { api, auth, msg, useAuthUser } from '@/lib/client';
@@ -77,17 +77,17 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => { if (!ready) return; if (!user) { r.replace(`${base}/connexion?next=${encodeURIComponent(path.replace(new RegExp('^' + base), '') || '/app')}`); return; } reload(); }, [ready, user, reload, r, base, path]);
   useEffect(() => { if ('serviceWorker' in navigator) navigator.serviceWorker.register(base ? base + '/sw' : '/sw', { scope: base ? base + '/' : '/' }).catch(() => {}); }, [base]);
   useEffect(() => { setMore(false); }, [path]);
-  const expire = useCallback(async () => { try { sessionStorage.setItem('cvc_expired', '1'); } catch {} await signOut(auth); }, []);   // l'effet ci-dessus renvoie vers la connexion
+  const expire = useCallback(async () => { try { sessionStorage.setItem('cvc_expired', '1'); } catch {} await leavePush('caisse'); await signOut(auth); }, []);   // l'effet ci-dessus renvoie vers la connexion
   // Déconnexion de cet appareil seulement : une caisse laissée inactive ne coupe pas les autres sessions du marchand.
   const idle = user ? <IdleLogout onExpire={expire} render={(time, stay) => <div className="cx-ask" role="alertdialog" aria-modal="true" aria-label="Session sur le point d’expirer"><div>
     <span className="ic warn"><Clock size={26} /></span><h3>Toujours là ?</h3><p>Sans activité, la caisse se déconnecte pour votre sécurité.</p><b className="time">{time}</b>
-    <div className="bt"><button className="cx-btn" onClick={async () => { await forgetPush('caisse'); await signOut(auth); }}>Quitter</button><button className="cx-btn p" autoFocus onClick={stay}>Rester</button></div></div></div>} /> : null;
+    <div className="bt"><button className="cx-btn" onClick={async () => { await leavePush('caisse'); await signOut(auth); }}>Quitter</button><button className="cx-btn p" autoFocus onClick={stay}>Rester</button></div></div></div>} /> : null;
   if (!ready || (user && !me && !bad)) return <Loader />;
   if (bad) return <div className="cx-full">{idle}<div className="cx-card" style={{ maxWidth: 380, textAlign: 'center', display: 'grid', gap: 12 }}><h3>Service momentanément indisponible</h3><p className="cx-mut">Votre session est conservée.</p><button className="cx-btn p" onClick={() => { setBad(false); reload(); }}>Réessayer</button></div></div>;
   if (!me) return <Loader />;
   if (me.mfaRequired) return <>{idle}<MfaGate onDone={reload} onOut={() => signOut(auth)} /></>;
   if (!me.shop) return <div className="cx-full" style={{ padding: 20 }}>{idle}<div className="cx-card" style={{ width: '100%', maxWidth: 440, display: 'grid', gap: 16 }}><Logo /><div><h2 style={{ fontSize: 24 }}>Créez votre boutique</h2><p className="cx-mut" style={{ marginTop: 6 }}>Dernière étape avant de commencer.</p></div><ShopForm countries={me.countries} onDone={reload} /><button className="cx-btn g sm" onClick={() => signOut(auth)}>Se déconnecter</button></div></div>;
-  const s = me.shop; const on = (h: string) => { const p = path.replace(new RegExp('^' + base), '') || '/'; return h === '/app' ? p === '/app' : p.startsWith(h); }; const out = async () => { await forgetPush('caisse'); await signOut(auth); r.replace(base + '/'); };
+  const s = me.shop; const on = (h: string) => { const p = path.replace(new RegExp('^' + base), '') || '/'; return h === '/app' ? p === '/app' : p.startsWith(h); }; const out = async () => { await leavePush('caisse'); await signOut(auth); r.replace(base + '/'); };
   const days = s.subActive ? Math.max(0, Math.ceil((s.subUntil - Date.now()) / 86400_000)) : 0;
   return <Ctx.Provider value={{ me, reload, toast: t.show, verify: () => setVer(true) }}>
     <div className="cx-app"><aside className="cx-side"><CLink to="/app" aria-label="Accueil"><Logo /></CLink>

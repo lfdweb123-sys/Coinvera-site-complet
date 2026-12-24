@@ -1,3 +1,4 @@
+import { notifyQuiet } from '../audit';
 import { FieldValue } from 'firebase-admin/firestore';
 import { HttpError } from '../auth';
 import { audit, notify, merchantLabel } from '../audit';
@@ -160,13 +161,15 @@ export async function release(id: string, reason: string) {
 
 /** Code reçu : le prix devient un revenu. Le règlement n'a lieu qu'une fois (statut « waiting » exigé). */
 async function settle(id: string, code: string, text: string) {
-  return db.runTransaction(async tx => {
+  const done = await db.runTransaction(async tx => {
     const ref = oref(id); const o = (await tx.get(ref)).data(); if (!o || o.status !== 'waiting') return false;
     const bal = await readBal(tx, o.merchantId), c = num(o.chargeUnits);
     postEntry(tx, `sv_done_${id}`, o.merchantId, 'smspva_settle', [{ account: `merchant:${o.merchantId}:smspva_reserved`, dir: 'debit', amount: c }, { account: 'platform:revenue', dir: 'credit', amount: c }], { orderId: id });
     writeBal(tx, o.merchantId, { ...bal, smspva_reserved: num(bal.smspva_reserved) - c, smspva_spent: num(bal.smspva_spent) + c });
     tx.update(ref, { status: 'received', code, smsText: text, receivedAt: Date.now(), updatedAt: Date.now() }); return true;
   });
+  if (done) { const o = (await oref(id).get()).data(); if (o) await notifyQuiet(o.merchantId, 'Code reçu sur votre numéro', `${o.phone ?? ''} : ${code || text}`, { title: 'Code reçu sur votre numéro', body: 'Connectez-vous pour le voir.' }); }
+  return done;
 }
 
 /** Relit la commande chez SMSPVA et en tire les conséquences : code → règlement ; fermée / expirée / refusée → remboursement ; sinon on attend. */

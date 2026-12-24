@@ -1,3 +1,4 @@
+import { notifyQuiet } from '../audit';
 import { FieldValue } from 'firebase-admin/firestore';
 import { db } from '../firebase-admin';
 import { HttpError } from '../auth';
@@ -126,7 +127,10 @@ export async function refreshOrder(uid: string, id: string) {
       }
     }
   } catch (e) { if (!(e instanceof PxError)) throw e; }                                            // ProxNum injoignable : on garde la dernière valeur connue
-  await ref(id).update(patch); if (patch.providerStatus === 'cancelled' && o.kind === 'rental') await refund(id);   // annulation confirmée par ProxNum : remboursement (une seule fois)
+  const had = new Set((o.messages ?? []).map((m: any) => `${m.date}|${m.text}`)); const fresh = (patch.messages ?? []).find((m: any) => !had.has(`${m.date}|${m.text}`));
+  await ref(id).update(patch);
+  if ((patch.code && !o.code) || fresh) await notifyQuiet(o.merchantId, 'Code reçu sur votre numéro', patch.code ? `Code : ${patch.code}` : `${fresh.sender} : ${fresh.text}`.slice(0, 200), { title: 'Code reçu sur votre numéro', body: 'Connectez-vous pour le voir.' });
+  if (patch.providerStatus === 'cancelled' && o.kind === 'rental') await refund(id);   // annulation confirmée par ProxNum : remboursement (une seule fois)
   return view(id, (await ref(id).get()).data()!);
 }
 // Annulation d'un numéro virtuel : ProxNum juge si l'activation est remboursable ; on ne rembourse QUE sur « cancel_accepted ».
@@ -232,4 +236,14 @@ export async function reconcilePendingCancel(id: string) {
 export async function reconcileStalled(id: string) {
   const o = (await ref(id).get()).data(); if (!o || o.status !== 'reserved' || now() - (o.createdAtMs ?? 0) < 3 * 60_000) return;
   await review(id, 'stalled');
+}
+/** Cron : relit les numéros virtuels récents sans code et les locations en cours, pour notifier même si l'utilisateur n'est pas là. */
+export async function watchCodes() {
+  const recent = await db.collection('proxnum_orders').where('createdAtMs', '>', now() - 35 * 86400_000).orderBy('createdAtMs', 'desc').limit(150).get(); let checked = 0;
+  for (const d of recent.docs) {
+    const o = d.data(); if (o.status !== 'confirmed' || o.refunded) continue;
+    const virtual = o.kind === 'virtual' && !o.code && now() - (o.createdAtMs ?? 0) < 3600_000, rental = o.kind === 'rental' && (!o.expiresAt || new Date(o.expiresAt).getTime() > now());
+    if (virtual || rental) { try { await refreshOrder(o.merchantId, d.id); checked++; } catch { /* prochain passage */ } }
+  }
+  return checked;
 }

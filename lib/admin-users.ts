@@ -7,7 +7,7 @@ import { simpleEmail } from './mail';
 import { SITE } from './site';
 import { warn } from './log';
 
-// Compte créé par l'administrateur pour un client. Le mot de passe provisoire part au client par e-mail (et, à la demande, depuis le WhatsApp de l’administrateur) et n'est jamais enregistré ni journalisé.
+// Compte créé par l'administrateur pour un client. Le mot de passe provisoire part au client par e-mail et n'est jamais enregistré ni journalisé.
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';   // sans caractères ambigus (0/O, 1/l/I)
 export const tempPassword = () => Array.from({ length: 12 }, () => ALPHA[crypto.randomInt(ALPHA.length)]).join('');
 

@@ -19,8 +19,8 @@ export async function checkHuman(v: string | undefined | null, now = Date.now())
 }
 // Redirection « next » : uniquement un chemin interne du site (jamais une URL externe, jamais une boucle vers la vérification ou l'API).
 export const safeNext = (n?: string | null) => (!n || !n.startsWith('/') || n.startsWith('//') || n.startsWith('/\\') || /[\u0000-\u001f\u007f\\]/.test(n) || /^\/(verification|api)(\/|\?|$)/.test(n)) ? '/' : n;
-// Moteurs de recherche et aperçus de partage : ils ne passent pas le défi, sinon le site disparaîtrait de Google. (L'identifiant du navigateur peut être imité : c'est le compromis habituel.)
-export const BOT_UA = /googlebot|google-inspectiontool|storebot-google|adsbot-google|mediapartners-google|bingbot|bingpreview|duckduckbot|slurp|baiduspider|yandexbot|applebot|facebookexternalhit|facebot|twitterbot|linkedinbot|whatsapp|telegrambot|discordbot|slackbot|pinterestbot/i;
+// Moteurs de recherche (y compris ceux des assistants IA) et aperçus de partage : ils ne passent pas le défi, sinon le site disparaîtrait de Google. (L'identifiant du navigateur peut être imité : c'est le compromis habituel.)
+export const BOT_UA = /googlebot|google-inspectiontool|storebot-google|adsbot-google|mediapartners-google|bingbot|bingpreview|duckduckbot|slurp|baiduspider|yandexbot|applebot|facebookexternalhit|facebot|twitterbot|linkedinbot|whatsapp|telegrambot|discordbot|slackbot|pinterestbot|oai-searchbot|chatgpt-user|gptbot|claudebot|claude-searchbot|claude-user|perplexitybot|perplexity-user/i;
 export function needsGate(r: { method: string; path: string; host: string; ua?: string | null; dest?: string | null; accept?: string | null; rsc?: boolean }) {
   if (r.method !== 'GET' && r.method !== 'HEAD') return false;
   if (r.rsc) return false;                                                                        // navigation interne déjà autorisée par le premier chargement

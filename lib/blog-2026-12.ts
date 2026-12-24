@@ -2,6 +2,28 @@ import type { Post } from './blog';
 // Articles de décembre 2026 : contenu informatif, sans promesse de gain ni avis inventé.
 const D = '2026-12-17';
 export const POSTS_DEC: Post[] = [
+  { slug: 'carte-bancaire-physique-ou-virtuelle', date: '2026-12-24', min: 4, cat: 'Guide',
+    title: 'Carte bancaire physique ou virtuelle : quelles différences ?',
+    description: 'Usage en magasin, retraits, sécurité, frais et contrôle : ce qui distingue une carte physique d’une carte virtuelle, et comment choisir.',
+    keywords: ['carte bancaire physique ou virtuelle', 'différence carte virtuelle', 'carte prépayée virtuelle', 'carte bancaire en ligne'],
+    intro: 'Les deux ont un numéro, une date d’expiration et un code de sécurité. La différence tient surtout à l’endroit où vous pouvez les utiliser et à ce que vous risquez si le numéro fuit.',
+    sections: [
+      { h: 'Où chacune fonctionne', p: ['Une carte physique sert en magasin, au distributeur et en ligne. Une carte virtuelle sert en ligne : elle ne permet pas de retirer des billets. Certaines sont compatibles avec un portefeuille mobile, selon l’émetteur.'] },
+      { h: 'Sécurité et contrôle', p: ['Une carte virtuelle prépayée limite la dépense à son solde. Si son numéro est compromis, vous la gelez ou la fermez sans toucher à votre compte principal.'] },
+      { h: 'Frais à comparer', p: ['Regardez le coût de création, de recharge, les frais mensuels, les frais par paiement ou par refus et la conversion de devise. Une carte « gratuite » à la création peut coûter cher à l’usage, et inversement.'] },
+      { h: 'Laquelle choisir', p: ['Pour vos achats quotidiens et les retraits : une carte physique de votre banque. Pour des abonnements, des outils en ligne ou un site que vous connaissez peu : une carte virtuelle avec un solde limité.'] },
+    ], more: [['/carte-bancaire-virtuelle-afrique', 'Carte virtuelle en Afrique'], ['/cartes', 'Cartes virtuelles'], ['/blog/payer-en-ligne-avec-une-carte-virtuelle', 'Payer en ligne avec une carte virtuelle']] },
+  { slug: 'encaisser-paiements-internationaux', date: '2026-12-24', min: 4, cat: 'Guide',
+    title: 'Comment encaisser des paiements internationaux depuis l’Afrique',
+    description: 'Paiement par carte, lien de paiement ou boutique en ligne : les options pour être payé par un client étranger, les frais et les risques à connaître.',
+    keywords: ['encaisser des paiements internationaux', 'recevoir de l’argent de clients étrangers', 'accepter les paiements par carte en Afrique', 'accept card payments online'],
+    intro: 'Un client étranger veut payer par carte, alors que le Mobile Money de votre pays ne lui est pas accessible. Voici les points à régler avant de lui envoyer un lien.',
+    sections: [
+      { h: 'Choisir le parcours', p: ['Pour une vente ponctuelle, un lien de paiement suffit. Pour une boutique WordPress, un plugin confirme les commandes automatiquement. Pour un site sur mesure, une API permet de créer les paiements et de recevoir des notifications signées.'] },
+      { h: 'Calculer ce que vous recevez', p: ['Additionnez la commission sur le paiement, les frais de retrait et, si vous convertissez ensuite en monnaie locale, le coût de la conversion. Avec Coinvera, la commission est affichée sur la page Tarification et détaillée pour chaque transaction.'] },
+      { h: 'Comprendre le retrait en cryptomonnaie', p: ['Avec Coinvera, le solde se retire en cryptomonnaie, par exemple en USDT. Un envoi est irréversible : vérifiez l’adresse et le réseau, et renseignez-vous sur les règles applicables dans votre pays.'] },
+      { h: 'Limiter les litiges', p: ['Décrivez clairement ce que vous vendez, gardez la preuve de livraison et répondez vite à vos clients. Un paiement par carte peut être contesté après coup.'] },
+    ], more: [['/pricing', 'Tarification'], ['/couverture', 'Couverture mondiale'], ['/blog/accepter-paiements-carte-retirer-usdt', 'Accepter les cartes et retirer en USDT']] },
   { slug: 'recevoir-sms-verification-numero-virtuel', date: D, min: 5, cat: 'Numéros virtuels',
     title: 'Recevoir un SMS de vérification avec un numéro virtuel : guide pratique',
     description: 'Comment fonctionne un numéro virtuel pour recevoir un code de vérification (WhatsApp, Telegram, Google…), numéro temporaire ou location, et ce qu’il faut éviter.',

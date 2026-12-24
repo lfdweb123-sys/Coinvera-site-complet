@@ -1,0 +1,16 @@
+import CardPage, { CARD_LINKS, type Block } from '@/components/CardPage';
+import { momoLive } from '@/lib/card-geo';
+import { seo } from '@/lib/seo';
+export const metadata = seo({ title: 'Carte bancaire virtuelle en Côte d’Ivoire', description: 'Carte virtuelle pour payer en ligne depuis la Côte d’Ivoire : recharge par Orange Money, Wave, MTN, Moov ou Djamo selon disponibilité, ou en USDT.', path: '/carte-virtuelle-cote-ivoire', image: '/cartes', keywords: ['carte bancaire virtuelle Côte d’Ivoire', 'carte Visa virtuelle CI', 'acheter carte virtuelle en ligne', 'carte virtuelle Abidjan'] });
+export const dynamic = 'force-dynamic';
+export default async function P() {
+  const live = await momoLive();
+  const blocks: Block[] = [
+    { h: 'Pour quels paiements ?', p: ['Depuis Abidjan, Bouaké ou Yamoussoukro, la carte virtuelle répond surtout aux sites qui n’acceptent que Visa ou Mastercard : régies publicitaires, hébergement, logiciels, formations en ligne, abonnements.'], ul: ['Pour la publicité en ligne, prévoyez le solde avant l’échéance de facturation : un prélèvement refusé peut suspendre vos annonces.', 'Pour un abonnement, rechargez avant la date de renouvellement.'] },
+    ...(live ? [{ h: 'Recharger avec votre portefeuille mobile', sub: [['Orange Money, Wave, Moov Money et Djamo', 'Après avoir lancé le paiement, vous pouvez être redirigé vers la page de votre opérateur pour le confirmer, puis vous revenez sur Coinvera.'], ['MTN Mobile Money', 'La demande de validation arrive sur votre téléphone.']] as [string, string][], p: ['Le prix s’affiche en FCFA avant validation. La liste proposée à l’écran fait foi : un opérateur peut être momentanément indisponible.'] }] : [{ h: 'Recharger votre carte', p: ['Le paiement en crypto (USDT) est proposé. Les portefeuilles mobiles apparaissent à l’écran de paiement lorsqu’ils sont activés.'] }]),
+    { h: 'Les étapes', steps: [['Inscrivez-vous', 'Avec une adresse e-mail que vous consultez : les codes de paiement peuvent y être envoyés.'], ['Faites vérifier votre identité', 'Demandée pour la plupart des cartes, selon le produit choisi.'], ['Créez la carte', 'Après confirmation de votre paiement.'], ['Surveillez le solde', 'Et gelez la carte quand vous ne l’utilisez pas.']] },
+  ];
+  return <CardPage path="/carte-virtuelle-cote-ivoire" name="Carte bancaire virtuelle en Côte d’Ivoire" eyebrow="Côte d’Ivoire" title="Carte bancaire virtuelle en Côte d’Ivoire" sub="Payez les sites internationaux avec une carte virtuelle rechargeable depuis votre téléphone." blocks={blocks}
+    faq={[['La carte est-elle liée à mon numéro Orange ou Wave ?', 'Non. Votre portefeuille mobile sert seulement à payer la création ou la recharge. La carte est distincte et se gère dans Coinvera.'], ['Puis-je renvoyer l’argent de la carte vers Wave ou Orange Money ?', 'En fermant la carte, le solde restant revient sur votre solde Coinvera, pas directement sur votre portefeuille mobile.'], ['La carte est-elle acceptée partout ?', 'Non : chaque commerçant et l’émetteur appliquent leurs règles.']]}
+    links={[CARD_LINKS[0], CARD_LINKS[1], CARD_LINKS[3], ['/cartes', 'Les cartes Coinvera'], ['/numeros-virtuels', 'Numéros WhatsApp et Telegram'], ['/contact', 'Contacter le support']]} />;
+}

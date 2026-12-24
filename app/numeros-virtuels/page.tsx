@@ -6,7 +6,7 @@ import PageHero from '@/components/PageHero';
 import CtaLink from '@/components/Cta';
 import { catalog } from '@/lib/numbers/catalog';
 export const revalidate = 300;
-export const metadata = seo({ title: 'Numéros WhatsApp et Telegram : vérification par SMS dans tous les pays', description: 'Recevez le code de vérification de WhatsApp ou Telegram sur un numéro temporaire, dans le pays de votre choix. Payé avec votre solde Coinvera, remboursé immédiatement si le code n’arrive pas.', path: '/numeros-virtuels', keywords: ['numéro virtuel WhatsApp', 'numéro virtuel Telegram', 'vérification WhatsApp', 'vérification Telegram', 'recevoir code SMS', 'numéro temporaire', 'numéro virtuel pays', 'code de vérification SMS'] });
+export const metadata = seo({ title: 'Numéros WhatsApp et Telegram : vérification par SMS dans tous les pays', description: 'Recevez le code WhatsApp ou Telegram sur un numéro temporaire, dans le pays de votre choix. Remboursé sur votre solde si le code n’arrive pas.', path: '/numeros-virtuels', keywords: ['numéro virtuel WhatsApp', 'numéro virtuel Telegram', 'vérification WhatsApp', 'vérification Telegram', 'recevoir code SMS', 'numéro temporaire', 'numéro virtuel pays', 'code de vérification SMS'] });
 const F = [
   [MessageCircle, 'Une vérification, pas un numéro à garder', 'Le numéro est temporaire : il sert à recevoir le code de vérification de WhatsApp ou de Telegram, puis il est libéré.'],
   [Globe, 'Tous les pays disponibles', 'Tous les pays où des numéros sont libres au moment de votre achat, avec le nombre de numéros et le taux de réception des codes.'],

@@ -26,3 +26,6 @@ describe('needsGate', () => {
     expect(needsGate({ ...base, ua: 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' })).toBe(false); expect(needsGate({ ...base, ua: 'facebookexternalhit/1.1' })).toBe(false); expect(needsGate({ ...base, ua: 'WhatsApp/2.23' })).toBe(false);
   });
 });
+describe('robots des moteurs de recherche IA', () => {
+  it('ne passent pas par la vérification', () => { for (const ua of ['OAI-SearchBot/1.0', 'ChatGPT-User/1.0', 'GPTBot/1.2', 'ClaudeBot/1.0', 'Claude-SearchBot/1.0', 'PerplexityBot/1.0']) expect(needsGate({ ...base, ua: `Mozilla/5.0 (compatible; ${ua})` }), ua).toBe(false); });
+});

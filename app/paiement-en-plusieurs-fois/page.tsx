@@ -3,7 +3,7 @@ import { CalendarClock, Layers, Link2, ListChecks, Lock, Percent } from 'lucide-
 import PluginPage, { Frame } from '@/components/PluginPage';
 import { getSettings } from '@/lib/settings';
 export const revalidate = 300;
-export const metadata = seo({ title: 'Plugin paiement en plusieurs fois WooCommerce', description: 'Proposez un acompte ou le paiement en 2 ou 3 fois dans votre boutique WooCommerce, géré par vous, avec un lien de paiement envoyé à chaque échéance. Même licence que les autres plugins Coinvera.', path: '/paiement-en-plusieurs-fois', keywords: ['paiement en plusieurs fois WooCommerce', 'acompte WooCommerce', 'paiement en 3 fois', 'paiement fractionné WordPress', 'plugin acompte commande'] });
+export const metadata = seo({ title: 'Plugin paiement en plusieurs fois WooCommerce', description: 'Acompte ou paiement en 2 ou 3 fois sur WooCommerce, géré par vous, avec un lien de paiement envoyé à chaque échéance.', path: '/paiement-en-plusieurs-fois', keywords: ['paiement en plusieurs fois WooCommerce', 'acompte WooCommerce', 'paiement en 3 fois', 'paiement fractionné WordPress', 'plugin acompte commande'] });
 const F = [
   [Percent, 'Acompte réglable', 'Le client verse une part à la commande (50 % par défaut) et le solde plus tard, par exemple avant la livraison.'],
   [Layers, 'Paiement en 2 ou 3 fois', 'Vous activez les formules que vous voulez, avec un montant minimum de commande. Aucun organisme tiers, aucune condition de crédit.'],

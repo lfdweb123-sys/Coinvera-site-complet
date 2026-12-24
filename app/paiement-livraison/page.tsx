@@ -3,7 +3,7 @@ import { Gauge, ListChecks, MessageCircle, PackageCheck, PhoneCall, ShieldCheck 
 import PluginPage, { Frame } from '@/components/PluginPage';
 import { getSettings } from '@/lib/settings';
 export const revalidate = 300;
-export const metadata = seo({ title: 'Plugin paiement à la livraison WooCommerce', description: 'Réduisez les faux acheteurs et les colis refusés : confirmation de chaque commande par WhatsApp avant expédition et score de fiabilité des clients. Même licence que les autres plugins Coinvera.', path: '/paiement-livraison', keywords: ['paiement à la livraison WooCommerce', 'confirmation commande WhatsApp', 'COD WooCommerce', 'colis refusés e-commerce', 'plugin anti faux acheteurs'] });
+export const metadata = seo({ title: 'Plugin paiement à la livraison WooCommerce', description: 'Moins de faux acheteurs et de colis refusés : confirmation de chaque commande par WhatsApp avant expédition et score de fiabilité des clients.', path: '/paiement-livraison', keywords: ['paiement à la livraison WooCommerce', 'confirmation commande WhatsApp', 'COD WooCommerce', 'colis refusés e-commerce', 'plugin anti faux acheteurs'] });
 const F = [
   [MessageCircle, 'Confirmation par WhatsApp', 'Chaque commande payable à la livraison reste en attente jusqu’à ce que le client confirme, en un clic, depuis le message reçu sur WhatsApp.'],
   [PackageCheck, 'Vous n’expédiez que le confirmé', 'Confirmée, la commande passe en traitement. Refusée ou sans réponse dans le délai que vous fixez, elle est annulée, ou laissée en attente si vous préférez décider.'],

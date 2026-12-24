@@ -1,6 +1,8 @@
 import { Bell, BarChart3, Check, Clock, CreditCard, FileSpreadsheet, Link2, MessageCircle, Package, Palette, Receipt, Repeat, ShieldCheck, Smartphone, Wallet, X, Zap } from 'lucide-react';
 import { CLink, Logo, LogoMark, ThemeSwitch } from '@/lib/caisse/ui';
 import { COUNTRIES, PLANS } from '@/lib/caisse/config';
+import { CAISSE_URL } from '@/lib/caisse/url';
+export const metadata = { alternates: { canonical: CAISSE_URL + '/' } };   // même page sur /caisse et sur le sous-domaine
 const FAQ: [string, string][] = [
   ['Je vends déjà sur WhatsApp. Pourquoi changer ?', 'Vous ne changez rien à la façon de discuter : WhatsApp reste votre outil de conversation. La caisse s’occupe de ce que WhatsApp ne sait pas faire : encaisser, suivre chaque commande, relancer et garder l’argent en ordre.'],
   ['Qui paie les frais de transaction ?', 'Le client. Il règle le montant de la commande plus une petite commission affichée avant de payer. Vous recevez dans votre portefeuille le montant exact de la commande, sans retenue.'],

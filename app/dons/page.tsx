@@ -8,7 +8,7 @@ import CtaLink from '@/components/Cta';
 import { CardLogos } from '@/components/Logos';
 import { getSettings } from '@/lib/settings';
 export const revalidate = 300;
-export const metadata = seo({ title: 'Plugin de dons WordPress, cagnottes', description: 'Collectez des dons et gérez des cagnottes sur WordPress, avec ou sans WooCommerce : paiement sécurisé par carte ou crypto, objectif, progression et confirmation vérifiée côté serveur.', path: '/dons', keywords: ['plugin de dons WordPress', 'cagnotte WordPress', 'collecte de dons en ligne', 'don par carte bancaire', 'plugin donation WordPress'] });
+export const metadata = seo({ title: 'Plugin de dons WordPress, cagnottes', description: 'Dons et cagnottes sur WordPress, avec ou sans WooCommerce : paiement par carte ou crypto, objectif, progression et confirmation vérifiée.', path: '/dons', keywords: ['plugin de dons WordPress', 'cagnotte WordPress', 'collecte de dons en ligne', 'don par carte bancaire', 'plugin donation WordPress'] });
 const F = [
   [Target, 'Cagnottes avec objectif', 'Objectif, date limite, don minimum et montants suggérés. Barre de progression et compte à rebours intégrés.'],
   [CreditCard, 'Paiement sécurisé par carte ou crypto', 'Page de paiement hébergée par Coinvera : aucune donnée de carte ne transite par votre site.'],

@@ -8,7 +8,7 @@ export const DEFAULTS = { platformFeeBps: 150, processingFeeBps: 150,
   // Relances WhatsApp (plugin coinvera-reminders) : noms des modèles Meta pré-approuvés, partagés par tous les marchands.
   whatsappCartTemplate: 'cvr_cart_reminder', whatsappStatusTemplate: 'cvr_order_status', whatsappLang: 'fr',
   // Confirmation paiement à la livraison (coinvera-cod) et échéances (coinvera-installments) : messages utilitaires, facturés au tarif « statut ».
-  whatsappCodTemplate: 'cvc_cod_confirm', whatsappCaissePayTemplate: 'cvc_caisse_pay', whatsappInstallmentTemplate: 'cvp_installment_due',
+  whatsappCodTemplate: 'cvc_cod_confirm', whatsappCaissePayTemplate: 'cvc_caisse_pay', whatsappAccountTemplate: 'cvc_compte', whatsappInstallmentTemplate: 'cvp_installment_due',
   // Prix facturé au marchand par message WhatsApp *délivré* (USD), catégorie « marketing » (relance panier) et
   // « utilitaire » (statut de commande) — à ajuster selon le tarif Meta réel pour vos marchés (Business Manager >
   // WhatsApp Manager > Facturation) plus votre marge : ce sont des valeurs de départ, pas un tarif vérifié.

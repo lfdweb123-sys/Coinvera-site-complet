@@ -4,13 +4,15 @@ import { Fingerprint, Trash2 } from 'lucide-react';
 import { api, msg, useData } from '@/lib/client';
 import { addPasskey, isStandalone, passkeyCancelled, passkeySupported } from '@/lib/passkey-client';
 import { LOCK_KEY } from '@/components/AppLock';
+import { useConfirm } from '@/components/Confirm';
 const guess = () => { const u = typeof navigator === 'undefined' ? '' : navigator.userAgent; return /iPhone|iPad/i.test(u) ? 'iPhone / iPad' : /Android/i.test(u) ? 'Téléphone Android' : /Windows/i.test(u) ? 'Ordinateur Windows' : /Mac/i.test(u) ? 'Mac' : 'Mon appareil'; };
 // Paramètres : activer la connexion par empreinte (ou visage) sur cet appareil, voir et retirer les appareils enregistrés.
 export default function PasskeyCard() {
+  const confirm = useConfirm();
   const list = useData('/api/auth/passkey'), me = useData('/api/me'), [ok, setOk] = useState<boolean | null>(null), [busy, setBusy] = useState(false), [e, setE] = useState(''), [done, setDone] = useState(''), [name, setName] = useState('');
   useEffect(() => { passkeySupported().then(setOk); setName(guess()); }, []);
   const add = async () => { setE(''); setDone(''); setBusy(true); try { await addPasskey(name); setDone('Empreinte activée sur cet appareil. Vous pouvez maintenant vous connecter avec depuis la page de connexion.'); list.reload(); } catch (x: any) { setE(passkeyCancelled(x) ? 'Opération annulée.' : msg(x)); } setBusy(false); };
-  const del = async (id: string) => { if (!confirm('Retirer cet appareil de la connexion par empreinte ?')) return; setE(''); setBusy(true); try { await api('/api/auth/passkey', { method: 'DELETE', body: JSON.stringify({ id }) }); if (items.length <= 1) { try { localStorage.removeItem('cv_pk'); localStorage.removeItem(LOCK_KEY); } catch { /* ignoré */ } setLock(false); setHasLocal(false); } list.reload(); me.reload(); } catch (x) { setE(msg(x)); } setBusy(false); };
+  const del = async (id: string) => { if (!(await confirm({ title: 'Retirer cet appareil ?', message: 'Il ne pourra plus se connecter par empreinte.', confirmLabel: 'Retirer', danger: true }))) return; setE(''); setBusy(true); try { await api('/api/auth/passkey', { method: 'DELETE', body: JSON.stringify({ id }) }); if (items.length <= 1) { try { localStorage.removeItem('cv_pk'); localStorage.removeItem(LOCK_KEY); } catch { /* ignoré */ } setLock(false); setHasLocal(false); } list.reload(); me.reload(); } catch (x) { setE(msg(x)); } setBusy(false); };
   const items: any[] = list.data?.items ?? [], conf = !!me.data?.passkeyConfirm;
   const [lock, setLock] = useState(false), [hasLocal, setHasLocal] = useState(false);
   useEffect(() => { try { setLock(localStorage.getItem(LOCK_KEY) === '1'); setHasLocal(localStorage.getItem('cv_pk') === '1'); } catch { /* ignoré */ } }, [items.length]);

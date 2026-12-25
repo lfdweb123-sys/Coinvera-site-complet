@@ -2,11 +2,13 @@
 import { useState } from 'react';
 import { Fingerprint } from 'lucide-react';
 import { api, msg, useData } from '@/lib/client';
+import { useConfirm } from '@/components/Confirm';
 // Méthodes de connexion : désactiver (sans supprimer) ou réactiver Google, GitHub et le formulaire ; l'empreinte reste toujours disponible une fois enregistrée.
 export default function LoginMethods() {
+  const confirm = useConfirm();
   const d = useData('/api/auth/methods'), [busy, setBusy] = useState(''), [e, setE] = useState('');
   const toggle = async (method: string, enabled: boolean) => {
-    if (!enabled && !confirm('Désactiver cette méthode de connexion ? La liaison est conservée : vous pourrez la réactiver ici.')) return;
+    if (!enabled && !(await confirm({ title: 'Désactiver cette méthode de connexion ?', message: 'La liaison est conservée : vous pourrez la réactiver ici.', confirmLabel: 'Désactiver' }))) return;
     setE(''); setBusy(method); try { await api('/api/auth/methods', { method: 'POST', body: JSON.stringify({ method, enabled }) }); d.reload(); } catch (x) { setE(msg(x)); } setBusy('');
   };
   const items: any[] = d.data?.methods ?? [], pk = d.data?.passkeys ?? 0;

@@ -4,8 +4,10 @@ import { Eye, Search, Send } from 'lucide-react';
 import { api, msg, useData } from '@/lib/client';
 import { PageHead } from '@/components/Bits';
 import { Err } from '@/components/Wizard';
+import { useConfirm } from '@/components/Confirm';
 // Envoi d'e-mails aux utilisateurs : tout le monde, certains comptes, ou un aperçu envoyé à soi-même. Rien n'est enregistré (ni texte, ni destinataires).
 export default function AdminMail() {
+  const confirm = useConfirm();
   const { data, loading } = useData('/api/admin/list?c=merchants'), all: any[] = (data?.items ?? []).filter((m: any) => m.email);
   const [raw, setRaw] = useState(''), [mode, setMode] = useState<'all' | 'some' | 'custom'>('some'), [sel, setSel] = useState<Set<string>>(new Set()), [q, setQ] = useState(''), [onlyActive, setOnlyActive] = useState(false);
   const [f, setF] = useState({ subject: '', title: '', message: '', buttonLabel: 'Ouvrir mon compte', buttonUrl: 'https://www.coinvera.me/dashboard' }), [e, setE] = useState(''), [busy, setBusy] = useState(false), [html, setHtml] = useState(''), [res, setRes] = useState<any>(null);
@@ -18,7 +20,7 @@ export default function AdminMail() {
   const preview = async () => { setE(''); try { setHtml((await api('/api/admin/mail', { method: 'POST', body: body({ preview: true }) })).html); } catch (x) { setE(msg(x)); } };
   const send = async () => {
     const who = mode === 'all' ? `TOUS les utilisateurs (${count})` : `${count} utilisateur${count > 1 ? 's' : ''}`;
-    if (!window.confirm(`Envoyer cet e-mail à ${who} ? L’envoi est définitif.`)) return;
+    if (!(await confirm({ title: 'Envoyer cet e-mail ?', message: `Destinataires : ${who}. L’envoi est définitif.`, confirmLabel: 'Envoyer' }))) return;
     setE(''); setRes(null); setBusy(true); try { setRes(await api('/api/admin/mail', { method: 'POST', body: body() })); } catch (x) { setE(msg(x)); } setBusy(false);
   };
   const set = (k: keyof typeof f) => (x: any) => setF({ ...f, [k]: x.target.value });

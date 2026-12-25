@@ -71,7 +71,7 @@ export default function Landing() {
       <div style={{ display: 'grid', gap: 14, alignContent: 'start', maxWidth: 340 }}><Logo /><p className="cx-mut cx-sm">Le moyen simple d’encaisser vos clients WhatsApp par mobile money, carte ou virement, et de garder vos ventes en ordre.</p></div>
       <div><h4>La caisse</h4><ul><li><a href="#pourquoi">Pourquoi La caisse</a></li><li><a href="#fonctions">Fonctions</a></li><li><a href="#tarifs">Tarifs</a></li><li><a href="#faq">Questions</a></li></ul>
         <h4 style={{ marginTop: 28 }}>Mon compte</h4><ul><li><CLink to="/connexion">Se connecter</CLink></li><li><CLink to="/inscription">Créer ma caisse</CLink></li></ul></div>
-      <div><h4>Coinvera</h4><ul><li><a href="https://www.coinvera.me/terms">Conditions d’utilisation</a></li><li><a href="https://www.coinvera.me/privacy">Confidentialité</a></li><li><a href="https://www.coinvera.me/contact">Contact</a></li><li><a href="https://www.coinvera.me">coinvera.me</a></li></ul></div></div>
+      <div><h4>Coinvera</h4><ul><li><a href="https://www.coinvera.me/terms">Conditions d’utilisation</a></li><li><a href="https://www.coinvera.me/privacy">Confidentialité</a></li><li><a href="https://www.coinvera.me/contact">Contact</a></li></ul></div></div>
       <div className="cx-barx"><span>© {new Date().getFullYear()} Coinvera LLC. La caisse est un service Coinvera.</span><ThemeSwitch /></div></div></footer>
   </>;
 }

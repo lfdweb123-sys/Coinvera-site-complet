@@ -179,7 +179,7 @@ function Checkout({ kind, product, card, mode, minAmount, onClose, onDone, onDep
   </div>
   {key === 'amount' && <Nav onNext={next} disabled={!okAmount} />}
   {key === 'name' && <Nav onBack={back} onNext={next} disabled={need && !nameOk} next={!need && !name.trim() ? 'Passer' : 'Continuer'} />}
-  {key === 'recap' && <Nav onBack={back} onNext={next} next="Continuer vers le paiement" disabled={!q} />}
+  {key === 'recap' && <Nav onBack={back} onNext={next} next="Continuer" disabled={!q} />}
   {key === 'pay' && (!pay ? <Nav onBack={back} /> : stage === 'choose' ? <Nav onBack={() => setPay(false)} /> : null)}</Modal>;
 }
 

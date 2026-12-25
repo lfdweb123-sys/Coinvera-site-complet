@@ -104,7 +104,7 @@ function Checkout({ kind, product, card, kyc, minAmount, onClose, onDone, onDepo
   </div>
   {key === 'amount' && <Nav onBack={st > 0 ? back : undefined} onNext={next} disabled={!okAmount} />}
   {key === 'name' && <Nav onBack={back} onNext={next} next={name.trim() ? 'Continuer' : 'Passer'} />}
-  {key === 'recap' && <Nav onBack={back} onNext={next} next="Continuer vers le paiement" disabled={!q} />}
+  {key === 'recap' && <Nav onBack={back} onNext={next} next="Continuer" disabled={!q} />}
   {key === 'pay' && (mode === '' ? <Nav onBack={back} /> : stage === 'choose' ? <Nav onBack={() => setMode('')} /> : null)}</Modal>;
 }
 const COUNTRIES = 'BJ,BF,CI,CM,CD,CG,GA,GH,GN,ML,MA,NE,NG,SN,TG,TN,DZ,EG,KE,TZ,UG,RW,ZA,MG,MR,TD,CF,BI,DJ,KM,MU,FR,BE,CH,LU,CA,US,GB,DE,ES,IT,PT,NL'.split(',');

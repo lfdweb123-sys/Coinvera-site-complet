@@ -29,7 +29,7 @@ export default function CompteBloque() {
         <div><label htmlFor="cb-d">Date de déblocage</label><input id="cb-d" className="in" type="date" min={min} value={date} onChange={x => setDate(x.target.value)} /><small className="mut">À partir du {dateFr(Date.parse(min + 'T00:00:00Z'))}. Le déblocage a lieu à 00:00 UTC.</small></div>
       </div>
       <label className="cb-ok"><input type="checkbox" checked={ok} onChange={x => setOk(x.target.checked)} /><span>Je comprends que <b>la date de déblocage est définitive</b> : je ne pourrai ni la modifier ni récupérer cet argent avant.</span></label>
-      <Err m={e} /><button className="btn p" disabled={!ready || busy} onClick={create}><CreditCard size={18} aria-hidden /> {busy ? 'Création…' : 'Continuer vers le paiement'}</button>
+      <Err m={e} /><button className="btn p" disabled={!ready || busy} onClick={create}><CreditCard size={18} aria-hidden /> {busy ? 'Création…' : 'Continuer'}</button>
       <p className="mut" style={{ margin: 0, fontSize: 13 }}>Paiement en crypto ou en mobile money (FeexPay). La date du dépôt est celle du paiement réel. À l’échéance, le montant est ajouté automatiquement à votre solde disponible.</p></section>
     <h2 style={{ margin: '8px 0 0' }}>Mes dépôts</h2>
     {d.loading ? <div className="mn-grid">{[0, 1, 2].map(i => <div key={i} className="card skel" style={{ height: 160 }} />)}</div>

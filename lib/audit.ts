@@ -28,14 +28,14 @@ async function emailTo(merchantId: string, title: string, body: string) {
   const m = (await db.doc(`merchants/${merchantId}`).get()).data(); const nm = [m?.fullName, m?.name, m?.displayName, m?.businessName].find(x => typeof x === 'string' && x.trim());
   const e = notificationEmail({ title, body, name: greetName(nm, to) }); await sendMail(to, e.subject, e.html);
 }
-export const notify = async (merchantId: string, title: string, body = '') => {
+export const notify = async (merchantId: string, title: string, body = '', url?: string) => {
   const ref = await db.collection('notifications').add({ merchantId, title, body, read: false, createdAt: new Date() });
-  await pushUser(merchantId, 'main', { title, body });
+  await pushUser(merchantId, 'main', { title, body, url });
   await emailTo(merchantId, title, body).catch(e => warn('notify.email_failed', { merchantId, message: (e as Error).message }));
   return ref;
 };
 /** Cloche + push, sans e-mail (l'événement a déjà son e-mail, ou n'en demande pas). `secret` : texte sans code pour un appareil déconnecté. */
-export const notifyQuiet = async (merchantId: string, title: string, body = '', safe?: { title: string; body?: string }) => {
-  try { await db.collection('notifications').add({ merchantId, title, body, read: false, createdAt: new Date() }); await pushUser(merchantId, 'main', { title, body, safe }); }
+export const notifyQuiet = async (merchantId: string, title: string, body = '', safe?: { title: string; body?: string }, url?: string) => {
+  try { await db.collection('notifications').add({ merchantId, title, body, read: false, createdAt: new Date() }); await pushUser(merchantId, 'main', { title, body, safe, url }); }
   catch (e) { warn('notify.quiet_failed', { merchantId, message: (e as Error).message }); }
 };

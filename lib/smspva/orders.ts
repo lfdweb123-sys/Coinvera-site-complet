@@ -168,7 +168,7 @@ async function settle(id: string, code: string, text: string) {
     writeBal(tx, o.merchantId, { ...bal, smspva_reserved: num(bal.smspva_reserved) - c, smspva_spent: num(bal.smspva_spent) + c });
     tx.update(ref, { status: 'received', code, smsText: text, receivedAt: Date.now(), updatedAt: Date.now() }); return true;
   });
-  if (done) { const o = (await oref(id).get()).data(); if (o) await notifyQuiet(o.merchantId, 'Code reçu sur votre numéro', `${o.phone ?? ''} : ${code || text}`, { title: 'Code reçu sur votre numéro', body: 'Connectez-vous pour le voir.' }); }
+  if (done) { const o = (await oref(id).get()).data(); if (o) await notifyQuiet(o.merchantId, 'Code reçu sur votre numéro', `${o.phone ?? ''} : ${code || text}`, { title: 'Code reçu sur votre numéro', body: 'Connectez-vous pour le voir.' }, '/dashboard/smspva'); }
   return done;
 }
 

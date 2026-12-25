@@ -40,5 +40,5 @@ export async function startKyc(uid: string) {
 }
 export async function readKyc(uid: string) {
   const h = await requireHolder(uid); const r = await ci('GET', '/v1/kyc/status', { query: { user_id: h.externalId } });
-  if (r.data.status !== h.kycStatus) { await holderRef(uid).update({ kycStatus: r.data.status }); await notifyQuiet(uid, 'Vérification d’identité mise à jour', 'Consultez « Virtuals cards standard » pour voir le résultat.'); } return r.data.status as string;
+  if (r.data.status !== h.kycStatus) { await holderRef(uid).update({ kycStatus: r.data.status }); await notifyQuiet(uid, 'Vérification d’identité mise à jour', 'Consultez « Virtuals cards standard » pour voir le résultat.', undefined, '/dashboard/cards'); } return r.data.status as string;
 }

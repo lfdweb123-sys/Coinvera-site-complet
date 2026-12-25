@@ -193,7 +193,7 @@ async function loadSms(id: string, providerId: number) {
   const messages = (r?.SmsList ?? []).map(m => ({ text: String(m.text ?? '').slice(0, 1000), sender: String(m.sender ?? '').slice(0, 60), date: num(Number(m.date)) })).sort((a, b) => b.date - a.date).slice(0, 30);
   const o = (await rref(id).get()).data(); const seen = new Set((o?.messages ?? []).map((m: any) => `${m.date}|${m.text}`)); const fresh = messages.filter(m => !seen.has(`${m.date}|${m.text}`));
   await rref(id).update({ messages, hasNewSms: false, smsAt: Date.now() });
-  if (o && fresh.length) await notifyQuiet(o.merchantId, 'Nouveau SMS sur votre numéro loué', `${fresh[0].sender} : ${fresh[0].text}`.slice(0, 200), { title: 'Nouveau SMS sur votre numéro loué', body: 'Connectez-vous pour le lire.' });
+  if (o && fresh.length) await notifyQuiet(o.merchantId, 'Nouveau SMS sur votre numéro loué', `${fresh[0].sender} : ${fresh[0].text}`.slice(0, 200), { title: 'Nouveau SMS sur votre numéro loué', body: 'Connectez-vous pour le lire.' }, '/dashboard/smspva');
   return messages;
 }
 /** Relecture à la demande des SMS d'une location. */

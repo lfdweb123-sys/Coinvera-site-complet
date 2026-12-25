@@ -4,6 +4,7 @@ import { db } from './firebase-admin';
 import { HttpError } from './auth';
 import { announcementEmail } from './mail';
 import { esc, greetName, NAME_MARK, sendMail } from './brevo';
+import { SITE } from './site';
 // Envoi d'e-mails par l'administration. RIEN n'est conservé : ni le sujet, ni le texte, ni la liste des destinataires (aucune écriture en base).
 export const MAIL = z.object({
   mode: z.enum(['all', 'some', 'custom']), emails: z.array(z.string().trim().toLowerCase().email().max(254)).max(200).optional(), ids: z.array(z.string().min(1).max(128)).max(2000).optional(), onlyActive: z.boolean().optional(),
@@ -39,6 +40,8 @@ export async function deliver(list: R[], subject: string, html: string, send: ty
   return { sent, failed };
 }
 /** La même annonce en notification sur les appareils des destinataires qui ont un compte. Rien n'est conservé. */
-export async function pushAnnouncement(list: R[], title: string, message: string) {
-  for (let k = 0; k < list.length; k += 20) await Promise.all(list.slice(k, k + 20).map(r => (r.uid ? pushUser(r.uid, 'main', { title, body: message.slice(0, 200) }) : 0)));
+export async function pushAnnouncement(list: R[], title: string, message: string, buttonUrl?: string) {
+  let url: string | undefined;
+  if (buttonUrl) { try { const target = new URL(buttonUrl); if (target.origin === new URL(SITE).origin) url = `${target.pathname}${target.search}${target.hash}`; } catch {} }
+  for (let k = 0; k < list.length; k += 20) await Promise.all(list.slice(k, k + 20).map(r => (r.uid ? pushUser(r.uid, 'main', { title, body: message.slice(0, 200), ...(url ? { url } : {}) }) : 0)));
 }

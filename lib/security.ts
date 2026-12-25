@@ -23,7 +23,7 @@ async function alert(a: { type: 'account' | 'ip'; target: string; kind: Kind; de
   try {   // tableau de bord : une notification dans la cloche de chaque administrateur (sans e-mail multiple : un seul e-mail d'alerte part ci-dessous)
     const admins = await db.collection('admins').get(); const title = a.type === 'account' ? 'Compte verrouillé automatiquement' : 'Adresse IP bloquée automatiquement';
     await Promise.all(admins.docs.map(d => db.collection('notifications').add({ merchantId: d.id, title, body: `${KIND_LABEL[a.kind]} — ${a.email ?? a.target}. À examiner dans Sécurité › Alertes.`, read: false, createdAt: new Date() })));
-    await Promise.all(admins.docs.map(d => pushUser(d.id, 'main', { title, body: `${KIND_LABEL[a.kind]} — ${a.email ?? a.target}.`, url: '/admin' })));
+    await Promise.all(admins.docs.map(d => pushUser(d.id, 'main', { title, body: `${KIND_LABEL[a.kind]} — ${a.email ?? a.target}.`, url: '/admin/alertes-securite' })));
   } catch (e) { warn('security.dashboard_failed', { message: (e as Error).message }); }
   try {
     const { alertAdmins } = await import('./admin-alert');

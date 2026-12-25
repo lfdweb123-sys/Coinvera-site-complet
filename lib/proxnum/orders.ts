@@ -129,7 +129,7 @@ export async function refreshOrder(uid: string, id: string) {
   } catch (e) { if (!(e instanceof PxError)) throw e; }                                            // ProxNum injoignable : on garde la dernière valeur connue
   const had = new Set((o.messages ?? []).map((m: any) => `${m.date}|${m.text}`)); const fresh = (patch.messages ?? []).find((m: any) => !had.has(`${m.date}|${m.text}`));
   await ref(id).update(patch);
-  if ((patch.code && !o.code) || fresh) await notifyQuiet(o.merchantId, 'Code reçu sur votre numéro', patch.code ? `Code : ${patch.code}` : `${fresh.sender} : ${fresh.text}`.slice(0, 200), { title: 'Code reçu sur votre numéro', body: 'Connectez-vous pour le voir.' });
+  if ((patch.code && !o.code) || fresh) await notifyQuiet(o.merchantId, 'Code reçu sur votre numéro', patch.code ? `Code : ${patch.code}` : `${fresh.sender} : ${fresh.text}`.slice(0, 200), { title: 'Code reçu sur votre numéro', body: 'Connectez-vous pour le voir.' }, '/dashboard/proxnum');
   if (patch.providerStatus === 'cancelled' && o.kind === 'rental') await refund(id);   // annulation confirmée par ProxNum : remboursement (une seule fois)
   return view(id, (await ref(id).get()).data()!);
 }

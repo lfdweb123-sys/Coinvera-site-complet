@@ -58,8 +58,8 @@ export async function refreshCustomer(uid: string) {
   const c = await getCustomer(uid); if (!c?.customerId) return null;
   if (!['submitted', 'draft'].includes(c.status) && c.status !== 'rejected') return customerView(c);
   const before = c.status, r = await bx('GET', `/bank-customers/${c.customerId}`); const p = await sync(uid, r.data);
-  if (before !== p.status && p.status === 'approved') await notify(uid, 'Identité vérifiée', 'Vous pouvez maintenant ouvrir un compte bancaire.').catch(() => {});
-  if (before !== p.status && p.status === 'rejected') await notify(uid, 'Vérification refusée', p.reason ? `Motif : ${p.reason}.` : 'Votre vérification d’identité a été refusée.').catch(() => {});
+  if (before !== p.status && p.status === 'approved') await notify(uid, 'Identité vérifiée', 'Vous pouvez maintenant ouvrir un compte bancaire.', '/dashboard/comptes-bancaires').catch(() => {});
+  if (before !== p.status && p.status === 'rejected') await notify(uid, 'Vérification refusée', p.reason ? `Motif : ${p.reason}.` : 'Votre vérification d’identité a été refusée.', '/dashboard/comptes-bancaires').catch(() => {});
   return customerView({ ...c, ...p });
 }
 export async function requestAccount(uid: string, i: z.infer<typeof ACCOUNT>) {

@@ -10,7 +10,7 @@ export async function POST(req: Request) {
     await rateLimit('adminmail_' + u.uid, 20, 3600);
     if ((i.mode === 'some' && !i.ids?.length) || (i.mode === 'custom' && !i.emails?.length)) throw new HttpError(400, 'no_recipients');
     const list = await recipients(i); if (!list.length) throw new HttpError(400, 'no_recipients');
-    const sent = await deliver(list, i.subject, html); await pushAnnouncement(list, i.title, i.message);
+    const sent = await deliver(list, i.subject, html); await pushAnnouncement(list, i.title, i.message, i.buttonUrl);
     return Response.json({ total: list.length, ...sent }); }
   catch (e) { return e instanceof z.ZodError ? Response.json({ error: 'invalid_request' }, { status: 400 }) : fail(e); }
 }

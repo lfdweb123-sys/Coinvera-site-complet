@@ -65,7 +65,7 @@ function StdTile({ c, canTopup, onTopup, onManage, onChange }: { c: any; canTopu
 }
 export default function MesCartes() {
   const d = useData('/api/scarab'), pr = useData('/api/scarab/products'), sd = useData('/api/cards'), sp = useData('/api/cards/products'), r = useRouter(); const [m, setM] = useState<any>(null); const reload = d.reload;
-  const reloadStd = sd.reload; useEffect(() => { const t = setInterval(() => { if (!document.hidden) { reload(); reloadStd(); } }, 30000); return () => clearInterval(t); }, [reload, reloadStd]);
+  const reloadStd = sd.reload; useEffect(() => { const t = setInterval(() => { if (!document.hidden) { reload(); reloadStd(); } }, 120_000); return () => clearInterval(t); }, [reload, reloadStd]);
   const close = useCallback(() => setM(null), []); const x = d.data, products = pr.data?.products ?? [], prod = (id: string) => products.find((p: any) => p.id === id);
   const spend = x ? Number(x.balance) + Number(x.credit ?? 0) : 0, can = (c: any) => spend >= Number(prod(c.productId)?.minRecharge ?? 5);
   const sx = sd.data, sprod = (code: string) => (sp.data?.products ?? []).find((p: any) => p.code === code), stdNoFunds = !sx || !(Number(sx.credit ?? 0) + Number(sx.balance ?? 0) > 0);

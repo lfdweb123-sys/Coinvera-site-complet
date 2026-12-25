@@ -303,7 +303,7 @@ export async function assignOrder(adminUid: string, i: Assign) {
   if (prior.exists) { if (foundCode && prior.data()?.status !== 'received') await ref.update({ status: 'received', code: foundCode, smsText: text, receivedAt: now, updatedAt: now, error: null }); }
   else await ref.set({ ...data, createdAt: FieldValue.serverTimestamp() });
   await audit(adminUid, 'smspva.assign', { orderId: id, merchantId: i.merchantId, service, country, providerId: providerId || null, hasCode: !!foundCode });
-  await notify(i.merchantId, 'Numéro ajouté à votre compte', `Votre numéro ${data.phone} est disponible dans « SMSPVA numbers ».`).catch(() => {});
+  await notify(i.merchantId, 'Numéro ajouté à votre compte', `Votre numéro ${data.phone} est disponible dans « Mes numéros virtuels ».`).catch(() => {});
   return { id, status: (await ref.get()).data()?.status as string, providerId: providerId || null, hasCode: !!foundCode };
 }
 /** ADMIN : rembourse une commande restée bloquée (numéro jamais livré, code jamais arrivé). Annule d'abord chez SMSPVA quand la commande y existe encore ; le remboursement n'a lieu qu'une fois. */

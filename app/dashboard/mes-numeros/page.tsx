@@ -7,7 +7,7 @@ import { day, Empty, PageHead, Stat } from '@/components/Bits';
 import { CopyBtn } from '@/components/CopyBtn';
 // Tous les numéros commandés ou loués, tous services confondus. Présentation en cartes : 1 colonne sur mobile, 2 sur tablette, 3 sur grand écran (jamais de défilement horizontal).
 const usd = (n: number) => n.toLocaleString('fr-FR', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const SRC = [['', 'Tous'], ['smspva', 'WhatsApp et SMS'], ['smspva_rental', 'WhatsApp et SMS location'], ['whatsapp_telegram', 'WhatsApp et telegram 1'], ['proxnum', 'WhatsApp et telegram 2']] as const;
+const SRC = [['', 'Tous'], ['smspva', 'Vérification SMS'], ['smspva_rental', 'Location · SMS'], ['whatsapp_telegram', 'Numéro temporaire · WhatsApp / Telegram'], ['proxnum', 'Location · WhatsApp / Telegram']] as const;
 const STAT = [['', 'Tous les statuts'], ['active', 'Actifs'], ['pending', 'En cours'], ['done', 'Terminés'], ['failed', 'Remboursés']] as const;
 const BADGE: Record<string, string> = { pending: 'warn', active: 'ok', done: 'info', failed: 'info' };
 const SIZE = 12;
@@ -18,7 +18,7 @@ export default function MesNumeros() {
   return <div className="stack"><PageHead title="Mes numéros" sub="Toutes vos commandes et locations de numéros, tous services confondus." />
     <div className="mn-stats"><Stat icon={Phone} label="Numéros commandés" value={String(d.data?.counts?.all ?? 0)} /><Stat icon={PhoneCall} label="Numéros actifs" value={String(d.data?.counts?.active ?? 0)} /></div>
     <div className="mn-filters" role="search" aria-label="Filtrer les numéros">
-      <label className="mn-sel"><span className="mn-sl">Fournisseur</span><span className="mn-sw"><Smartphone size={18} aria-hidden /><select value={src} onChange={e => { setSrc(e.target.value); setPage(1); }}>{SRC.map(([k, l]) => <option key={k} value={k}>{k ? l : 'Tous les fournisseurs'}</option>)}</select><ChevronDown size={16} aria-hidden /></span></label>
+      <label className="mn-sel"><span className="mn-sl">Type de numéro</span><span className="mn-sw"><Smartphone size={18} aria-hidden /><select value={src} onChange={e => { setSrc(e.target.value); setPage(1); }}>{SRC.map(([k, l]) => <option key={k} value={k}>{k ? l : 'Tous les numéros'}</option>)}</select><ChevronDown size={16} aria-hidden /></span></label>
       <label className="mn-sel"><span className="mn-sl">Statut</span><span className="mn-sw"><CircleDot size={18} aria-hidden /><select value={st} onChange={e => { setSt(e.target.value); setPage(1); }}>{STAT.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select><ChevronDown size={16} aria-hidden /></span></label>
       {(src || st) && <button type="button" className="mn-reset" onClick={() => { setSrc(''); setSt(''); setPage(1); }}><RotateCcw size={15} aria-hidden /> Réinitialiser</button>}
     </div>

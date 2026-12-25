@@ -49,19 +49,19 @@ function Order({ first, onChange, onNew }: { first: any; onChange?: () => void; 
         <button className="btn" disabled={busy} onClick={() => act(`/api/smspva/orders/${o.id}/report`)}><Undo2 size={15} /> Numéro inutilisable</button></div></>}
     {o.status === 'received' && <><div className="kv"><div>Code <b style={{ fontSize: 28, letterSpacing: 2 }}>{o.code || '—'}</b></div>{o.smsText ? <div className="mut">{o.smsText}</div> : null}</div>{o.code ? <CopyRow label="Copier le code" value={o.code} mono /> : null}
       {o.canReuse && <div><button className="btn" disabled={busy} onClick={() => act(`/api/smspva/orders/${o.id}/reuse`, { ref: newRef() }, true)}><RefreshCw size={15} /> Racheter ce numéro ({usd(o.reusePriceUsd ?? o.priceUsd)})</button></div>}</>}
-    {o.status === 'failed' && <p className="okm" role="status">{REASON[o.error ?? ''] ?? 'La commande n’a pas abouti.'} {usd(o.priceUsd)} ont été remis sur votre solde.{o.providerError && <><br />Réponse de SMSPVA : <code style={{ wordBreak: 'break-word' }}>{o.providerError}</code></>}</p>}
+    {o.status === 'failed' && <p className="okm" role="status">{REASON[o.error ?? ''] ?? 'La commande n’a pas abouti.'} {usd(o.priceUsd)} ont été remis sur votre solde.</p>}
     <Err m={e} /></div>;
 }
 function Buy({ avail, onOrder, onTopup }: { avail: number; onOrder: (o: any) => void; onTopup: () => void }) {
   const [voice, setVoice] = useState('0'), [service, setService] = useState(''), [country, setCountry] = useState(''), [operator, setOperator] = useState('any');
   const svc = useGet<any>(`/api/smspva/catalog?voice=${voice}`), cty = useGet<any>(service ? `/api/smspva/catalog?service=${encodeURIComponent(service)}&voice=${voice}` : null);
   const av = useGet<any>(service && country ? `/api/smspva/availability?service=${encodeURIComponent(service)}&country=${country}${operator !== 'any' ? `&operator=${encodeURIComponent(operator)}` : ''}` : null);
-  const [e, setE] = useState(''), [pe, setPe] = useState(''), [busy, setBusy] = useState(false), [ref, setRef] = useState(newRef);
+  const [e, setE] = useState(''), [busy, setBusy] = useState(false), [ref, setRef] = useState(newRef);
   const sOpts = useMemo(() => (svc.d?.services ?? []).map((s: any) => ({ value: s.code, label: s.name, hint: `${s.countries} pays` })), [svc.d]);
   const cOpts = useMemo(() => (cty.d?.countries ?? []).map((c: any) => ({ value: c.country, label: c.name, hint: usd(c.priceUsd) })), [cty.d]);
   const oOpts = useMemo(() => [{ value: 'any', label: 'Tous les opérateurs (recommandé)' }, ...(av.d?.operators ?? []).map((o: any) => ({ value: o.name, label: o.name, hint: `${o.count >= 9999 ? 'stock important' : o.count.toLocaleString('fr-FR') + ' numéros'}${o.rating != null ? ` · note ${o.rating}` : ''}` }))], [av.d]);
   const price = av.d?.priceUsd, soldOut = !!av.d && av.d.total < 1, enough = price != null && avail >= Number(price), ready = !!service && !!country && !!av.d && !soldOut;
-  const buy = async () => { setE(''); setPe(''); setBusy(true); try { const o = await api('/api/smspva/orders', { method: 'POST', body: JSON.stringify({ ref, service, country, ...(operator !== 'any' ? { operator } : {}), ...(voice !== '0' ? { voice: Number(voice) } : {}) }) }); setRef(newRef()); onOrder(o); } catch (x: any) { setE(msg(x)); setPe(x?.providerError ?? ''); } finally { setBusy(false); } };
+  const buy = async () => { setE(''); setBusy(true); try { const o = await api('/api/smspva/orders', { method: 'POST', body: JSON.stringify({ ref, service, country, ...(operator !== 'any' ? { operator } : {}), ...(voice !== '0' ? { voice: Number(voice) } : {}) }) }); setRef(newRef()); onOrder(o); } catch (x: any) { setE(msg(x)); } finally { setBusy(false); } };
   return <div className="pxg"><div className="card stack" style={{ gap: 16 }}>
     <p className="mut" style={{ margin: 0 }}>C’est une <b>vérification</b> : un numéro temporaire qui reçoit le code demandé. Ce n’est pas un numéro à conserver. Si aucun code n’arrive ou si vous annulez, vous êtes remboursé aussitôt.</p>
     <Combo label="Type de réception" value={voice} options={VOICE} onChange={v => { setVoice(v); setService(''); setCountry(''); setOperator('any'); }} />
@@ -72,7 +72,7 @@ function Buy({ avail, onOrder, onTopup }: { avail: number; onOrder: (o: any) => 
     <div className="card pxs stack" style={{ gap: 14 }}><h3 style={{ margin: 0 }}>Récapitulatif</h3>
       <div className="kv"><div>Service <b>{sOpts.find((s: any) => s.value === service)?.label ?? '—'}</b></div><div>Pays <b>{cOpts.find((c: any) => c.value === country)?.label ?? '—'}</b></div>{operator !== 'any' && <div>Opérateur <b>{operator}</b></div>}
         <div className="tot">Total à payer <b>{price != null ? usd(price) : '—'}</b></div><div className="mut">Solde disponible : {usd(avail)}</div></div>
-      {ready && !enough && <p className="err" role="alert">Solde disponible insuffisant pour cet achat. Rechargez votre solde pour continuer.</p>}<Err m={e} />{pe && <p className="mut" role="status" style={{ fontSize: 13, wordBreak: 'break-word' }}>Réponse de SMSPVA : <code>{pe}</code></p>}
+      {ready && !enough && <p className="err" role="alert">Solde disponible insuffisant pour cet achat. Rechargez votre solde pour continuer.</p>}<Err m={e} />
       {ready && !enough ? <button className="btn p lg full" onClick={onTopup}><Wallet size={16} style={{ verticalAlign: -3, marginRight: 6 }} />Recharger mon solde</button>
         : <button className="btn p lg full" disabled={busy || !ready} onClick={buy}>{busy ? 'Achat en cours…' : 'Obtenir un numéro'}</button>}
       <p className="mut" style={{ margin: 0, fontSize: 13 }}>Débité de votre solde disponible, uniquement à l’achat et seulement si vous avez les fonds. Remboursé aussitôt si le code n’arrive pas.</p></div></div>;
@@ -83,8 +83,8 @@ export default function Smspva() {
   const bulk = useBulk({ c: 'smspva_orders', mine: true, rows: h.data?.items ?? [], reload: h.reload, label: 'numéro', canDelete: (r: any) => oneDayOld(r) && (r.refunded || r.status === 'failed'), danger: 'Seuls les numéros remboursés de plus d’une journée sont supprimés.' }); const avail = Number(bal.data?.available ?? 0);
   const refresh = useCallback(() => { bal.reload(); h.reload(); }, [bal.reload, h.reload]); // eslint-disable-line react-hooks/exhaustive-deps
   const done = (o: any) => { setCur(o); refresh(); setTimeout(() => curRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100); };
-  if (h.error === msg({ message: 'smspva_disabled' })) return <div className="stack"><PageHead title="Numéros de vérification SMSPVA" sub="Numéros temporaires pour recevoir vos codes de vérification." /><Empty title="Service bientôt disponible" hint="Ce service n’est pas encore activé." /></div>;
-  return <div className="stack"><PageHead title="Numéros de vérification SMSPVA" sub="Recevez le code de vérification de n’importe quel service sur un numéro temporaire, payé avec votre solde disponible." />
+  if (h.error === msg({ message: 'smspva_disabled' })) return <div className="stack"><PageHead title="Vérification par numéro virtuel" sub="Numéros temporaires pour recevoir vos codes de vérification." /><Empty title="Service bientôt disponible" hint="Ce service n’est pas encore activé." /></div>;
+  return <div className="stack"><PageHead title="Vérification par numéro virtuel" sub="Recevez le code de vérification de n’importe quel service sur un numéro temporaire, payé avec votre solde disponible." />
     <div className="g4"><Stat icon={Wallet} label="Solde disponible" value={usd(bal.data?.available)} /></div>
     <div><button className="btn btn-ctr" onClick={() => setTop(true)}><Wallet size={15} style={{ verticalAlign: -2, marginRight: 6 }} />Recharger mon solde</button></div>
     {top && <TopupModal onClose={() => setTop(false)} onDone={() => { bal.reload(); }} />}

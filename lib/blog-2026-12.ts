@@ -47,7 +47,7 @@ export const POSTS_DEC: Post[] = [
       { h: 'Que faire si le SMS n’arrive pas ?', p: ['Patientez quelques instants, utilisez l’option de renvoi du SMS si elle est proposée, ou demandez l’annulation si elle est possible. Le remboursement n’intervient que si l’annulation est acceptée, ce qui n’est plus le cas une fois le SMS reçu.'] },
       { h: 'Bon usage', p: ['Utilisez un numéro virtuel pour protéger votre numéro personnel lors d’une inscription, ou pour tester un service. Respectez toujours les conditions d’utilisation du service concerné et la loi de votre pays.'] },
     ],
-    more: [['/proxnum', 'Numéros virtuels ProxNum'], ['/numeros-virtuels', 'Numéros WhatsApp et Telegram'], ['/helpcenter', 'Centre d’aide']] },
+    more: [['/proxnum', 'Numéros virtuels pour SMS'], ['/numeros-virtuels', 'Numéros WhatsApp et Telegram'], ['/helpcenter', 'Centre d’aide']] },
   { slug: 'carte-virtuelle-avec-ou-sans-kyc', date: D, min: 5, cat: 'Cartes virtuelles',
     title: 'Carte virtuelle avec ou sans KYC : quelles différences ?',
     description: 'Carte virtuelle avec vérification d’identité (KYC) ou sans KYC : fonctionnement, frais récurrents, renouvellement annuel et critères pour choisir.',

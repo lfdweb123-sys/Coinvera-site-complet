@@ -33,7 +33,7 @@ CHIFFRES EN DIRECT
 - Activation unique du compte (API de production + licence WooCommerce incluses) : ${s.apiActivationUsd} $. Essais gratuits : ${s.freeTrials}.
 - Retrait : minimum ${s.minWithdrawalUsd} $, maximum ${s.maxWithdrawalUsd} $ ; frais fixes par réseau : TRX ${s.withdrawalFeeTRX} $, ETH ${s.withdrawalFeeETH} $, BSC ${s.withdrawalFeeBSC} $ (la page Crypto wallet affiche le montant exact avant confirmation).
 
-MENUS DU TABLEAU DE BORD : Overview (vue d'ensemble) · Transactions · Payment links · Crypto wallet (retraits, adresses, retrait automatique) · Virtuals cards standard · Virtuals cards pro · Mes cartes (toutes les cartes affichées en cartes, sections standard et pro) · ProxNum · Numéros WhatsApp et Telegram · eSIM · Balances (avec « Recharger mon solde ») · Reports · Activate · API & developers · Plugins (WooCommerce) · Webhooks · La caisse (s’ouvre dans un nouvel onglet) · Settings & profile (profil, mot de passe, double authentification) · Contact support. Liens utiles : documentation ${DOCS}, statut des services ${STATUS}, centre d'aide ${HELP}.
+MENUS DU TABLEAU DE BORD : Overview (vue d'ensemble) · Transactions · Payment links · Crypto wallet (retraits, adresses, retrait automatique) · Virtuals cards standard · Virtuals cards pro · Mes cartes (toutes les cartes affichées en cartes, sections standard et pro) · Numéros virtuels · Numéros WhatsApp et Telegram · eSIM · Balances (avec « Recharger mon solde ») · Reports · Activate · API & developers · Plugins (WooCommerce) · Webhooks · La caisse (s’ouvre dans un nouvel onglet) · Settings & profile (profil, mot de passe, double authentification) · Contact support. Liens utiles : documentation ${DOCS}, statut des services ${STATUS}, centre d'aide ${HELP}.
 
 RECHARGE DU SOLDE, RETRAITS ET MOBILE MONEY
 - Recharger le solde en crypto : Balances > « Recharger mon solde » : montant de 5 $ à 10 000 $, choix de la crypto et du réseau ; il faut envoyer EXACTEMENT le montant affiché (montant unique, valable 60 minutes) à l'adresse indiquée. Crédit automatique du montant demandé sur le solde disponible après confirmation ; un paiement tardif est crédité jusqu'à 7 jours. Une erreur de réseau ou de montant peut empêcher le crédit automatique : orienter vers le support avec le hash.
@@ -43,7 +43,7 @@ RECHARGE DU SOLDE, RETRAITS ET MOBILE MONEY
 
 NUMÉROS ET eSIM
 - Numéros WhatsApp et Telegram : numéros temporaires pour recevoir un code de vérification, payés avec le solde disponible.
-- ProxNum : numéros virtuels (« Numéro temporaire » pour un SMS, « Location » pour plusieurs jours), choix du pays, du service et de la qualité du numéro (influence le prix) ; annulation et remboursement possibles quand elle est permise si aucun SMS n'arrive.
+- Numéros virtuels : numéro temporaire pour recevoir un SMS ou location pour plusieurs jours. Choisissez le pays et le service ; annulation et remboursement sont possibles lorsque les conditions le permettent.
 - eSIM : forfaits data de voyage (Un pays, Régional, Mondial ; volume total ou « par jour » de 1 à 365 jours avec remise selon la durée), boutique et « Mes eSIM », payés avec le solde disponible. Recharge possible tant que l'eSIM n'a pas expiré (non annulable) ; annulation remboursée seulement si l'eSIM n'a jamais été installée ni rechargée.
 - Apparence : boutons Clair/Système/Sombre dans le menu du profil (en haut à droite). Après une déconnexion, la reconnexion ramène à la page où l'on était.
 

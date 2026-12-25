@@ -90,8 +90,8 @@ export default function ProxNum() {
   const bulk = useBulk({ c: 'proxnum_orders', mine: true, rows: h.data?.items ?? [], reload: h.reload, label: 'numéro', canDelete: (r: any) => oneDayOld(r) && (r.refunded || r.status === 'failed'), danger: 'Seuls les numéros remboursés de plus d’une journée sont supprimés.' }); const avail = Number(bal.data?.available ?? 0);
   const refresh = useCallback(() => { bal.reload(); h.reload(); }, [bal.reload, h.reload]); // eslint-disable-line react-hooks/exhaustive-deps
   const done = (o: any) => { setCur(o); refresh(); setTimeout(() => curRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100); };
-  if (h.error === msg({ message: 'proxnum_disabled' })) return <div className="stack"><PageHead title="ProxNum" sub="Numéros virtuels pour recevoir vos SMS de vérification." /><Empty title="Service bientôt disponible" hint="Les numéros virtuels ne sont pas encore activés sur ce compte." /></div>;
-  return <div className="stack"><PageHead title="ProxNum" sub="Numéros virtuels pour recevoir vos SMS de vérification, payés avec votre solde disponible." />
+  if (h.error === msg({ message: 'proxnum_disabled' })) return <div className="stack"><PageHead title="Numéros virtuels" sub="Numéros virtuels pour recevoir vos SMS de vérification." /><Empty title="Service bientôt disponible" hint="Les numéros virtuels ne sont pas encore activés sur ce compte." /></div>;
+  return <div className="stack"><PageHead title="Numéros virtuels" sub="Numéros virtuels pour recevoir vos SMS de vérification, payés avec votre solde disponible." />
     <div className="g4"><Stat icon={Wallet} label="Solde disponible" value={money(bal.data?.available)} /></div>
     <div className="tabs" role="tablist">{([['virtual', 'Numéro temporaire', Phone], ['rental', 'Location', Clock], ['history', 'Mes numéros', MessageSquare]] as const).map(([k, l, I]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><I size={15} style={{ verticalAlign: -2, marginRight: 6 }} />{l}</button>)}</div>
     {tab === 'virtual' && <Virtual avail={avail} onOrder={done} />}

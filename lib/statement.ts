@@ -16,6 +16,16 @@ const STATUS: Record<string, string> = { active: 'Active', frozen: 'Gelée', pen
 const TXS: Record<string, string> = { completed: 'Terminée', declined: 'Refusée', failed: 'Refusée', pending: 'En cours', processing: 'En cours', ok: 'Terminée' };
 export const statusLabel = (s: string) => STATUS[s] ?? s;
 export const txStatusLabel = (s: string) => TXS[s] ?? s;
+export const statementHolder = (holder: string | null | undefined) => holder?.trim() || 'Titulaire du compte Coinvera';
+export const statementExpiry = (expiry: string | null | undefined) => expiry?.trim() || 'Non communiquée';
+export function statementMerchant(tx: Pick<StatementTx, 'merchant' | 'type'>) {
+  const merchant = tx.merchant?.trim();
+  if (merchant) return merchant;
+  if (tx.type === 'Rechargement') return 'Solde Coinvera';
+  if (tx.type === 'Émission de la carte') return 'Frais d’émission de la carte';
+  if (tx.type === 'Frais de carte') return 'Frais de carte';
+  return 'Détail non communiqué';
+}
 export const fmtNum = (n: number) => { const [i, f] = Math.abs(n).toFixed(2).split('.'); return `${n < 0 ? '-' : ''}${i.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')},${f}`; };
 export const fmtUsd = (n: number | null | undefined) => n == null || !Number.isFinite(n) ? '—' : `${fmtNum(n)} USD`;
 const dt = (iso: string | null | undefined, time = true) => { const t = Date.parse(iso ?? ''); if (!Number.isFinite(t)) return '—'; const d = new Date(t), p = (x: number) => String(x).padStart(2, '0'); return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}${time ? ` ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}` : ''}`; };
@@ -48,8 +58,8 @@ export async function buildStatement(s: StatementInput): Promise<Uint8Array> {
   text(p, `Référence ${s.reference}`, W - M, H - 68, { size: 9, color: rgb(0.67, 0.71, 0.81), right: true }); text(p, `Établi le ${dt(s.generatedAt.toISOString())} UTC`, W - M, H - 81, { size: 9, color: rgb(0.67, 0.71, 0.81), right: true });
   let y = H - 128;
   // ----- bloc titulaire / carte (deux colonnes) -----
-  const full: [string, string][] = [['Titulaire', s.holder || '—'], ...(s.email ? [['E-mail du compte', s.email] as [string, string]] : []), ['Identifiant de la carte', s.card.id]];
-  const left: [string, string][] = [['Type de carte', s.card.product], ['Numéro de carte', s.card.last4 ? `**** **** **** ${s.card.last4}` : '—'], ['Expiration', s.card.expiry ?? '—'], ['Devise', s.card.currency]];
+  const full: [string, string][] = [['Titulaire', statementHolder(s.holder)], ...(s.email ? [['E-mail du compte', s.email] as [string, string]] : []), ['Identifiant de la carte', s.card.id]];
+  const left: [string, string][] = [['Type de carte', s.card.product || 'Carte virtuelle'], ['Numéro de carte', s.card.last4 ? `**** **** **** ${s.card.last4}` : 'Non communiqué'], ['Expiration', statementExpiry(s.card.expiry)], ['Devise', s.card.currency || 'USD']];
   const right: [string, string][] = [['Statut', statusLabel(s.card.status)], ['Date d’émission', dt(s.card.issuedAt, false)], ['Solde actuel', fmtUsd(s.card.balance)], ...(s.card.topupMonth != null ? [['Recharges ce mois-ci', fmtUsd(s.card.topupMonth)] as [string, string]] : []), ...(s.card.spentMonth != null ? [['Dépenses ce mois-ci', fmtUsd(s.card.spentMonth)] as [string, string]] : [])];
   const colW = (W - 2 * M - 16) / 2, fullRows = full.map(([k, v]) => ({ k, lines: wrap(b, v, 9.5, W - 2 * M - 28 - 130) })), fh = fullRows.reduce((a, r) => a + Math.max(1, r.lines.length) * 12 + 7, 0);
   const rows = Math.max(left.length, right.length), bh = 34 + fh + 8 + rows * 19;
@@ -73,7 +83,7 @@ export async function buildStatement(s: StatementInput): Promise<Uint8Array> {
   y = head(p, y);
   if (!s.txs.length) { p.drawRectangle({ x: M, y: y - 40, width: W - 2 * M, height: 40, borderColor: LINE, borderWidth: 1 }); text(p, 'Aucune opération enregistrée sur cette carte.', M + 12, y - 24, { size: 10, color: MUT }); y -= 40; }
   s.txs.forEach((t, i) => {
-    const ml = wrap(f, t.merchant || '—', 8.5, 172).slice(0, 3), rh = 15 + ml.length * 10.5 + 11; if (y - rh < 70) { p = addPage(); y = head(p, H - M); }
+    const ml = wrap(f, statementMerchant(t), 8.5, 172).slice(0, 3), rh = 15 + ml.length * 10.5 + 11; if (y - rh < 70) { p = addPage(); y = head(p, H - M); }
     if (i % 2 === 0) p.drawRectangle({ x: M, y: y - rh, width: W - 2 * M, height: rh, color: SOFT });
     const st = txStatusLabel(t.status);
     text(p, dt(t.at), cols.date, y - 13, { size: 8.5 }); text(p, t.type, cols.type, y - 13, { size: 8.5, maxW: 94 }); ml.forEach((l, k) => text(p, l, cols.merch, y - 13 - k * 10.5, { size: 8.5 }));

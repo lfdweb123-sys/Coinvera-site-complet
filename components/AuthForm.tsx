@@ -18,7 +18,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'register' | 'forgo
   const r = useRouter(); useEffect(() => { readNext(); }, []); const { user } = useAuthUser(); useEffect(() => { if (user && mode !== 'forgot') user.getIdTokenResult().then(async t => { const admin = t.claims.role === 'admin'; if (admin) await fetch('/api/admin/gate', { method: 'POST', headers: { Authorization: 'Bearer ' + t.token } }).catch(() => {}); r.replace(afterLogin(admin)); }); }, [user, mode, r]);
   const [f, setF] = useState({ name: '', company: '', email: '', pw: '', terms: false }), [show, setShow] = useState(false), [err, setErr] = useState(''), [ok, setOk] = useState(''), [busy, setBusy] = useState(false);
   const [step, setStep] = useState<'email' | 'reset'>('email'), [code, setCode] = useState(''), [expired, setExpired] = useState(false), [tok, setTok] = useState(''), [rst, setRst] = useState(0), [rstep, setRstep] = useState<'form' | 'code'>('form'), [wait, setWait] = useState(0);
-  const codeStep = mode === 'register' && rstep === 'code', needCap = !!SITE_KEY && mode !== 'forgot' && !codeStep, capWait = needCap && !tok;   // un jeton ne sert qu'une fois : le widget est redemandé après chaque tentative
+  const codeStep = mode === 'register' && rstep === 'code', needCap = !!SITE_KEY && !(mode === 'forgot' && step === 'reset') && !codeStep, capWait = needCap && !tok;   // un jeton ne sert qu'une fois : le widget est redemandé après chaque tentative
   const fresh = () => { setTok(''); setRst(n => n + 1); };
   useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait(w => w - 1), 1000); return () => clearTimeout(t); }, [wait]);
   const [off, setOff] = useState(false);
@@ -31,7 +31,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'register' | 'forgo
   const bio = () => go(async () => { try { await loginWithPasskey(); } catch (x: any) { if (passkeyCancelled(x)) return; throw x; } touchSession(); r.push(afterLogin(false)); });
   const submit = (e: React.FormEvent) => { e.preventDefault(); go(async () => {
     if (mode === 'forgot') {
-      if (step === 'email') { await pub('/api/auth/reset-request', { email: f.email }); setStep('reset'); setOk('Si un compte existe pour cette adresse, un code à 6 chiffres vient d’être envoyé.'); return; }
+      if (step === 'email') { await pub('/api/auth/reset-request', { email: f.email, turnstileToken: tok }); setStep('reset'); setOk('Si un compte existe pour cette adresse, un code à 6 chiffres vient d’être envoyé.'); return; }
       await pub('/api/auth/reset-confirm', { email: f.email, code, password: f.pw }); setOk('Mot de passe modifié. Redirection…'); setTimeout(() => r.push('/login'), 1400); return; }
     if (mode === 'login') { if (needCap) await pub('/api/auth/captcha', { token: tok }); await signInWithEmailAndPassword(auth, f.email, f.pw); touchSession(); return; }
     if (!f.terms) throw { code: 'x' };

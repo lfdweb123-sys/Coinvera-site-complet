@@ -23,6 +23,6 @@ export async function notifyShop(uid: string, p: { title: string; body: string; 
     }
   } catch (e) { warn('caisse.push_error', { message: (e as Error).message }); }
   if (!sent && p.email && process.env.BREVO_API_KEY && process.env.SUPPORT_EMAIL) {
-    try { await sendMail(p.email, p.title, simpleEmail({ title: p.title, name: greetName(p.name, p.email), paragraphs: [p.body], link: { href: CAISSE_URL + (p.url ?? '/app'), label: 'Ouvrir ma caisse' }, note: 'Installez la caisse sur votre téléphone pour recevoir ces alertes en notification.' })); } catch (e) { warn('caisse.notify_mail_failed', { message: (e as Error).message }); }
+    try { await sendMail(p.email, p.title, simpleEmail({ caisse: true, title: p.title, name: greetName(p.name, p.email), paragraphs: [p.body], link: { href: CAISSE_URL + (p.url ?? '/app'), label: 'Ouvrir ma caisse' }, note: 'Installez la caisse sur votre téléphone pour recevoir ces alertes en notification.' })); } catch (e) { warn('caisse.notify_mail_failed', { message: (e as Error).message }); }
   }
 }

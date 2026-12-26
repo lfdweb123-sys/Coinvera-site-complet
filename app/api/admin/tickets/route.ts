@@ -12,7 +12,7 @@ export async function PATCH(req: Request) {
     const up: any = { updatedAt: FieldValue.serverTimestamp(), assignedTo: a.uid };
     if (b.status) up.status = b.status; if (b.priority) up.priority = b.priority;
     if (b.reply) { up.replies = FieldValue.arrayUnion({ by: a.uid, text: b.reply, at: Date.now() }); if (!b.status) up.status = 'Waiting for Customer';
-      await sendMail(t.data()!.email, `Re: ${t.data()!.subject}`, simpleEmail({ title: `Re: ${t.data()!.subject}`, name: greetName(t.data()!.name, t.data()!.email), paragraphs: [b.reply], rows: [['Référence', b.id]], note: 'Vous recevez ce message en réponse à votre demande auprès du support Coinvera.' })).catch(() => {}); }
+      await sendMail(t.data()!.email, `Re: ${t.data()!.subject}`, simpleEmail({ title: `Re: ${t.data()!.subject}`, name: greetName(t.data()!.name, t.data()!.email), paragraphs: [b.reply], rows: [['Référence', b.id]], note: `Vous recevez ce message en réponse à votre demande auprès du support ${t.data()!.source === 'caisse' ? 'de La caisse' : 'Coinvera'}.`, caisse: t.data()!.source === 'caisse' })).catch(() => {}); }
     await r.update(up);
     if (b.reply && t.data()!.merchantId) await notifyQuiet(t.data()!.merchantId, 'Réponse du support', `${t.data()!.subject} : ${b.reply}`.slice(0, 300));
     await audit(a.uid, 'ticket.update', { id: b.id, status: up.status ?? t.data()!.status ?? null, replied: !!b.reply });

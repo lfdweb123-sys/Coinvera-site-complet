@@ -7,7 +7,7 @@ import { rateLimit } from '@/lib/ratelimit';
 export const POST = guard(async req => {
   const a = await requireCaisseUser(req); if (a.emailVerified) return Response.json({ already: true });
   const raw = await req.json().catch(() => ({})); const code = (raw as any)?.code;
-  if (code === undefined) { await issueCode(a.uid, 'verify', a.email, a.shop?.name ?? ''); return Response.json({ ok: true }); }
+  if (code === undefined) { await issueCode(a.uid, 'verify', a.email, a.shop?.name ?? '', true); return Response.json({ ok: true }); }
   await rateLimit('csvc_' + a.uid, 20, 600); const c = z.string().regex(/^\d{6}$/).parse(code); await checkCode(a.uid, 'verify', c);
   await adminAuth.updateUser(a.uid, { emailVerified: true }); if (a.shop) await db.doc(`caisse_shops/${a.uid}`).update({ emailVerified: true }); return Response.json({ ok: true });
 });

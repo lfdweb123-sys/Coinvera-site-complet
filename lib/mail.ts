@@ -1,4 +1,5 @@
 import { esc, greetName, NAME_MARK } from './brevo';
+import { CAISSE_URL } from './caisse/url';
 import { SITE, SOCIALS, HELP as HELP_URL, STATUS as STATUS_URL, DOCS as DOCS_URL } from './site';
 // E-mails transactionnels Coinvera : un seul gabarit pour tous (codes, notifications, reçus, support, alertes).
 // Mise en page en tableaux et styles EN LIGNE (compatible Gmail, Outlook, mode sombre automatique) + un bloc <style> statique pour l'affichage mobile (sans donnée variable), une seule colonne fluide de 560 px max, aucun script.
@@ -9,6 +10,14 @@ const FONT = "font-family:-apple-system,'Segoe UI',Roboto,Arial,Helvetica,sans-s
 const DOCS = 'https://docs.coinvera.me';
 export { greetName };
 export type MailRow = [label: string, value: string];
+/** E-mails de la caisse : sa marque et ses pages, aucun lien vers le site principal. */
+const brandName = (caisse?: boolean) => (caisse ? 'La caisse' : 'Coinvera');
+const logoUrl = (caisse?: boolean) => (caisse ? `${CAISSE_URL}/caisse-icon-192.png` : `${SITE}/email/logo.png`);
+function caisseFooter(): string {
+  const A = (path: string, label: string) => `<a href="${esc(CAISSE_URL + path)}" style="display:inline-block;margin:0 16px 6px 0;color:#dbe3f7;text-decoration:none;font-size:13.5px;">${label}</a>`;
+  return `<tr><td class="em-p" style="background:${C.navy};padding:22px 24px;${FONT}"><p style="margin:0 0 10px;color:#ffffff;font-size:16px;font-weight:700;">La caisse</p><div>${A('/contact', 'Contact')}${A('/conditions', 'Conditions d’utilisation')}${A('/confidentialite', 'Confidentialité')}</div>
+<p style="margin:10px 0 0;font-size:12px;line-height:1.65;color:#8c99bd;">Merci de ne pas répondre directement à ce message.<br>© ${new Date().getUTCFullYear()} Coinvera LLC. Tous droits réservés.</p></td></tr>`;
+}
 /** Pied de page commun à tous les e-mails : marque, contact, ressources, légal, réseaux, mention légale. Colonnes sur ordinateur, blocs empilés sur mobile (classes em-f / em-fc). */
 function emailFooter(): string {
   const support = process.env.SUPPORT_EMAIL || 'support@coinvera.me';
@@ -26,7 +35,8 @@ ${soc ? `<div style="margin:0 0 6px;">${soc}</div>` : ''}
 <div style="border-top:1px solid #24315a;margin:12px 0 14px;"></div>
 <p style="margin:0;font-size:12px;line-height:1.65;color:#8c99bd;">Vous recevez cet e-mail car vous avez un compte ou une demande en cours sur Coinvera. Merci de ne pas répondre directement à ce message : écrivez-nous via le formulaire de contact.<br>© ${new Date().getUTCFullYear()} Coinvera LLC. Tous droits réservés.</p></td></tr>`;
 }
-export function simpleEmail(p: { title: string; name?: string; highlight?: string; paragraphs?: string[]; rows?: MailRow[]; code?: string; link?: { href: string; label: string }; note?: string }) {
+export function simpleEmail(p: { title: string; name?: string; highlight?: string; paragraphs?: string[]; rows?: MailRow[]; code?: string; link?: { href: string; label: string }; note?: string; caisse?: boolean }) {
+  const brand = brandName(p.caisse), codeNote = `Ne communiquez jamais ce code : l’équipe ${brand} ne vous le demandera jamais.`;
   // Titre : la partie « highlight » (montant, état…) est mise en valeur en vert.
   let title = esc(p.title); const hl = p.highlight ? esc(p.highlight) : '';
   if (hl && title.includes(hl)) title = title.replace(hl, `<span style="color:${C.ok};">${hl}</span>`);
@@ -54,20 +64,20 @@ body,table,td{-webkit-text-size-adjust:100%;text-size-adjust:100%}img{border:0;m
 <body style="margin:0;padding:0;background:#eef1f7;-webkit-text-size-adjust:100%;text-size-adjust:100%;${FONT}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef1f7;"><tr><td class="em-o" align="center" style="padding:16px 8px;">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" class="em-w" style="width:100%;max-width:560px;background:#ffffff;border:1px solid ${C.line};border-radius:16px;overflow:hidden;border-collapse:separate;">
-<tr><td class="em-p" style="background:${C.navy};padding:14px 20px;"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="width:32px;height:32px;"><img src="${SITE}/email/logo.png" width="32" height="32" alt="" style="display:block;width:32px;height:32px;border:0;border-radius:8px;"></td><td style="padding-left:10px;color:#ffffff;font-size:18px;font-weight:700;letter-spacing:.2px;${FONT}">Coinvera</td></tr></table></td></tr>
+<tr><td class="em-p" style="background:${C.navy};padding:14px 20px;"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="width:32px;height:32px;"><img src="${logoUrl(p.caisse)}" width="32" height="32" alt="" style="display:block;width:32px;height:32px;border:0;border-radius:8px;"></td><td style="padding-left:10px;color:#ffffff;font-size:18px;font-weight:700;letter-spacing:.2px;${FONT}">${brand}</td></tr></table></td></tr>
 <tr><td class="em-p" style="padding:20px 20px 6px;${FONT}">
 ${greet}<h1 class="em-h" style="margin:0 0 12px;font-size:21px;line-height:1.25;color:${C.ink};word-break:break-word;">${title}</h1>
 ${paras}${code}${rows}${btn}
 </td></tr>
 <tr><td class="em-p" style="padding:0 20px 20px;${FONT}font-size:12px;line-height:1.55;color:${C.mut};">
-${(p.note ?? (p.code ? 'Ne communiquez jamais ce code : l’équipe Coinvera ne vous le demandera jamais.' : '')) ? `<p class="em-n" style="margin:0 0 8px;">${T(p.note ?? 'Ne communiquez jamais ce code : l’équipe Coinvera ne vous le demandera jamais.')}</p>` : ''}
-<p style="margin:0;color:${C.ink};"><b>L’équipe Coinvera</b></p></td></tr>
-${emailFooter()}
+${(p.note ?? (p.code ? codeNote : '')) ? `<p class="em-n" style="margin:0 0 8px;">${T(p.note ?? codeNote)}</p>` : ''}
+<p style="margin:0;color:${C.ink};"><b>L’équipe ${brand}</b></p></td></tr>
+${p.caisse ? caisseFooter() : emailFooter()}
 </table></td></tr></table></body></html>`;
 }
-export function codeEmail(p: { name: string; code: string; purpose: 'verify' | 'reset' }) {
+export function codeEmail(p: { name: string; code: string; purpose: 'verify' | 'reset'; caisse?: boolean }) {
   const verify = p.purpose === 'verify';
-  return { subject: `${p.code} est votre code Coinvera`, html: simpleEmail({ title: verify ? 'Vérifiez votre adresse e-mail' : 'Réinitialisez votre mot de passe', name: p.name || undefined, code: p.code,
+  return { subject: `${p.code} est votre code ${brandName(p.caisse)}`, html: simpleEmail({ title: verify ? 'Vérifiez votre adresse e-mail' : 'Réinitialisez votre mot de passe', name: p.name || undefined, code: p.code, caisse: p.caisse,
     paragraphs: [verify ? 'Voici votre code pour confirmer votre adresse e-mail.' : 'Voici votre code pour réinitialiser votre mot de passe.', 'Ce code est valable 10 minutes. Si vous n’êtes pas à l’origine de cette demande, ignorez cet e-mail.'] }) };
 }
 // Notification du tableau de bord envoyée aussi par e-mail.

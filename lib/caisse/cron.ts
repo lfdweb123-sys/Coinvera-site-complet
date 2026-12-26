@@ -23,7 +23,7 @@ export async function remindOrder(id: string, o: Record<string, any>, shop: Shop
   await ref.update({ reminders: (o.reminders ?? 0) + 1, lastReminderAt: Date.now() });   // marqué AVANT l'envoi : jamais de doublon
   const wa = canWa(o, manual) ? await sendOrderWa(id, { no: o.no, phone: o.customer.phone }, shop, 'cart') : null;
   let email = false;
-  if (canMail(o)) { await sendMail(o.customer.email, `Paiement en attente : ${shop.name}`, simpleEmail({ title: 'Votre paiement est en attente', name: greetName(o.customer.name, o.customer.email), paragraphs: [`${shop.name} attend le règlement de votre commande n° ${o.no}.`, 'Réglez en quelques secondes par mobile money. Si c’est déjà fait ou si vous ne souhaitez plus payer, ignorez ce message.'], rows: [['Montant', `${fmtLocal(o.total)} ${o.cur === 'XOF' ? 'FCFA' : 'NGN'}`], ['Boutique', shop.name]], link: { href: `${CAISSE_URL}/p/${id}`, label: 'Payer ma commande' } })); email = true; }
+  if (canMail(o)) { await sendMail(o.customer.email, `Paiement en attente : ${shop.name}`, simpleEmail({ caisse: true, title: 'Votre paiement est en attente', name: greetName(o.customer.name, o.customer.email), paragraphs: [`${shop.name} attend le règlement de votre commande n° ${o.no}.`, 'Réglez en quelques secondes par mobile money. Si c’est déjà fait ou si vous ne souhaitez plus payer, ignorez ce message.'], rows: [['Montant', `${fmtLocal(o.total)} ${o.cur === 'XOF' ? 'FCFA' : 'NGN'}`], ['Boutique', shop.name]], link: { href: `${CAISSE_URL}/p/${id}`, label: 'Payer ma commande' } })); email = true; }
   if (manual && !email && !wa?.sent) await ref.update({ reminders: o.reminders ?? 0, lastReminderAt: o.lastReminderAt ?? 0 });   // rien parti : le marchand peut réessayer
   return { email, wa };
 }

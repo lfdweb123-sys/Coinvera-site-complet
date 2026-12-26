@@ -28,10 +28,12 @@ export default function CookieBanner() {
   const skip = useCallback(() => { try { sessionStorage.setItem(SNOOZE_KEY, '1'); } catch { /* ignoré */ } done(); }, [done]);
   useEffect(() => { if (!open) return; const k = (e: KeyboardEvent) => e.key === 'Escape' && skip(); document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k); }, [open, skip]);
   if (!open) return null;
+  // Sur la caisse (sous-domaine ou /caisse), le lien reste sur la caisse.
+  const sub = location.hostname.startsWith('caisse.'), caisse = sub || location.pathname.startsWith('/caisse'), privacy = caisse ? (sub ? '' : '/caisse') + '/confidentialite#s6' : '/privacy#s6';
   return <section className="ck-bar" role="region" aria-labelledby="ck-t" aria-describedby="ck-d"><div className="ck-in">
     <div className="ck-ic" aria-hidden="true"><Cookie size={24} /></div>
     <div className="ck-tx"><h2 id="ck-t">Votre vie privée, votre choix</h2>
-      <p id="ck-d">Nous utilisons des cookies essentiels au fonctionnement et à la sécurité du site. Avec votre accord, nous mesurons aussi l’audience pour améliorer Coinvera. Vous pouvez changer d’avis à tout moment. <Link href="/privacy#s6">En savoir plus</Link></p>
+      <p id="ck-d">Nous utilisons des cookies essentiels au fonctionnement et à la sécurité du site. Avec votre accord, nous mesurons aussi l’audience pour améliorer {caisse ? 'La caisse' : 'Coinvera'}. Vous pouvez changer d’avis à tout moment. <Link href={privacy}>En savoir plus</Link></p>
       <button type="button" className="ck-det" aria-expanded={more} aria-controls="ck-more" onClick={() => setMore(!more)}>Détails des cookies<ChevronDown size={15} aria-hidden="true" /></button></div>
     <div className="ck-act"><button type="button" className="btn p" onClick={() => choose(true)}>Tout accepter</button><button type="button" className="btn" onClick={() => choose(false)}>Tout refuser</button>{first && <button type="button" className="ck-skip" onClick={skip}>Continuer sans accepter</button>}</div>
     {more && <div id="ck-more" className="ck-more"><div><b><ShieldCheck size={15} aria-hidden="true" /> Essentiels · toujours actifs</b><p>Connexion et session, sécurité et anti-fraude, thème d’affichage, langue, mémorisation de votre choix de cookies.</p></div>

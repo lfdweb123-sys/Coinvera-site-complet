@@ -2,6 +2,7 @@ import { Bell, BarChart3, Check, Clock, CreditCard, FileSpreadsheet, Link2, Mess
 import { CLink, Logo, LogoMark, ThemeSwitch } from '@/lib/caisse/ui';
 import { COUNTRIES, PLANS } from '@/lib/caisse/config';
 import { CAISSE_URL } from '@/lib/caisse/url';
+import { CaisseFooter } from '@/lib/caisse/shell';
 export const metadata = { alternates: { canonical: CAISSE_URL + '/' } };   // même page sur /caisse et sur le sous-domaine
 const FAQ: [string, string][] = [
   ['Je vends déjà sur WhatsApp. Pourquoi changer ?', 'Vous ne changez rien à la façon de discuter : WhatsApp reste votre outil de conversation. La caisse s’occupe de ce que WhatsApp ne sait pas faire : encaisser, suivre chaque commande, relancer et garder l’argent en ordre.'],
@@ -67,11 +68,6 @@ export default function Landing() {
       <section className="cx-sec alt" id="faq"><div className="cx-wrap" style={{ maxWidth: 780 }}><div className="head"><span className="cx-kick">Questions</span><h2>Questions fréquentes</h2></div><div className="cx-faq">{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div></div></section>
       <section className="cx-wrap" style={{ padding: '76px 20px' }}><div className="cx-band"><LogoMark size={54} /><h2 style={{ color: 'inherit' }}>Prêt à encaisser sans courir après l’argent ?</h2><p>Créez votre caisse en deux minutes et envoyez votre premier lien de paiement.</p><CLink to="/inscription" className="cx-btn lg">Créer ma caisse</CLink></div></section>
     </main>
-    <footer className="cx-foot"><div className="cx-wrap"><div className="cx-cols">
-      <div style={{ display: 'grid', gap: 14, alignContent: 'start', maxWidth: 340 }}><Logo /><p className="cx-mut cx-sm">Le moyen simple d’encaisser vos clients WhatsApp par mobile money, carte ou virement, et de garder vos ventes en ordre.</p></div>
-      <div><h4>La caisse</h4><ul><li><a href="#pourquoi">Pourquoi La caisse</a></li><li><a href="#fonctions">Fonctions</a></li><li><a href="#tarifs">Tarifs</a></li><li><a href="#faq">Questions</a></li></ul>
-        <h4 style={{ marginTop: 28 }}>Mon compte</h4><ul><li><CLink to="/connexion">Se connecter</CLink></li><li><CLink to="/inscription">Créer ma caisse</CLink></li></ul></div>
-      <div><h4>Coinvera</h4><ul><li><a href="https://www.coinvera.me/terms">Conditions d’utilisation</a></li><li><a href="https://www.coinvera.me/privacy">Confidentialité</a></li><li><a href="https://www.coinvera.me/contact">Contact</a></li></ul></div></div>
-      <div className="cx-barx"><span>© {new Date().getFullYear()} Coinvera LLC. La caisse est un service Coinvera.</span><ThemeSwitch /></div></div></footer>
+    <CaisseFooter home />
   </>;
 }

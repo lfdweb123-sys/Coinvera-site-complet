@@ -187,7 +187,7 @@ export async function creditPay(id: string): Promise<boolean> {
 }
 async function receipt(orderId: string, shop: Shop) {
   const o = (await db.doc(`caisse_orders/${orderId}`).get()).data(); if (!o || o.status !== 'paid' || !o.customer?.email || !process.env.BREVO_API_KEY || !process.env.SUPPORT_EMAIL) return;
-  await sendMail(o.customer.email, `Paiement confirmé : ${shop.name}`, simpleEmail({ title: `Paiement confirmé : ${fmtLocal(o.total)} ${shop.cur === 'XOF' ? 'FCFA' : 'NGN'}`, highlight: `${fmtLocal(o.total)} ${shop.cur === 'XOF' ? 'FCFA' : 'NGN'}`, name: greetName(o.customer.name, o.customer.email), paragraphs: [`${shop.name} a bien reçu votre paiement. Merci !`], rows: [['Boutique', shop.name], ['Commande', `n° ${o.no}`], ['Articles', (o.items ?? []).map((i: any) => `${i.qty} × ${i.name}`).join(', ').slice(0, 300)]] }));
+  await sendMail(o.customer.email, `Paiement confirmé : ${shop.name}`, simpleEmail({ caisse: true, title: `Paiement confirmé : ${fmtLocal(o.total)} ${shop.cur === 'XOF' ? 'FCFA' : 'NGN'}`, highlight: `${fmtLocal(o.total)} ${shop.cur === 'XOF' ? 'FCFA' : 'NGN'}`, name: greetName(o.customer.name, o.customer.email), paragraphs: [`${shop.name} a bien reçu votre paiement. Merci !`], rows: [['Boutique', shop.name], ['Commande', `n° ${o.no}`], ['Articles', (o.items ?? []).map((i: any) => `${i.qty} × ${i.name}`).join(', ').slice(0, 300)]] }));
 }
 /** Signal du webhook FeexPay : on retrouve le paiement par sa référence puis on relit le statut à la source. Faux = référence inconnue de la caisse. */
 export async function onCaisseWebhook(reference: string) {

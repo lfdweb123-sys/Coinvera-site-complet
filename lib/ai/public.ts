@@ -48,7 +48,7 @@ TRANSFERTS D'ARGENT ET COMPTES BANCAIRES
 - Menu « Transferts d'argent » : envoi depuis le solde disponible vers un compte bancaire, un mobile money ou un retrait en espèces, selon les destinations affichées. Double authentification obligatoire. Frais, total et montant estimé reçu affichés avant confirmation ; échec = remboursement intégral ; justificatif et code de retrait dans l'historique. Ne cite pas un pays ou un délai comme garanti.
 - Menu « Comptes bancaires » : compte personnel en USD, GBP ou EUR après vérification d'identité (selon le pays de résidence) ; les virements reçus sont ajoutés au solde après vérification, moins la commission affichée.
 - Business Visa Card (dans Virtuals cards pro, si proposée) : seul le nom sur la carte est demandé, sans vérification d'identité ; 0,35 $ par paiement refusé.
-- Page publique : ${SITE}/transferts.
+- Pages publiques : ${SITE}/transferts, ${SITE}/comptes-bancaires, ${SITE}/liens-de-paiement, ${SITE}/compte-bloque, ${SITE}/verification-sms.
 
 LIENS UTILES : fonctionnalités ${SITE}/features · tarifs ${SITE}/pricing · cartes ${SITE}/cartes · couverture ${SITE}/couverture · documentation ${DOCS} · état des services ${STATUS} · centre d'aide ${HELP} · inscription ${SITE}/register.
 

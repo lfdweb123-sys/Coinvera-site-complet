@@ -8,6 +8,7 @@ export const CATS: [string, string][] = [
   ["Paiements", "Liens de paiement, statuts, commissions, litiges."],
   ["Soldes et recharges", "Solde disponible, recharge en crypto ou Mobile Money."],
   ["Retraits", "Adresses, réseaux, frais, retraits manuels et automatiques."],
+  ["Transferts et comptes bancaires", "Envoyer de l’argent à l’étranger, recevoir des virements."],
   ["Cartes virtuelles", "Cartes Visa standard : création, recharge, gel, fermeture."],
   ["Virtuals cards pro", "Cartes Pro : tarifs, refus de paiement, adresse de facturation."],
   ["Intégrations", "API, clés, signatures, webhooks et codes d’erreur."],
@@ -18,6 +19,14 @@ export const CATS: [string, string][] = [
   ["Support et services", "Contacter l’équipe, assistant, statut, documentation."],
 ];
 export const ARTICLES: Article[] = [
+  // ───────── Transferts et comptes bancaires ─────────
+  { cat: "Transferts et comptes bancaires", top: true, q: "Comment envoyer de l’argent à l’étranger ?", k: "transfert envoi mobile money banque espèces bénéficiaire", a: "Dans « Transferts d’argent », choisissez le pays et le mode de réception (compte bancaire, mobile money ou retrait en espèces selon la destination), saisissez le montant et le bénéficiaire, puis vérifiez le prix et confirmez. La double authentification doit être activée. Les destinations proposées sont celles affichées dans la liste." },
+  { cat: "Transferts et comptes bancaires", q: "Combien coûte un transfert et combien de temps prend-il ?", k: "frais prix délai taux", a: "Les frais, le total débité et le montant estimé reçu sont affichés avant confirmation. Le délai indiqué dépend de la destination et n’est pas garanti." },
+  { cat: "Transferts et comptes bancaires", q: "Mon transfert a échoué, que devient mon argent ?", k: "échec remboursement transfert", a: "Le montant et les frais sont remis en entier sur votre solde disponible, et vous en êtes prévenu." },
+  { cat: "Transferts et comptes bancaires", q: "Comment le bénéficiaire retire-t-il des espèces ?", k: "code de retrait cash pickup", a: "Quand le transfert est livré, un code de retrait apparaît sur la page « Transferts d’argent » : transmettez-le uniquement au bénéficiaire." },
+  { cat: "Transferts et comptes bancaires", q: "Comment ouvrir un compte bancaire et recevoir des virements ?", k: "iban usd gbp eur compte bancaire virement reçu", a: "Dans « Comptes bancaires », créez votre dossier, envoyez vos pièces pour la vérification d’identité, puis demandez un compte en USD, GBP ou EUR (selon votre pays de résidence). Les virements reçus sont ajoutés à votre solde après vérification, moins la commission affichée sur la page." },
+  { cat: "Transferts et comptes bancaires", q: "Existe-t-il une carte Pro sans vérification d’identité ?", k: "business visa card sans kyc", a: "Oui, la Business Visa Card, quand elle est proposée dans « Virtuals cards pro » : seul le nom à afficher sur la carte est demandé. Chaque paiement refusé coûte 0,35 $, prélevés sur le solde de la carte." },
+
   // ───────── Démarrer ─────────
   { cat: "Démarrer", top: true, q: "Qu’est-ce que Coinvera et comment ça marche ?", k: "présentation fonctionnement principe", a: "Coinvera est une plateforme pour les marchands : vos clients paient par carte bancaire (Visa, Mastercard) sur une page de paiement sécurisée, le montant net est crédité sur votre solde, puis vous le retirez en USDT. La plateforme propose aussi des cartes virtuelles, une API REST, des plugins WordPress, des numéros virtuels et des eSIM." },
   { cat: "Démarrer", top: true, q: "Comment créer mon compte ?", k: "inscription s’inscrire register", a: "Cliquez sur « Créer un compte », renseignez votre nom, votre entreprise, votre e-mail et un mot de passe, puis passez la vérification de sécurité. Un code à 6 chiffres est envoyé à votre adresse : votre compte n’est créé qu’une fois ce code validé. Vous pouvez aussi vous inscrire avec Google ou GitHub (adresse déjà vérifiée par le fournisseur)." },

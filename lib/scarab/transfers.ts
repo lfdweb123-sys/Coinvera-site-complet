@@ -7,6 +7,7 @@ import { postEntry, readBal, writeBal } from '../ledger';
 import { fromUnits } from '../money';
 import { enc, dec } from '../apikey';
 import { notify, merchantLabel } from '../audit';
+import { receiptTransfer } from '../receipt-events';
 import { alertAdmins } from '../admin-alert';
 import { info, warn, error as logError } from '../log';
 import { sp, outcomeOf, SpError } from './client';
@@ -175,6 +176,7 @@ export async function finalize(id: string, ok: boolean, facts: Record<string, an
   if (!done) return false;
   info('transfer.final', { transferId: id, ok, error: facts.error });
   const amount = `${centsToUsd(t.amountMinor)} $`;
+  if (ok) await receiptTransfer(id);
   if (ok) await notify(t.merchantId, 'Transfert d’argent livré', `Votre transfert de ${amount} a été livré.${facts.pickupCode ? ' Le code de retrait à donner au bénéficiaire est affiché sur la page Transferts d’argent.' : ''}`, '/dashboard/transferts');
   else await notify(t.merchantId, 'Transfert d’argent échoué', `Votre transfert de ${amount} n’a pas pu être effectué. Montant et frais ont été remis sur votre solde.`, '/dashboard/transferts');
   return true;

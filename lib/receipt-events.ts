@@ -60,6 +60,17 @@ export const receiptScarabOrder = (id: string) => safe('scarab_order', async () 
     rows: [['Montant chargé sur la carte', usd(Math.round((o.amountMinor ?? 0) * 10_000))], ['Frais', usd(Math.round((o.feeMinor ?? 0) * 10_000))]], totalLabel: 'Total débité', total: usd(o.chargeUnits ?? 0) }, [], { merchantId: o.merchantId });
 });
 
+/** Transfert d'argent livré. */
+export const receiptTransfer = (id: string) => safe('transfer', async () => {
+  const path = `transfers/${id}`; const t = (await db.doc(path).get()).data();
+  if (!t || t.status !== 'completed') return;
+  const sent = Math.round((t.amountMinor ?? 0) * 10_000);
+  const rows: [string, string][] = [['Montant envoyé', usd(sent)], ['Frais', usd((t.chargeUnits ?? 0) - sent)], ['Bénéficiaire', `${t.to?.name ?? ''} ${t.to?.tail ?? ''}`.trim() || '—'], ['Destination', `${t.country ?? ''} · ${t.currency ?? ''}`]];
+  if (t.receive) rows.push(['Montant reçu', `${t.receive} ${t.currency ?? ''}`.trim()]);
+  if (t.settlementReference) rows.push(['Référence', String(t.settlementReference)]);
+  await sendReceipt(path, { number: receiptNumber(id.slice(3)), date: toDate(t.completedAtMs ?? t.createdAtMs), heading: 'Reçu de transfert', description: 'Transfert d’argent à l’étranger', rows, totalLabel: 'Total débité', total: usd(t.chargeUnits ?? 0) }, [], { merchantId: t.merchantId });
+});
+
 /** Virtuals cards pro : dépôt crédité. */
 export const receiptScarabDeposit = (id: string) => safe('scarab_deposit', async () => {
   const path = `scarab_pay_orders/${id}`; const o = (await db.doc(path).get()).data();

@@ -8,6 +8,7 @@ vi.mock('@/lib/firebase-admin', () => {
 });
 vi.mock('firebase-admin/firestore', () => ({ FieldValue: { serverTimestamp: () => 0 } }));
 vi.mock('@/lib/audit', () => ({ notify: async () => {}, merchantLabel: async () => 'x', audit: async () => {} }));
+vi.mock('@/lib/receipt-events', () => ({ receiptTransfer: async () => {} }));
 vi.mock('@/lib/admin-alert', () => ({ alertAdmins: async () => {} }));
 vi.mock('@/lib/apikey', () => ({ enc: (s: string) => 'x:' + Buffer.from(s).toString('base64'), dec: (s: string) => Buffer.from(s.slice(2), 'base64').toString() }));
 vi.mock('@/lib/log', () => ({ info: () => {}, warn: () => {}, error: () => {} }));

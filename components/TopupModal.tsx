@@ -30,7 +30,7 @@ export default function TopupModal({ onClose, onDone, vault }: { onClose: () => 
     {sel && <p className="err" role="alert" style={{ margin: 0 }}>{sel.warning}</p>}
     {!cur.loading && !list.length && <p className="err" role="alert">La recharge par crypto n’est pas disponible pour le moment.</p>}
     <Err m={e} /><button className="btn p" disabled={!okAmt || !c || busy} onClick={create}>{busy ? 'Création…' : 'Afficher l’adresse de paiement'}</button></>}</>
-    : o.status === 'confirmed' ? <p className="okm" role="status">Paiement reçu : {usd(Number(o.amountUsd) * 1e6)} {vault ? 'ont été déposés et bloqués jusqu’à la date choisie.' : 'ont été ajoutés à votre solde.'}</p>
+    : o.status === 'confirmed' ? <p className="okm" role="status">Paiement reçu : {usd(o.amountUsd)} {vault ? 'ont été déposés et bloqués jusqu’à la date choisie.' : 'ont été ajoutés à votre solde.'}</p>
     : o.status === 'expired' ? <p className="err" role="alert">Cette demande a expiré. Si vous avez déjà envoyé les fonds, ils seront crédités automatiquement dès détection (jusqu’à 7 jours) ; sinon contactez le support avec le hash de la transaction.</p>
     : <><p className="mut" style={{ margin: 0 }}>Envoyez <b>exactement</b> ce montant, sur le réseau indiqué : le montant exact permet d’identifier votre paiement. Valable 60 minutes.</p>
       <CopyRow label={`Montant exact à envoyer (${sel?.sym ?? list.find(x => x.id === o.cur)?.sym ?? ''})`} value={String(o.amount)} /><CopyRow label="Réseau" value={String(o.net)} /><CopyRow label="Adresse de paiement" value={o.address} mono />

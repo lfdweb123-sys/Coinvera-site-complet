@@ -36,6 +36,7 @@ CHIFFRES EN DIRECT
 - Commission par paiement réussi : ${pct(s.platformFeeBps + s.processingFeeBps)} au total (${pct(s.processingFeeBps)} de frais de traitement + ${pct(s.platformFeeBps)} de frais de plateforme).
 - Activation unique du compte (API de production + licence de tous les plugins incluses) : ${s.apiActivationUsd} $. Essais gratuits : ${s.freeTrials}.
 - Retrait : minimum ${s.minWithdrawalUsd} $, maximum ${s.maxWithdrawalUsd} $, frais fixes selon le réseau (affichés avant confirmation).
+- Retrait aussi possible vers un numéro mobile money (FCFA), depuis le tableau de bord ; frais et montant reçu affichés avant confirmation.
 
 PLUGINS WORDPRESS (une seule licence pour tous)
 ${LISTED.map(p => `- ${p.name} : ${p.tagline} (${SITE}${p.href})`).join('\n')}

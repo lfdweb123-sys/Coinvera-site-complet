@@ -26,6 +26,15 @@ export const receiptWithdrawal = (id: string) => safe('withdrawal', async () => 
   await sendReceipt(path, { number: receiptNumber(id), date: toDate(w.updatedAt ?? w.createdAt), heading: 'Reçu de retrait', description: 'Retrait de fonds vers votre portefeuille', rows, totalLabel: 'Montant envoyé', total: usd(sent) }, [], { merchantId: w.merchantId });
 });
 
+/** Retrait mobile money envoyé. */
+export const receiptMomo = (id: string) => safe('momo', async () => {
+  const path = `momo_withdrawals/${id}`; const w = (await db.doc(path).get()).data();
+  if (!w || w.status !== 'completed') return;
+  const rows: [string, string][] = [['Montant débité', usd(w.amountUnits)], ['Frais', usd(w.feeUnits ?? 0)], ['Opérateur', `${w.methodName} (${w.country})`], ['Numéro', String(w.phone)]];
+  if (w.reference) rows.push(['Référence', String(w.reference)]);
+  await sendReceipt(path, { number: receiptNumber(id.slice(3)), date: toDate(w.updatedAt ?? w.createdAt), heading: 'Reçu de retrait mobile money', description: 'Retrait de fonds vers mobile money', rows, totalLabel: 'Montant envoyé', total: `${Math.round(w.local).toLocaleString('fr-FR').replace(/\s/g, ' ')} FCFA` }, [], { merchantId: w.merchantId });
+});
+
 /** Achat unique (activation API + licence plugin) : le reçu part avec l'identifiant de commande crypto. */
 export const receiptActivation = (orderId: string) => safe('activation', async () => {
   const path = `crypto_orders/${orderId}`; const o = (await db.doc(path).get()).data();

@@ -8,6 +8,7 @@ const TIPS: Record<string, string> = {
   '/transactions': 'Tous les paiements reçus de vos clients.',
   '/payments': 'Créez un lien de paiement à envoyer à un client.',
   '/withdrawals': 'Retirez votre argent vers votre portefeuille crypto.',
+  '/retrait-momo': 'Retirez votre argent sur votre numéro mobile money.',
   '/cards': 'Obtenez une carte virtuelle standard pour payer en ligne.',
   '/transferts': 'Envoyez de l’argent à l’étranger : banque, mobile money ou espèces.',
   '/carte-pro': 'Une carte virtuelle Visa pro avec des frais fixes.',

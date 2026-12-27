@@ -5,13 +5,14 @@ import { Badge, day, PageHead, usd } from '@/components/Bits';
 import DataTable from '@/components/DataTable';
 import { CopyRow } from '@/components/CopyBtn';
 import { useBulk } from '@/components/Bulk';
+import AdminMomo from '@/components/AdminMomo';
 const FINAL = ['completed', 'failed'];
 export default function W() {
   const { data, loading, reload } = useData('/api/admin/list?c=withdrawals'); const [hash, setHash] = useState<Record<string, string>>({}), [why, setWhy] = useState<Record<string, string>>({}), [m, setM] = useState('');
   const bulk = useBulk({ c: 'withdrawals', rows: data?.items ?? [], reload, canDelete: x => FINAL.includes(x.status), label: 'ligne', danger: 'Seuls les retraits terminés ou échoués peuvent être supprimés.' });
   const pending: any[] = (data?.items ?? []).filter((x: any) => x.status === 'pending_admin' || x.status === 'needs_review');
   const act = async (id: string, body: object) => { setM(''); try { await api('/api/admin/withdrawals/' + id, { method: 'POST', body: JSON.stringify(body) }); reload(); } catch (x) { setM(msg(x)); } };
-  return <div className="stack"><PageHead title="Retraits" sub="Retraits par adresse : vérifiez l’adresse, envoyez les fonds depuis votre portefeuille, puis validez avec le hash de la transaction. Un refus remet les fonds sur le solde de l’utilisateur." />
+  return <div className="stack"><PageHead title="Retraits" sub="Retraits crypto (ci-dessous) et mobile money (plus bas). Crypto : vérifiez l’adresse, envoyez les fonds depuis votre portefeuille, puis validez avec le hash de la transaction. Un refus remet les fonds sur le solde de l’utilisateur." />
     {m && <p className="err" role="alert">{m}</p>}
     {!!pending.length && <div className="card stack"><h2 style={{ margin: 0 }}>À valider ({pending.length})</h2>
       {pending.map((x: any) => <div key={x.id} className="card flat stack" style={{ borderColor: 'var(--line)' }}>
@@ -27,5 +28,6 @@ export default function W() {
           <button className="btn" disabled={(why[x.id] ?? '').trim().length < 3} onClick={() => act(x.id, { action: 'reject', reason: why[x.id].trim() })}>Refuser et rembourser</button>
           <button className="btn" onClick={() => act(x.id, { action: 'requeue' })} title="Envoi automatique par Bybit (clé Bybit ou relais requis)">Envoyer par Bybit</button></div></div>)}</div>}
     {bulk.status}<DataTable loading={loading} rows={data?.items ?? []} empty="Aucun retrait" toolbar={bulk.toolbar} cols={[...bulk.pre, { key: 'coin', label: 'Actif', render: x => `${x.coin} · ${x.chain}` }, { key: 'merchantId', label: 'Marchand', render: x => <code>{x.merchantId}</code> }, { key: 'amountUnits', label: 'Montant', right: true, num: true, render: x => usd(x.amountUnits) }, { key: 'createdAt', label: 'Date', render: x => day(x.createdAt) }, { key: 'status', label: 'Statut', render: x => <Badge s={x.status} /> },
-      { key: 'a', label: '', right: true, render: x => x.status === 'needs_review' && <button className="btn sm" onClick={() => act(x.id, { action: 'requeue' })}>Remettre en file</button> }, ...bulk.post]} /></div>;
+      { key: 'a', label: '', right: true, render: x => x.status === 'needs_review' && <button className="btn sm" onClick={() => act(x.id, { action: 'requeue' })}>Remettre en file</button> }, ...bulk.post]} />
+    <AdminMomo /></div>;
 }

@@ -10,10 +10,12 @@ import { OPT } from '@/lib/payout-options';
 import { priceUsd } from '@/lib/price';
 import { receiptWithdrawal } from '@/lib/receipt-events';
 import { info, warn, error } from '@/lib/log';
+import { pollMomo } from '@/lib/momo/withdraw';
 const finish = (id: string, ok: boolean, extra: object) => finishWithdrawal(id, ok, extra);
 export async function GET(req: Request) {
   if (!cronAllowed(req)) return new Response('forbidden', { status: 403 });
   let auto = 0;
+  const momo = await pollMomo().catch(e => { warn('cron.momo_failed', { message: (e as Error).message }); return null; });   // retraits mobile money : même tâche (aucun cron en plus)
   // 0) Retraits automatiques : solde disponible >= seuil -> demande vers l'adresse enregistree
   for (const d of (await db.collection('merchant_settings').where('autoPayout', '==', true).limit(200).get()).docs) {
     try {
@@ -58,5 +60,5 @@ export async function GET(req: Request) {
     }
   } catch (e) { warn('cron.hash_backfill_skipped', { message: (e as Error).message }); }
   await db.doc('system/cron').set({ lastRun: Date.now() }); info('cron.done', { auto });
-  return Response.json({ ok: true, auto });
+  return Response.json({ ok: true, auto, momo });
 }

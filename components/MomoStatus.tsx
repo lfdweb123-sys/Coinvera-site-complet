@@ -1,0 +1,2 @@
+const S: Record<string, [string, string]> = { queued: ['En attente', 'warn'], pending_admin: ['À valider', 'warn'], sending: ['En cours', 'info'], processing: ['En cours', 'info'], needs_review: ['En vérification', 'warn'], completed: ['Terminé', 'ok'], failed: ['Refusé', 'bad'] };
+export default function MomoStatus({ s }: { s: string }) { const [label, kind] = S[s] ?? ['En cours', 'info']; return <span className={'badge ' + kind}>{label}</span>; }

@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
 import { db } from '../firebase-admin';
 import { enc, dec } from '../apikey';
-import { notify } from '../audit';
+import { notify, notifyQuiet } from '../audit';
+import { alertAdmins } from '../admin-alert';
 import { sendCardCode, purgeCardCodes } from '../card-code';
 import { chargeCardFee } from './declinefee';
 import { enforceReserve, freezeAfterDecline } from './reserve';
@@ -47,11 +48,29 @@ export async function purgeExpiredCodes() {
   const q = await db.collection('scarab_codes').where('expiresAt', '<', Date.now()).limit(200).get(); const b = db.batch(); q.docs.forEach(d => b.delete(d.ref)); await b.commit(); return q.size;
 }
 
+// Alerte à chaque paiement réussi ou remboursement. Un paiement arrive souvent deux fois (autorisation puis encaissement) : une seule alerte.
+export async function notifyPurchase(uid: string, cardId: string, d: any) {
+  const kind = String(d?.type ?? ''), status = String(d?.status ?? ''), minor = Math.abs(Number(d?.amount_minor ?? 0));
+  if (!['authorization', 'capture', 'refund'].includes(kind) || /declin|fail|revers|cancel/i.test(status) || !(minor > 0) || !d.transaction_id) return false;
+  const card = (await cardRef(cardId).get()).data(); if (kind === 'refund' && ['terminated', 'expired'].includes(card?.status)) return false;   // solde de fermeture : déjà annoncé
+  const merchant = String(d.merchant_name ?? '').slice(0, 60), h = (s: string) => crypto.createHash('sha256').update(s).digest('hex').slice(0, 32);
+  try { await db.doc(`scarab_txn_seen/${h(`${cardId}|${d.transaction_id}`)}`).create({ at: Date.now() }); } catch { return false; }   // déjà traité (changement de statut)
+  if (kind !== 'refund') {
+    const pair = db.doc(`scarab_txn_seen/${h(`${cardId}|${minor}|${merchant}`)}`), seen = (await pair.get()).data();
+    if (seen && seen.kind !== kind && Date.now() - seen.at < 7 * 86_400_000) { await pair.delete(); return false; }
+    await pair.set({ kind, at: Date.now() });
+  }
+  const amount = `${(minor / 100).toFixed(2)} ${d.currency ?? 'USD'}`, title = kind === 'refund' ? 'Remboursement sur votre carte' : 'Paiement par carte';
+  await notifyQuiet(uid, title, `${amount}${merchant ? ` · ${merchant}` : ''}${card?.last4 ? ` · carte •••• ${card.last4}` : ''}`, undefined, '/dashboard/mes-cartes');
+  return true;
+}
+
 // Les webhooks sont des SIGNAUX : chaque événement déclenche une relecture à la source, jamais une écriture directe depuis la charge utile
 // (seules exceptions : le montant remboursé d'une fermeture et les frais exacts d'une recharge, qui n'existent nulle part ailleurs).
 export async function handleEvent(type: string, d: any) {
   if (type.startsWith('customer.kyc.')) { if (d?.customer_id) await onKycEvent(String(d.customer_id), type, d.reason); return 'ok'; }
-  if (type.startsWith('withdrawal.') || type === 'deposit.credited') return 'ignored';   // retraits et dépôts du portefeuille : gérés dans le portail ScarabPay
+  if (type.startsWith('withdrawal.')) return 'ignored';   // retraits du portefeuille : gérés dans le portail ScarabPay
+  if (type === 'deposit.credited') { await alertAdmins('Portefeuille ScarabPay crédité', ['Un dépôt vient d’être ajouté au portefeuille du programme.'], [['Montant crédité', `${(Number(d?.credited_amount_minor ?? 0) / 100).toFixed(2)} $`], ['Dépôt', String(d?.deposit_id ?? '')]]); return 'ok'; }
   // Transferts internationaux : simple signal, l'état est relu à la source.
   if (type.startsWith('payout.')) { const ref = String(d?.client_reference ?? ''); if (ref) await reconcileTransfer(ref); return 'ok'; }
   const cid = d?.card_id ? String(d.card_id) : ''; if (!cid) return 'ignored';
@@ -74,6 +93,7 @@ export async function handleEvent(type: string, d: any) {
     case 'card.withdrawn': await onWithdrawn(cid, d); break;
     case 'card.withdrawal_failed': await onWithdrawalFailed(cid, d); break;
     case 'card.terminated': await creditTermination(cid, Number(d.refunded_amount_minor ?? 0)); break;
+    case 'card.termination_refunded': await creditTermination(cid, Number(d.net_amount_minor ?? 0)); await refreshCard(uid, cid).catch(() => {}); break;
     case 'card.activation_code': if (d.activation_code) { await relayCode(uid, cid, d); } break;
     case 'card.transaction.declined': {
       await refreshCard(uid, cid).catch(() => {});
@@ -92,7 +112,7 @@ export async function handleEvent(type: string, d: any) {
       if (r.charged) await enforceReserve(uid).catch(e => warn('scarab.reserve_after_fee_failed', { cardId: cid, message: (e as Error).message }));   // réserve entamée : gel immédiat des cartes
       break;
     }
-    case 'card.transaction': await cardRef(cid).set({ balanceMinor: Number.isFinite(Number(d.card_balance_minor)) ? Number(d.card_balance_minor) : null, updatedAt: Date.now() }, { merge: true }); break;
+    case 'card.transaction': await cardRef(cid).set({ balanceMinor: Number.isFinite(Number(d.card_balance_minor)) ? Number(d.card_balance_minor) : null, updatedAt: Date.now() }, { merge: true }); await notifyPurchase(uid, cid, d).catch(e => warn('scarab.purchase_notify_failed', { cardId: cid, message: (e as Error).message })); break;
   }
   return 'ok';
 }

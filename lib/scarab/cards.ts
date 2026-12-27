@@ -97,11 +97,12 @@ export async function terminateCard(uid: string, id: string, reason: string) {
   await cardRef(id).set({ terminateRequestedAt: Date.now(), updatedAt: Date.now() }, { merge: true });
 }
 // Le solde d'une carte fermée revient au portefeuille du programme (moins les frais de fermeture, déjà déduits par le prestataire) : on le crédite à
-// l'utilisateur quand l'événement card.terminated en donne le montant exact. Idempotent : une seule écriture par carte.
+// l'utilisateur quand card.terminated en donne le montant exact, ou card.termination_refunded quand le réseau solde la carte plus tard
+// (card.terminated annonce alors 0). Idempotent : une seule écriture par carte.
 export async function creditTermination(id: string, refundedMinor: number) {
   const ref = cardRef(id); let uid = '', credited = false; const amt = centsToUnits(Math.max(0, Math.floor(refundedMinor)));
   await db.runTransaction(async tx => {
-    const c = (await tx.get(ref)).data(); if (!c || c.terminationCredited) return; uid = c.merchantId;
+    const c = (await tx.get(ref)).data(); if (!c || (c.refundedUnits ?? 0) > 0 || (c.terminationCredited && amt === 0)) return; uid = c.merchantId;
     const bal = await readBal(tx, uid); const p = splitRefund(c, amt);
     if (amt > 0) { postEntry(tx, `scarab_refund_${id}`, uid, 'scarab_refund', [{ account: 'central:funds', dir: 'debit', amount: amt }, ...(p.avail ? [{ account: `merchant:${uid}:available`, dir: 'credit' as const, amount: p.avail }] : []), ...(p.credit ? [{ account: `merchant:${uid}:scarab_credit`, dir: 'credit' as const, amount: p.credit }] : [])], { cardId: id }); writeBal(tx, uid, { ...bal, available: bal.available + p.avail, scarab_credit: (bal.scarab_credit ?? 0) + p.credit }); }
     tx.set(ref, { status: 'terminated', terminationCredited: true, refundedUnits: amt, returnedToCredit: (c.returnedToCredit ?? 0) + p.credit, updatedAt: Date.now() }, { merge: true }); credited = true;

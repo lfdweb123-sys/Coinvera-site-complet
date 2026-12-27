@@ -1,7 +1,7 @@
 import { db } from '../firebase-admin';
-// Réglages des transferts internationaux. `enabled` est faux par défaut : rien n'est proposé tant que l'administrateur n'a pas activé le service.
+// Réglages des transferts internationaux. Le service est ouvert par défaut ; l'administrateur peut le fermer.
 // Marge Coinvera ajoutée AU-DESSUS des frais du réseau de transfert, payée par l'expéditeur : fixe (USD) + pourcentage (points de base) du total.
-export const TRANSFER_DEFAULTS = { enabled: false, flat: 1, bps: 250 };
+export const TRANSFER_DEFAULTS = { enabled: true, flat: 1, bps: 250 };
 export type TransferSettings = typeof TRANSFER_DEFAULTS;
 // Plancher non désactivable : 1,5 % = environ 0,5 % perdu à l'alimentation du portefeuille (conversion) + 1 % de bénéfice net au minimum.
 export const FLOOR_BPS = 150;

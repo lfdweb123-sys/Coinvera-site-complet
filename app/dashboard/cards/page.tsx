@@ -127,7 +127,7 @@ function Onboard({ onDone }: { onDone: () => void }) {
 export default function Cards() {
   const d = useData('/api/cards'), pr = useData('/api/cards/products'); const [m, setM] = useState<any>(null); const reload = d.reload;
   const bulk = useBulk({ c: 'card_orders', mine: true, rows: d.data?.orders ?? [], reload, label: 'opération', canDelete: (r: any) => oneDayOld(r) && r.status === 'failed', danger: 'Seules les opérations échouées (fonds remboursés) de plus d’une journée sont supprimées ; une opération en cours ou terminée est conservée.' });
-  const timer = useRef<any>(null); useEffect(() => { timer.current = setInterval(() => { if (!document.hidden) reload(); }, 30000); return () => clearInterval(timer.current); }, [reload]);
+  const timer = useRef<any>(null); useEffect(() => { timer.current = setInterval(() => { if (!document.hidden) reload(); }, 120_000); return () => clearInterval(timer.current); }, [reload]);
   const h = d.data?.holder; const products = pr.data?.products ?? []; const prod = (code: string) => products.find((p: any) => p.code === code);
   const close = useCallback(() => setM(null), []);
   const noFunds = !!d.data && !(Number(d.data.credit ?? 0) + Number(d.data.balance ?? 0) > 0);   // sans crédit ni solde : création et recharge grisées

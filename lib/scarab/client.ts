@@ -60,8 +60,8 @@ export const canonicalString = (a: { method: string; path: string; query: string
 export const signCanonical = (secret: string, canonical: string) => crypto.createHmac('sha256', secret).update(canonical, 'utf8').digest('base64');
 
 // ---- Appel -----------------------------------------------------------------------------------------------------------------
-export type SpResult = { status: number; data: any; meta?: any; message?: string };
-export async function sp(method: 'GET' | 'POST' | 'PATCH', path: string, o: { query?: Query; body?: unknown; bodyRaw?: string; idem?: string } = {}): Promise<SpResult> {
+export type SpResult = { status: number; data: any; meta?: any; message?: string; raw?: any; contentType?: string };
+export async function sp(method: 'GET' | 'POST' | 'PATCH' | 'PUT', path: string, o: { query?: Query; body?: unknown; bodyRaw?: string; idem?: string; binary?: boolean } = {}): Promise<SpResult> {
   const clean = (v?: string) => v?.trim().replace(/^["']|["']$/g, '').trim();   // un secret collé avec espace, retour à la ligne ou guillemets casserait la signature
   const keyId = clean(process.env.SCARABPAY_KEY_ID), secret = clean(process.env.SCARABPAY_SECRET);
   if (!keyId || !secret) throw new HttpError(503, 'scarab_not_configured');
@@ -71,13 +71,15 @@ export async function sp(method: 'GET' | 'POST' | 'PATCH', path: string, o: { qu
   const body = o.bodyRaw ?? (o.body === undefined ? '' : JSON.stringify(o.body));
   const ts = String(Math.floor(Date.now() / 1000)), nonce = crypto.randomUUID();   // horodatage et nonce frais à CHAQUE tentative
   const signature = signCanonical(secret, canonicalString({ method, path: url.pathname.replace(/\/+$/, ''), query, keyId, ts, nonce, body }));
-  const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Api-Key': keyId, 'X-Timestamp': ts, 'X-Nonce': nonce, 'X-Signature': signature };
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: o.binary ? '*/*' : 'application/json', 'X-Api-Key': keyId, 'X-Timestamp': ts, 'X-Nonce': nonce, 'X-Signature': signature };
   if (o.idem) headers['Idempotency-Key'] = o.idem;
   let r: Response;
   try { r = await fetch(url.origin + url.pathname + (query ? '?' + query : ''), { method, headers, body: body === '' ? undefined : body, signal: AbortSignal.timeout(25_000), cache: 'no-store', redirect: 'manual' }); }
   catch (e) { warn('scarab.unreachable', { method, path, message: (e as Error).message }); throw new SpUnknown(); }
+  // Fichier (preuve de livraison) : les octets tels quels, jamais décodés en texte.
+  if (o.binary && r.ok) return { status: r.status, data: Buffer.from(await r.arrayBuffer()), contentType: r.headers.get('content-type') ?? '' };
   const text = await r.text(); let j: any = {}; try { j = text ? JSON.parse(text) : {}; } catch { j = {}; }
-  if (r.ok && j.success !== false) return { status: r.status, data: j.data, meta: j.meta, message: j.message };
+  if (r.ok && j.success !== false) return { status: r.status, data: j.data, meta: j.meta, message: j.message, raw: j };
   if (r.status >= 500 && r.status !== 503) { warn('scarab.error_unknown_outcome', { method, path, status: r.status }); throw new SpUnknown(); }
   if (r.status >= 300 && r.status < 400) warn('scarab.redirect', { method, path, status: r.status, location: r.headers.get('location') });
   const errs = (j.errors && typeof j.errors === 'object' ? j.errors : {}) as Record<string, string[]>;
@@ -89,7 +91,7 @@ export async function sp(method: 'GET' | 'POST' | 'PATCH', path: string, o: { qu
 }
 
 // Pour les routes qui appellent directement l'API : l'erreur sort avec un code public (jamais le détail du prestataire).
-export async function spx(method: 'GET' | 'POST' | 'PATCH', path: string, o: Parameters<typeof sp>[2] = {}) {
+export async function spx(method: 'GET' | 'POST' | 'PATCH' | 'PUT', path: string, o: Parameters<typeof sp>[2] = {}) {
   try { return await sp(method, path, o); }
   catch (e) { if (e instanceof SpError) { const h: any = new HttpError(e.status === 429 ? 429 : e.status === 404 ? 404 : e.status >= 500 ? 503 : 409, publicCode(e)); h.fields = e.fields; throw h; } throw e; }
 }

@@ -9,6 +9,7 @@ const TIPS: Record<string, string> = {
   '/payments': 'Créez un lien de paiement à envoyer à un client.',
   '/withdrawals': 'Retirez votre argent vers votre portefeuille crypto.',
   '/cards': 'Obtenez une carte virtuelle standard pour payer en ligne.',
+  '/transferts': 'Envoyez de l’argent à l’étranger : banque, mobile money ou espèces.',
   '/carte-pro': 'Une carte virtuelle Visa pro avec des frais fixes.',
   '/mes-cartes': 'Retrouvez, rechargez et gérez toutes vos cartes.',
   '/smspva': 'Achetez ou louez un numéro pour recevoir vos codes WhatsApp et SMS.',

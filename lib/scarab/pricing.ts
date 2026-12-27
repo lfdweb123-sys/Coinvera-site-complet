@@ -19,7 +19,9 @@ export const STARTER: Record<Category, Record<Kind, FeeRule>> = {
 // Plafond de la marge : évite une faute de frappe qui facturerait 1000 $ de frais.
 export const MARGIN_MAX = { flat: 100, bps: 3000 };
 
-export const categoryOf = (productName: string): Category => (/platinum/i.test(productName) ? 'platinum' : 'standard');
+// Business Visa Card : émise au nom indiqué, sans dossier d'identité, tarifée comme la Platinum.
+export const isBusinessCard = (productName: string) => /business/i.test(productName);
+export const categoryOf = (productName: string): Category => (/platinum/i.test(productName) || isBusinessCard(productName) ? 'platinum' : 'standard');
 const ceilDiv = (a: number, b: number) => Math.floor((a + b - 1) / b);
 export const feeOf = (r: FeeRule, amountMinor: number) => r.fixed + Math.max(ceilDiv(amountMinor * r.bps, 10_000), r.min);
 

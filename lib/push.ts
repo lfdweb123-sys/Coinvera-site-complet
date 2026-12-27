@@ -13,6 +13,7 @@ export function pushDestination(title: string, body = '', app: PushApp = 'main')
   const heading = normalize(title), text = `${heading} ${normalize(body)}`;
   if (heading.includes('numero') || heading.includes('sms')) return '/dashboard/mes-numeros';
   if (text.includes('esim')) return '/dashboard/esim';
+  if (heading.includes('transfert')) return '/dashboard/transferts';
   if (text.includes('compte bancaire') || text.includes('banque')) return '/dashboard/comptes-bancaires';
   if (heading.includes('retrait de carte')) return '/dashboard/carte-pro';
   if (text.includes('retrait')) return '/dashboard/withdrawals';

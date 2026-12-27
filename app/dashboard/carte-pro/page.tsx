@@ -153,7 +153,9 @@ function Checkout({ kind, product, card, mode, minAmount, onClose, onDone, onDep
   const [amount, setAmount] = useState(String(minAmount ?? 5)), [name, setName] = useState(''), [net, setNet] = useState<'' | 'VISA' | 'MASTERCARD'>(''), [q, setQ] = useState<any>(null), [e, setE] = useState(''), [pay, setPay] = useState(false), [orderId, setOrderId] = useState(''), [busy, setBusy] = useState(false), [st, setSt] = useState(0), [stage, setStage] = useState<'choose' | 'pay' | 'done'>('choose');
   const nameOk = /^[A-Za-z][A-Za-z .'-]{1,49}$/.test(name.trim());
   const spec = { kind, ...(kind === 'issue' ? { productId: product.id, ...(nameOk ? { nameOnCard: name.trim() } : {}), ...(net ? { network: net } : {}) } : { cardId: card.id }), amount };
-  const need = kind === 'issue' && mode === 'platform' && !nameOk;
+  // Business Visa Card : le nom sur la carte suffit (aucune vérification d’identité), il est donc toujours obligatoire.
+  const business = kind === 'issue' && /business/i.test(product?.name ?? ''), mustName = mode === 'platform' || business;
+  const need = kind === 'issue' && mustName && !nameOk;
   useEffect(() => { setQ(null); setE(''); if (need || !AMT.test(amount) || orderId) return; const t = setTimeout(async () => { try { setQ(await api('/api/scarab/quote', { method: 'POST', body: JSON.stringify(spec) })); } catch (x) { setE(msg(x)); } }, 450); return () => clearTimeout(t); }, [amount, need, name]); // eslint-disable-line react-hooks/exhaustive-deps
   const keys = ['amount', ...(kind === 'issue' ? ['name'] : []), 'recap', 'pay', 'done'], labels: Record<string, string> = { amount: 'Montant', name: 'Carte', recap: 'Récapitulatif', pay: 'Paiement', done: 'Confirmation' };
   const key = orderId ? 'done' : keys[st], back = () => setSt(n => n - 1), next = () => setSt(n => n + 1);
@@ -163,10 +165,11 @@ function Checkout({ kind, product, card, mode, minAmount, onClose, onDone, onDep
       <input id="am" className="in" inputMode="decimal" autoFocus value={amount} onChange={x => setAmount(x.target.value)} onKeyDown={x => x.key === 'Enter' && okAmount && next()} />
       {!okAmount && amount !== '' && <p className="err" role="alert">{kind === 'issue' ? `Saisissez un montant d’au moins ${usd(product.minInitial)} (deux décimales au plus).` : 'Saisissez un montant valide (deux décimales au plus).'}</p>}
       {kind === 'topup' && <p className="mut" style={{ margin: 0 }}>Deux recharges d’une même carte doivent être espacées d’environ 2 minutes.</p>}</>}
-    {key === 'name' && <><label htmlFor="nm">Nom sur la carte{mode === 'platform' ? '' : ' (facultatif)'}</label><input id="nm" className="in" maxLength={50} autoFocus value={name} onChange={x => setName(x.target.value)} onKeyDown={x => x.key === 'Enter' && (!need || nameOk) && next()} placeholder="JEAN DUPONT" />
-      {mode === 'platform' && !nameOk && name !== '' && <p className="err" role="alert">Utilisez des lettres uniquement (2 caractères au moins).</p>}
+    {key === 'name' && <><label htmlFor="nm">Nom sur la carte{mustName ? '' : ' (facultatif)'}</label><input id="nm" className="in" maxLength={50} autoFocus value={name} onChange={x => setName(x.target.value)} onKeyDown={x => x.key === 'Enter' && (!need || nameOk) && next()} placeholder="JEAN DUPONT" />
+      {mustName && !nameOk && name !== '' && <p className="err" role="alert">Utilisez des lettres uniquement (2 caractères au moins).</p>}
       <label htmlFor="nt">Réseau de la carte</label><select id="nt" className="in" value={net} onChange={x => setNet(x.target.value as any)}><option value="">Par défaut</option><option value="VISA">Visa</option><option value="MASTERCARD">Mastercard</option></select>
       <p className="mut" style={{ margin: 0 }}>Si le réseau choisi n’est pas proposé pour cette carte, la demande est refusée et vous n’êtes pas débité.</p></>}
+    {key === 'recap' && business && <p className="mut">Chaque paiement refusé avec cette carte coûte 0,35 $, prélevés sur le solde de la carte : vérifiez les informations avant de payer.</p>}
     {key === 'recap' && (q ? <div className="kv">{kind === 'issue' && <div>Carte <b>{product.name}</b></div>}{kind === 'issue' && net && <div>Réseau <b>{net === 'VISA' ? 'Visa' : 'Mastercard'}</b></div>}{kind === 'issue' && nameOk && <div>Nom sur la carte <b>{name.trim().toUpperCase()}</b></div>}<div>Montant sur la carte <b>{usd(q.amount)}</b></div><div>Frais <b>{usd(q.fees)}</b></div><div className="tot">Total à payer <b>{usd(q.total)}</b></div><div className="mut">Votre solde : {usd(q.balance)}</div></div> : e ? <Err m={e} /> : <p className="mut" role="status">Calcul des frais en cours…</p>)}
     {key === 'pay' && (!q ? <p className="mut" role="status">Calcul des frais en cours…</p> : <>
       {!pay && <div className="kv"><div className="tot">Total à payer <b>{usd(q.total)}</b></div></div>}<Err m={e} />
@@ -198,7 +201,9 @@ export default function CartePro() {
   if (d.error && !x) return <><PageHead title="Virtuals cards pro" /><p className="err" role="alert">{d.error}</p></>;
   if (x && !x.enabled) return <><PageHead title="Virtuals cards pro" sub="Cartes Visa Pro rechargeables." /><Empty title="Bientôt disponible" hint="La Virtuals cards pro n’est pas encore ouverte. Revenez bientôt." /></>;
   const spend = x ? Number(x.balance) + Number(x.credit ?? 0) : 0;
-  const ready = x && !x.unavailable && (x.mode === 'platform' || x.customer?.kycStatus === 'approved');
+  const approved = x && (x.mode === 'platform' || x.customer?.kycStatus === 'approved');
+  const issuable = approved ? products : products.filter((p: any) => /business/i.test(p.name ?? ''));
+  const ready = x && !x.unavailable && (approved || issuable.length > 0);
   return <>
     <PageHead title="Virtuals cards pro" sub="Cartes Visa ou Mastercard rechargeables pour payer en ligne, avec des frais fixes affichés avant chaque paiement."></PageHead>
     <ReserveBanner />
@@ -208,7 +213,7 @@ export default function CartePro() {
     {ready && <>
       <section className="cp-sum" aria-label="Solde pour payer vos cartes"><div><span className="cp-lbl">Solde disponible pour payer vos cartes</span><b className="cp-amt">{money(spend)}</b>
         <div className="cp-split"><span>Crédit cartes pro <b>{money(x.credit ?? 0)}</b></span><span>Solde Coinvera <b>{money(x.balance)}</b></span></div></div>
-        <div className="cp-btns"><button className="btn w" onClick={() => setM({ t: 'deposit' })}><ArrowUpRight size={16} aria-hidden /> Déposer</button><button className="btn cp-o" onClick={() => setM({ t: 'issue' })} disabled={!products.length}><Plus size={16} aria-hidden /> Nouvelle carte</button></div>
+        <div className="cp-btns"><button className="btn w" onClick={() => setM({ t: 'deposit' })}><ArrowUpRight size={16} aria-hidden /> Déposer</button><button className="btn cp-o" onClick={() => setM({ t: 'issue' })} disabled={!issuable.length}><Plus size={16} aria-hidden /> Nouvelle carte</button></div>
         <p className="cp-note">Consultez les tarifs avec « Nouvelle carte » : le paiement s’active dès que le solde couvre le total (frais inclus).</p></section>
       <details className="cp-info"><summary>Refus de paiement : comment ça marche ?</summary>
         <ol><li><b>1er refus : gratuit.</b> Un paiement refusé parce que le solde de la carte est insuffisant, qu’une autorisation a été abandonnée ou que la carte est gelée compte comme un refus. Nous vous prévenons tout de suite.</li>
@@ -218,12 +223,12 @@ export default function CartePro() {
         <p>Si votre solde ne couvre pas les frais, il devient négatif : il est régularisé par votre prochain encaissement ou dépôt, et vous ne pouvez plus créer ni recharger de carte d’ici là. <b>Gardez toujours la carte approvisionnée avant de payer.</b></p></details>
       <div className="cp-h"><h2>Mes cartes</h2></div>
       {x.cards.length ? <CardsList cards={x.cards} onOpen={(c: any) => setM({ t: 'card', c })} />
-        : <Empty title="Aucune carte pour le moment" hint="Créez votre première Virtuals cards pro en quelques instants."><button className="btn p" onClick={() => setM({ t: 'issue' })} disabled={!products.length}><Plus size={16} aria-hidden /> Nouvelle carte</button></Empty>}
+        : <Empty title="Aucune carte pour le moment" hint="Créez votre première Virtuals cards pro en quelques instants."><button className="btn p" onClick={() => setM({ t: 'issue' })} disabled={!issuable.length}><Plus size={16} aria-hidden /> Nouvelle carte</button></Empty>}
       <div className="cp-h"><h2>Opérations récentes</h2></div>
       {x.orders.length ? <div className="card cp-ops">{x.orders.map((o: any) => <div key={o.id} className="cp-op"><span className="cp-oi" aria-hidden>{o.kind === 'issue' ? <CreditCard size={18} /> : <ArrowUpRight size={18} />}</span>
         <span><b>{o.kind === 'issue' ? 'Nouvelle carte' : 'Recharge'}</b><br /><small>{o.createdAt ? day(new Date(o.createdAt).toISOString()) : ''}{o.status === 'failed' ? ' · remboursée' : ''}</small></span>
         <span className="cp-oa"><b>{money(o.total)}</b><span className={'pcs ' + (o.status === 'confirmed' ? 'ok' : o.status === 'failed' ? 'bad' : 'warn')}>{OS[o.status] ?? o.status}</span></span></div>)}</div> : <div className="card"><p className="mut" style={{ margin: 0 }}>Aucune opération pour le moment.</p></div>}</>}
-    {m?.t === 'issue' && <IssuePicker products={products} mode={x?.mode} spend={spend} onClose={close} onDone={reload} onDeposit={(a: number) => setM({ t: 'deposit', amount: a })} />}
+    {m?.t === 'issue' && <IssuePicker products={issuable} mode={x?.mode} spend={spend} onClose={close} onDone={reload} onDeposit={(a: number) => setM({ t: 'deposit', amount: a })} />}
     {m?.t === 'topup' && <Checkout kind="topup" card={m.c} mode={x?.mode} minAmount={prod(m.c.productId)?.minRecharge ?? 5} onClose={close} onDone={reload} onDeposit={(a: number) => setM({ t: 'deposit', amount: a })} />}
     {m?.t === 'deposit' && <Deposit amount={m.amount} onClose={close} onDone={reload} />}
     {m?.t === 'card' && (() => { const fc = x?.cards.find((k: any) => k.id === m.c.id) ?? m.c; return <CardDrawer c={fc} billing={x?.billingAddress} canTopup={spend >= Number(prod(fc.productId)?.minRecharge ?? 5)} onClose={close} onChange={reload} onTopup={(k: any) => setM({ t: 'topup', c: k })} />; })()}

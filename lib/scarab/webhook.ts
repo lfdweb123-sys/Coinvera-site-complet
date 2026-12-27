@@ -10,6 +10,7 @@ import { onKycEvent } from './customers';
 import { cardRef, creditTermination, refreshCard } from './cards';
 import { onWithdrawn, onWithdrawalFailed } from './withdraw';
 import { finalize, openOrdersForCard, reconcileOpenIssues } from './orders';
+import { reconcileTransfer } from './transfers';
 
 // Signature : en-tête `t=<secondes>, v1=<hex>` ; v1 = HMAC-SHA256 hexadécimal de « <t>.<corps BRUT> », clé = secret de l'endpoint (texte, tel quel).
 // La tolérance sur l'horodatage protège contre le rejeu d'une livraison interceptée.
@@ -51,6 +52,8 @@ export async function purgeExpiredCodes() {
 export async function handleEvent(type: string, d: any) {
   if (type.startsWith('customer.kyc.')) { if (d?.customer_id) await onKycEvent(String(d.customer_id), type, d.reason); return 'ok'; }
   if (type.startsWith('withdrawal.') || type === 'deposit.credited') return 'ignored';   // retraits et dépôts du portefeuille : gérés dans le portail ScarabPay
+  // Transferts internationaux : simple signal, l'état est relu à la source.
+  if (type.startsWith('payout.')) { const ref = String(d?.client_reference ?? ''); if (ref) await reconcileTransfer(ref); return 'ok'; }
   const cid = d?.card_id ? String(d.card_id) : ''; if (!cid) return 'ignored';
   const uid = await uidOfCard(cid);
   if (!uid) { warn('scarab.webhook_unknown_card', { type }); return 'unknown_card'; }

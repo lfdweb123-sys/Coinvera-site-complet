@@ -5,6 +5,7 @@ import { cardSettings } from '../cards/settings';
 import { alertRefill } from '../cards/refill';
 import { wallet } from './catalog';
 import { scarabSettings } from './settings';
+import { transferSettings } from './transfer-settings';
 import { depositAddresses, depositRate } from './pay';
 // Alimentation AUTOMATIQUE du portefeuille de la Virtuals cards pro depuis le compte Bybit (retrait USDT TRC20 vers l'adresse de dépôt du prestataire), avec alerte e-mail.
 // Déclenchée par le cron (niveau bas) et dès qu'un devis échoue faute de fonds. Mêmes plafonds que l'alimentation des cartes standard (Admin > réglages cartes : refillMin / refillMax / refillDaily).
@@ -19,7 +20,7 @@ export const refillBlock = async () => { const l = (await db.doc('scarab_refill_
 export const unblockRefill = () => db.doc('scarab_refill_lock/current').set({ until: 0, blocked: false, at: Date.now() });
 async function block(slot: number, reason: 'unknown' | 'refused', requestId: string, amount: string, message: string) { await db.doc('scarab_refill_lock/current').set({ until: slot + 30 * 60_000, blocked: true, reason, requestId, amount: Number(amount), at: slot, message: message.slice(0, 300) }); }
 export async function ensureScarabFunds(needUsd = 0) {
-  if (!(await scarabSettings()).enabled) return;                                 // service fermé : rien à alimenter
+  if (!(await scarabSettings()).enabled && !(await transferSettings()).enabled) return;   // cartes et transferts fermés : rien à alimenter
   const w = await wallet(true).catch(() => null); if (!w) return; const have = w.availableMinor / 100;
   if (have >= Math.max(LOW_USD, needUsd)) return;
   const demand = db.doc('scarab_refill_lock/demand');

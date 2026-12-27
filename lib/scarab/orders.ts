@@ -7,7 +7,7 @@ import { notify } from '../audit';
 import { error as logError, info, warn } from '../log';
 import { sp, outcomeOf, publicCode, SpError } from './client';
 import { scarabSettings, pricingOf } from './settings';
-import { categoryOf, customerFee, liveCost, centsToUnits, centsToUsd, Kind } from './pricing';
+import { categoryOf, customerFee, liveCost, isBusinessCard, centsToUnits, centsToUsd, Kind } from './pricing';
 import { productOf, wallet, needsCustomer } from './catalog';
 import { requireApprovedCustomer } from './customers';
 import { ensureScarabFunds } from './refill';
@@ -31,7 +31,7 @@ export async function quote(uid: string, spec: Spec) {
   if (spec.kind === 'issue') {
     if (!spec.productId) throw new HttpError(400, 'invalid_request');
     product = await productOf(spec.productId); if ((s.hidden ?? []).includes(product.id)) throw new HttpError(404, 'product_not_found');
-    if (needsCustomer(w)) { customerId = (await requireApprovedCustomer(uid)).customerId; if ((await liveCount(uid)) >= 3) throw new HttpError(409, 'scarab_customer_limit'); }
+    if (needsCustomer(w) && !isBusinessCard(String(product.name ?? ''))) { customerId = (await requireApprovedCustomer(uid)).customerId; if ((await liveCount(uid)) >= 3) throw new HttpError(409, 'scarab_customer_limit'); }
     else if (!spec.nameOnCard) throw new HttpError(400, 'name_required');
     if (amountMinor < Number(product.min_initial_load_minor ?? 0) || (Number(product.max_initial_load_minor ?? 0) > 0 && amountMinor > Number(product.max_initial_load_minor))) throw new HttpError(400, 'invalid_amount');
   } else {

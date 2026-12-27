@@ -34,7 +34,7 @@ export async function quoteMomo(methodId: string, amountUnits: number) {
 }
 
 type U = { uid: string };
-export async function requestMomo(u: U, i: { methodId: string; phone: string; amountUnits: number; requestId: string; minLocal: number }) {
+export async function requestMomo(u: U, i: { methodId: string; phone: string; amountUnits: number; requestId: string; minLocal: number; auto?: boolean }) {
   const id = 'mm_' + crypto.createHash('sha256').update(`${u.uid}|${i.requestId}`).digest('hex').slice(0, 32);
   const before = (await ref(id).get()).data();
   if (before) { if (before.status === 'failed') throw new HttpError(409, 'momo_already_failed'); return { id, status: String(before.status) }; }
@@ -48,7 +48,7 @@ export async function requestMomo(u: U, i: { methodId: string; phone: string; am
     if (bal.available < a) throw new HttpError(400, 'insufficient_balance');
     postEntry(tx, `mm_reserve_${id}`, u.uid, 'withdrawal_reserved', [{ account: `merchant:${u.uid}:available`, dir: 'debit', amount: a }, { account: `merchant:${u.uid}:reserved`, dir: 'credit', amount: a }]);
     writeBal(tx, u.uid, { ...bal, available: bal.available - a, reserved: bal.reserved + a });
-    tx.create(ref(id), { merchantId: u.uid, methodId: q.m.id, methodName: q.m.name, cc: q.m.cc, country: q.m.country, phone, amountUnits: a, feeUnits: q.feeUnits, local: q.local, rate: q.rate, label: 'FCFA', status, mode: q.s.mode, reference: null, createdAt: new Date(), createdMs: Date.now() });
+    tx.create(ref(id), { merchantId: u.uid, methodId: q.m.id, methodName: q.m.name, cc: q.m.cc, country: q.m.country, phone, amountUnits: a, feeUnits: q.feeUnits, local: q.local, rate: q.rate, label: 'FCFA', status, mode: q.s.mode, auto: !!i.auto, reference: null, createdAt: new Date(), createdMs: Date.now() });
   });
   info('momo.requested', { id, merchantId: u.uid, amountUnits: i.amountUnits, local: q.local, status });
   if (status === 'pending_admin') void merchantLabel(u.uid).catch(() => u.uid).then(who => alertAdmins('Retrait mobile money à valider', ['Un utilisateur demande un retrait mobile money. Traitez-le dans Admin > Retraits.'], [['Utilisateur', who || u.uid], ['Opérateur', `${q.m.name} (${q.m.country})`], ['Numéro', phone], ['À envoyer', `${fmtLocal(q.local)} FCFA`], ['Montant débité', `${fromUnits(i.amountUnits)} $`], ['Retrait', id]])).catch(() => {});
@@ -71,6 +71,10 @@ export async function finishMomo(id: string, ok: boolean, from: string[], extra:
     tx.update(ref(id), { status: ok ? 'completed' : 'failed', ...extra, ...(reason ? { reason } : {}), updatedAt: Date.now() }); return x;
   });
   if (!w) return false;
+  if (!ok && w.auto) {   // un envoi automatique refusé ne doit pas se répéter en boucle : on coupe l'automatique
+    await db.doc(`merchant_settings/${w.merchantId}`).set({ momoAuto: false }, { merge: true });
+    await notify(w.merchantId, 'Retrait automatique mobile money désactivé', 'Un envoi automatique a été refusé. Vérifiez votre numéro puis réactivez le retrait automatique.');
+  }
   await notify(w.merchantId, ok ? 'Retrait mobile money envoyé' : 'Retrait mobile money refusé', ok ? `${fmtLocal(w.local)} FCFA ont été envoyés au ${w.phone} (${w.methodName}).` : `${reason ? reason + '. ' : ''}Le montant est revenu sur votre solde disponible.`);
   if (ok) await receiptMomo(id);
   return true;

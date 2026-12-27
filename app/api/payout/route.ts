@@ -17,7 +17,7 @@ export async function PUT(req: Request) {
     const before = (await db.doc(`merchant_settings/${u.uid}`).get()).data() ?? {};
     if (address && !validAddress(b.chain, address)) throw new HttpError(400, 'invalid_address');
     if (b.autoPayout && !address) throw new HttpError(400, 'address_required');
-    await db.doc(`merchant_settings/${u.uid}`).set({ payoutChain: b.chain, payoutAddress: address, autoPayout: b.autoPayout, payoutThreshold: b.threshold, payoutUpdatedAt: new Date() }, { merge: true });
+    await db.doc(`merchant_settings/${u.uid}`).set({ payoutChain: b.chain, payoutAddress: address, autoPayout: b.autoPayout, payoutThreshold: b.threshold, payoutUpdatedAt: new Date(), ...(b.autoPayout ? { momoAuto: false } : {}) }, { merge: true });
     if ((before.payoutAddress ?? '') !== address || (before.payoutChain ?? 'TRX') !== b.chain) await notify(u.uid, 'Adresse de retrait modifiée', 'Votre adresse ou réseau de retrait automatique a changé. Les retraits automatiques sont suspendus 24 h. Si ce n’est pas vous, changez votre mot de passe et contactez le support.');
     return Response.json({ ok: true });
   } catch (e) { return e instanceof z.ZodError ? Response.json({ error: 'invalid_request' }, { status: 400 }) : fail(e); }

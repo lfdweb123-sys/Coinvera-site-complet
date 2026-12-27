@@ -39,3 +39,10 @@ describe('retrait', () => {
     await expect(ask('a'.repeat(20), 10_000_000)).rejects.toMatchObject({ code: 'price_changed' }); bal.available = 1_000_000; await expect(ask('b'.repeat(20))).rejects.toMatchObject({ code: 'insufficient_balance' }); expect(entries).toHaveLength(0);
   });
 });
+describe('retrait automatique', () => {
+  it('un envoi automatique refusé coupe l’automatique', async () => {
+    feex.impl = async () => { throw new HttpError(400, 'payment_rejected'); };
+    await requestMomo({ uid: 'u1' }, { methodId: 'mtn', phone: '0197000000', amountUnits: 20_000_000, requestId: 'auto-1', minLocal: 1, auto: true });
+    expect(store['merchant_settings/u1']).toMatchObject({ momoAuto: false }); expect(bal.available).toBe(50_000_000);
+  });
+});

@@ -17,9 +17,22 @@ export default function MomoWithdraw() {
     <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}><div><div className="mut">Solde disponible</div><div style={{ font: '800 clamp(32px,4vw,44px) Manrope,Inter,sans-serif', letterSpacing: '-.04em' }}>{bal.loading ? '…' : usd(bal.data?.available)}</div></div>
       <button className="btn p lg" disabled={!d?.enabled} onClick={() => setOpen(true)}><ArrowUpRight size={18} />Retirer</button></div>
     {d && !d.enabled && <p className="mut" role="status">Le retrait mobile money n’est pas disponible pour le moment.</p>}
+    {d?.enabled && <AutoSettings methods={d.methods} />}
     <h3 style={{ fontSize: 20 }}>Retraits mobile money</h3>
     <DataTable loading={h.loading} rows={d?.items ?? []} empty="Aucun retrait pour le moment" server={{ total: d?.total ?? 0, page, size: 10, onPage: setPage }} cols={[{ key: 'methodName', label: 'Opérateur', render: (r: any) => `${r.methodName} · ${r.country}` }, { key: 'phone', label: 'Numéro' }, { key: 'amountUnits', label: 'Montant', right: true, num: true, render: (r: any) => usd(r.amountUnits) }, { key: 'local', label: 'Reçu', right: true, num: true, render: (r: any) => fcfa(r.local) }, { key: 'status', label: 'Statut', render: (r: any) => <><MomoStatus s={r.status} />{r.reason && <small className="mut"> {r.reason}</small>}</> }, { key: 'createdAt', label: 'Date', render: (r: any) => day(r.createdAt) }]} />
     {open && d && <Withdraw avail={avail} min={d.min} max={d.max} methods={d.methods} onClose={() => setOpen(false)} onDone={() => { bal.reload(); h.reload(); }} />}</div>;
+}
+function AutoSettings({ methods }: { methods: M[] }) {
+  const s = useData('/api/momo-withdrawals/auto'); const [on, setOn] = useState(false), [mid, setMid] = useState(''), [phone, setPhone] = useState(''), [th, setTh] = useState(50), [ok, setOk] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  useEffect(() => { if (s.data) { setOn(s.data.enabled); setMid(s.data.methodId); setPhone(s.data.phone); setTh(s.data.threshold); } }, [s.data]);
+  const save = async () => { setOk(''); setErr(''); setBusy(true); try { await api('/api/momo-withdrawals/auto', { method: 'PUT', body: JSON.stringify({ enabled: on, methodId: mid, phone, threshold: th }) }); setOk('Paramètres enregistrés.'); s.reload(); } catch (x) { setErr(msg(x)); } setBusy(false); };
+  return <div className="card stack"><h3 style={{ margin: 0, fontSize: 20 }}>Retrait automatique</h3>
+    <div className="tg"><div><b>Retraits automatiques</b><div className="mut">Envoie votre solde disponible vers ce numéro lorsque le seuil est atteint. L’activer désactive le retrait automatique crypto.</div></div><button type="button" role="switch" aria-checked={on} aria-label="Retraits automatiques mobile money" className={'sw' + (on ? ' on' : '')} onClick={() => setOn(!on)} /></div>
+    <label htmlFor="ao">Opérateur</label><select id="ao" className="in" value={mid} onChange={e => setMid(e.target.value)}><option value="">Choisir…</option>{methods.map(x => <option key={x.id} value={x.id}>{x.country} · {x.name}</option>)}</select>
+    <label htmlFor="ap">Numéro mobile money</label><input id="ap" className="in" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value.replace(/[^0-9 +]/g, ''))} />
+    <label>Seuil de déclenchement (USD)</label><div className="chips">{[50, 100, 250, 500, 1000].map(t => <button type="button" key={t} className={'chip' + (th === t ? ' on' : '')} onClick={() => setTh(t)}>{t} $</button>)}</div>
+    <p className="mut" style={{ margin: 0 }}>Après chaque enregistrement, le retrait automatique démarre 24 h plus tard.</p>
+    <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}><button type="button" className="btn p" onClick={save} disabled={busy || (on && (!mid || phone.replace(/\D/g, '').length < 8))}>{busy ? 'Enregistrement…' : 'Enregistrer'}</button>{ok && <span className="okm" role="status">{ok}</span>}{err && <span className="err" role="alert">{err}</span>}</div></div>;
 }
 function Withdraw({ avail, min, max, methods, onClose, onDone }: { avail: number; min: number; max: number; methods: M[]; onClose: () => void; onDone: () => void }) {
   const [st, setSt] = useState(0), [amount, setAmount] = useState(''), [cc, setCc] = useState(''), [mid, setMid] = useState(''), [phone, setPhone] = useState(''), [last, setLast] = useState(''), [ck, setCk] = useState(false);

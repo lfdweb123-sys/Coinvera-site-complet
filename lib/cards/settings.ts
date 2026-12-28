@@ -9,7 +9,10 @@ export const CARD_DEFAULTS = { enabled: false, refundAdvance: true, ...CARD_PROP
   refillAuto: true, refillMin: 25, refillMax: 300, refillDaily: 1500, refillBuffer: 1 };
 export type CardSettings = typeof CARD_DEFAULTS;
 export async function cardSettings(): Promise<CardSettings> {
-  try { return { ...CARD_DEFAULTS, ...((await db.doc('card_settings/config').get()).data() ?? {}) }; } catch { return { ...CARD_DEFAULTS }; }
+  try { const d: Record<string, any> = (await db.doc('card_settings/config').get()).data() ?? {}; const s = { ...CARD_DEFAULTS, ...d };
+    // Réglages enregistrés avant le 16/12/2026 : toutes les cartes standard étant sans KYC, la marge d'émission est celle qui s'appliquait à ces cartes (prix inchangé).
+    if (d.usageMarkupBps == null) { s.issueFlat = d.privacyIssueFlat ?? CARD_DEFAULTS.issueFlat; s.issueBps = d.privacyIssueBps ?? CARD_DEFAULTS.issueBps; }
+    return s; } catch { return { ...CARD_DEFAULTS }; }
 }
 // Marge Coinvera (en unités 1e-6 USD), ajoutée au total facturé par le prestataire. issue : sur le solde d'ouverture ; topup : sur le montant rechargé.
 export const markupOf = (s: CardSettings, kind: 'issue' | 'topup', amountUnits: number) =>

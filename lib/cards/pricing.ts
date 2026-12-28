@@ -6,7 +6,7 @@
 //  · frais d'usage prélevés sur notre portefeuille (paiement, refus, 3-D Secure, mensuel, DAB, Apple/Google Pay) : refacturés au montant réel + marge
 //  · plus de KYC, plus de renouvellement annuel, plus de frais de déblocage.
 export const CARD_PROPOSED = {
-  issueFlat: 2, issueBps: 250,        // s'ajoute aux frais d'émission lus en direct
+  issueFlat: 5, issueBps: 250,        // s'ajoute aux frais d'émission lus en direct
   loadFlat: 0.5, loadBps: 300,        // s'ajoute aux frais de recharge lus en direct
   usageMarkupBps: 2000,               // marge sur chaque frais d'usage prélevé par CryptoInfra (2000 = 20 %)
   feeGraceDays: 7,

@@ -6,7 +6,7 @@ describe('tarifs des cartes', () => {
   });
   it('les tarifs par défaut dégagent un gain sur l’émission, la recharge et l’usage', () => {
     const g = gain(CARD_PROPOSED, { opening: 20, reloads: 2, reload: 100, usageFees: 10 });
-    expect(g.issue).toBeCloseTo(2.5); expect(g.load).toBeCloseTo(7); expect(g.usage).toBeCloseTo(2); expect(g.total).toBeCloseTo(11.5);
+    expect(g.issue).toBeCloseTo(5.5); expect(g.load).toBeCloseTo(7); expect(g.usage).toBeCloseTo(2); expect(g.total).toBeCloseTo(14.5);
   });
   it('affiche le tarif total : part de la carte + notre part avec la marge', () => {
     const p = { card_fee_total: { per_transaction: '0.50', monthly_service: '0.60', atm_flat: '4', atm_pct: '4', wallet_pay_pct: { apple_pay: '0.7' } }, card_use_fee: { per_transaction: '0.25', monthly_service: '0.30', atm_flat: '2', atm_pct: '2', wallet_pay_pct: { apple_pay: '0.35' } } };

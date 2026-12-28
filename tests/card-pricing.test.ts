@@ -1,13 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import { coverage, CARD_PROPOSED, CI_COSTS } from '../lib/cards/pricing';
-describe('couverture des frais CryptoInfra', () => {
-  it('les tarifs par défaut sont rentables, avec et sans KYC, sur des scénarios courants', () => {
-    for (const sc of [{ load: 50, payments: 10, months: 3 }, { load: 100, payments: 20, months: 3 }, { load: 200, payments: 20, months: 6 }, { load: 100, payments: 30, months: 12, privacy: true }, { load: 100, payments: 30, months: 24, privacy: true }]) expect(coverage(CARD_PROPOSED, sc).net).toBeGreaterThan(0);
+import { CARD_PROPOSED, gain, usageLines, usagePrice } from '../lib/cards/pricing';
+describe('tarifs des cartes', () => {
+  it('chaque frais d’usage est refacturé au-dessus de son coût, avec au moins 1 % de gain', () => {
+    expect(usagePrice(250_000, 2000)).toBe(300_000); expect(usagePrice(250_000, 0)).toBe(252_500); expect(usagePrice(1, 2000)).toBe(2);
   });
-  it('chaque frais refacturé couvre son coût CryptoInfra (part portefeuille)', () => {
-    const p = CARD_PROPOSED; expect(p.monthlyFee).toBeGreaterThanOrEqual(CI_COSTS.monthlyWallet); expect(p.paymentFee).toBeGreaterThanOrEqual(CI_COSTS.paymentWallet); expect(p.declineFee).toBeGreaterThanOrEqual(CI_COSTS.paymentWallet);
-    expect(p.threeDsFee).toBeGreaterThanOrEqual(CI_COSTS.paymentWallet); expect(p.annualFee).toBeGreaterThanOrEqual(CI_COSTS.annualPrivacy); expect(p.unblockFee).toBeGreaterThanOrEqual(CI_COSTS.unblock);
-    expect(p.applePayBps).toBeGreaterThanOrEqual(CI_COSTS.applePayBps); expect(p.googlePayBps).toBeGreaterThanOrEqual(CI_COSTS.googlePayBps); expect(p.loadBps / 100).toBeGreaterThan(CI_COSTS.walletRechargePct);
+  it('les tarifs par défaut dégagent un gain sur l’émission, la recharge et l’usage', () => {
+    const g = gain(CARD_PROPOSED, { opening: 20, reloads: 2, reload: 100, usageFees: 10 });
+    expect(g.issue).toBeCloseTo(2.5); expect(g.load).toBeCloseTo(7); expect(g.usage).toBeCloseTo(2); expect(g.total).toBeCloseTo(11.5);
   });
-  it('calcule le coût attendu', () => { expect(coverage({ issueFlat: 0, issueBps: 0, loadFlat: 0, loadBps: 0, monthlyFee: 0, paymentFee: 0 }, { load: 100, payments: 10, months: 1 }).cost).toBeCloseTo(1.5 + 1 + 2.5, 5); });
+  it('affiche le tarif total : part de la carte + notre part avec la marge', () => {
+    const p = { card_fee_total: { per_transaction: '0.50', monthly_service: '0.60', atm_flat: '4', atm_pct: '4', wallet_pay_pct: { apple_pay: '0.7' } }, card_use_fee: { per_transaction: '0.25', monthly_service: '0.30', atm_flat: '2', atm_pct: '2', wallet_pay_pct: { apple_pay: '0.35' } } };
+    expect(usageLines(p, 2000)).toEqual(['Par paiement : 0,55 $', 'Par mois, seulement si la carte a été rechargée ou utilisée : 0,66 $', 'Retrait au distributeur : 4,40 $ + 4,40 %', 'Apple Pay : 0,77 %']);
+    expect(usageLines(undefined, 2000)).toEqual([]);
+  });
 });

@@ -6,7 +6,6 @@ import { readKyc } from './holder';
 import { syncCards, checkClose } from './cards';
 import { reconcileByCiOrder } from './orders';
 import { checkPayOrder } from './pay';
-import { chargeUsage } from './fees';
 import { relayCiCode } from './code';
 // Signature : HMAC-SHA256 hexadécimal du corps BRUT, clé = secret de l'endpoint (x-cryptoinfra-signature).
 export function verifySignature(raw: string, given: string, secret: string) {
@@ -27,17 +26,15 @@ export async function handleEvent(event: string, p: any) {
   if (!m) { warn('cards.webhook_unknown_user', { event }); return 'unknown_user'; }
   const uid = m.uid as string;
   switch (event) {
-    case 'card.topup': case 'card.withdraw': case 'card.status':
+    case 'card.topup': case 'card.withdraw': case 'card.status': case 'card.failed':
       if (p.orderId != null) await reconcileByCiOrder(Number(p.orderId));
       if (p.cardId != null) { await syncCards(uid); if (event !== 'card.topup') await checkClose(uid, Number(p.cardId)); }
       break;
-    case 'card.threeds': case 'card.3ds': { const t = p.transaction ?? p; if (p.cardId != null) await relayCiCode(uid, ext, Number(p.cardId)).catch(e => warn('cards.code_relay_failed', { cardId: p.cardId, message: (e as Error).message }));
-      if (p.cardId != null) await chargeUsage(uid, Number(p.cardId), { ...t, id: t.id ?? t.transId ?? p.eventId ?? p.id, eventType: '3ds' }).catch(e => warn('cards.usage_fee_failed', { cardId: p.cardId, message: (e as Error).message })); break; }
     case 'card.kyc': await readKyc(uid); break;
     case 'card.wallet_otp': await db.doc(`card_items/${p.cardId}`).set({ merchantId: uid, otpWaiting: true, otpKind: p.otpKind ?? null, otpAt: Date.now() }, { merge: true });
       await relayCiCode(uid, ext, Number(p.cardId)).catch(e => warn('cards.code_relay_failed', { cardId: p.cardId, message: (e as Error).message })); break;   // en cas d'échec, le code reste lisible depuis la carte
     case 'card.transaction': { const t = p.transaction; if (t?.transType === 170 && t?.transStatus === 2) await notify(uid, 'Paiement par carte', `${t.merchantName ?? ''} ${t.transCurrencyAmt ?? ''} ${t.transCurrency ?? ''}`.trim());
-      if (t && p.cardId != null) await chargeUsage(uid, Number(p.cardId), t).catch(e => warn('cards.usage_fee_failed', { cardId: p.cardId, message: (e as Error).message })); break; }   // frais d'usage refacturés (paiement, refus, 3-D Secure, Apple/Google Pay) : un seul prélèvement par transaction
+      break; }   // les frais d'usage sont refacturés d'après les prélèvements réels (lib/cards/fees.ts, syncCharges)
   }
   return 'ok';
 }

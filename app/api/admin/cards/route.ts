@@ -7,8 +7,7 @@ import { warn } from '@/lib/log';
 import { ci } from '@/lib/cards/cryptoinfra';
 import { cardSettings } from '@/lib/cards/settings';
 const Body = z.object({ enabled: z.boolean(), refundAdvance: z.boolean(), issueFlat: z.number().min(0).max(1000), issueBps: z.number().int().min(0).max(5000), loadFlat: z.number().min(0).max(1000), loadBps: z.number().int().min(0).max(5000),
-  privacyIssueFlat: z.number().min(0).max(1000), privacyIssueBps: z.number().int().min(0).max(5000), monthlyFee: z.number().min(0).max(100), annualFee: z.number().min(0).max(1000), paymentFee: z.number().min(0).max(10), declineFee: z.number().min(0).max(10), threeDsFee: z.number().min(0).max(10),
-  applePayBps: z.number().int().min(0).max(1000), googlePayBps: z.number().int().min(0).max(1000), unblockFee: z.number().min(0).max(100), feeGraceDays: z.number().int().min(1).max(60) }).partial();
+  usageMarkupBps: z.number().int().min(100).max(10000), feeGraceDays: z.number().int().min(1).max(60) }).partial();
 // Réglages du module cartes + état du portefeuille du programme (celui qui paie réellement chaque carte chez CryptoInfra).
 const safe = async <T,>(name: string, f: () => Promise<T>, d: T): Promise<T> => { try { return await f(); } catch (e) { warn('admin.cards_metric_failed', { name, message: (e as Error).message }); return d; } };
 export async function GET(req: Request) {

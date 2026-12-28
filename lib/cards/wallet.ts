@@ -21,7 +21,7 @@ export async function programme(): Promise<Prog> {
   const chargeUnits: Record<string, number> = {};
   if (((w?.recharge_network_charge ?? []) as string[]).includes('usdt_trc20')) chargeUnits.usdttrc20 = await trc20Charge();
   for (const aid of ((w?.recharge_network_charge ?? []) as string[]).filter(x => x !== 'usdt_trc20')) { const id = stableFromAssetId(aid); if (id && addresses[id]) chargeUnits[id] = await trc20Charge(aid); }
-  const p = { chargeUnits, bps: Math.max(0, Math.min(2000, Number(w?.recharge_fee_bps ?? 0) || 0)), addresses }; cache = { t: Date.now(), p }; return p;
+  const p = { chargeUnits, bps: Math.max(0, Math.min(2000, Number(w?.recharge_fee_bps ?? w?.deposit_fee_bps ?? 0) || 0)), addresses }; cache = { t: Date.now(), p }; return p;
 }
 // Montant à envoyer pour que le portefeuille reçoive `units` nets des frais de dépôt du prestataire (arrondi au supérieur).
 export const grossUp = (units: number, bps: number) => Math.ceil((units * 10000) / (10000 - bps));

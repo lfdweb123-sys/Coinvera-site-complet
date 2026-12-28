@@ -6,7 +6,7 @@ import { postEntry, readBal, writeBal } from '../ledger';
 import { fromUnits, toUnits } from '../money';
 import { notify } from '../audit';
 import { info, warn } from '../log';
-import { ci, CORE, isDefinitive, isRetryable } from './cryptoinfra';
+import { ci, CiError, CORE, isDefinitive, isRetryable } from './cryptoinfra';
 import { cardSettings, markupOf } from './settings';
 import { refillForOrder } from './refill';
 import { getHolder, requireHolder } from './holder';
@@ -19,18 +19,18 @@ const acct = (uid: string, a: string) => `merchant:${uid}:${a}`;
 // Prix fiable côté serveur (jamais celui envoyé par le navigateur) : total du prestataire + notre marge.
 export async function quote(uid: string, spec: Spec) {
   const s = await cardSettings(); if (!s.enabled) throw new HttpError(503, 'cards_disabled');
-  const h = await getHolder(uid); let q: any; let privacy = false;
+  const h = await getHolder(uid); let q: any;
   if (spec.kind === 'issue') {
-    if (!spec.productCode) throw new HttpError(400, 'invalid_request'); privacy = !(await assertCanIssue(uid, spec.productCode, spec.amount)).requires_kyc;   // carte sans KYC : tarifée à part
+    if (!spec.productCode) throw new HttpError(400, 'invalid_request'); await assertCanIssue(uid, spec.productCode, spec.amount);
     q = (await ci('GET', '/v1/cards/issue-quote', { query: { product_code: spec.productCode, core_id: CORE(), initial_amount: spec.amount, user_id: h?.registered ? h.externalId : undefined } })).data;
   } else {
     if (!spec.cardId) throw new HttpError(400, 'invalid_request'); await assertCanTopup(uid, spec.cardId); const hh = await requireHolder(uid);
     q = (await ci('GET', '/v1/cards/topup-quote', { query: { amount: spec.amount, card_id: spec.cardId, user_id: hh.externalId } })).data;
   }
-  const ciTotalUnits = toUnits(q.total), markupUnits = markupOf(s, spec.kind, toUnits(spec.amount), privacy);
-  return { spec, ciTotalUnits, markupUnits, chargeUnits: ciTotalUnits + markupUnits, gas: q.gas ?? null, dynamic: q.dynamic ?? null, privacy } as Priced & { spec: Spec; gas: string | null; dynamic: boolean | null; privacy: boolean };
+  const ciTotalUnits = toUnits(q.total), markupUnits = markupOf(s, spec.kind, toUnits(spec.amount));
+  return { spec, ciTotalUnits, markupUnits, chargeUnits: ciTotalUnits + markupUnits, gas: q.gas ?? null, dynamic: q.dynamic ?? null } as Priced & { spec: Spec; gas: string | null; dynamic: boolean | null };
 }
-export const quoteView = (q: Awaited<ReturnType<typeof quote>>) => ({ kind: q.spec.kind, amount: q.spec.amount, fees: fromUnits(q.chargeUnits - toUnits(q.spec.amount)), total: fromUnits(q.chargeUnits), gas: q.gas, dynamic: q.dynamic, ...(q.spec.kind === 'issue' ? { requiresKyc: !q.privacy } : {}) });
+export const quoteView = (q: Awaited<ReturnType<typeof quote>>) => ({ kind: q.spec.kind, amount: q.spec.amount, fees: fromUnits(q.chargeUnits - toUnits(q.spec.amount)), total: fromUnits(q.chargeUnits), gas: q.gas, dynamic: q.dynamic });
 export const orderView = (id: string, o: Record<string, any>) => ({ id, kind: o.kind, status: o.status, source: o.source, amount: fromUnits(o.amount ?? 0), total: fromUnits(o.chargeUnits ?? 0), error: o.error ?? null, cardId: o.ciCardId ?? o.cardId ?? null, createdAt: o.createdAtMs ?? null });
 
 // 1) Réservation : les fonds de l'utilisateur sont mis de côté dans le registre AVANT l'appel au prestataire.
@@ -76,9 +76,11 @@ export async function dispatch(id: string) {
       await ref.update({ status: 'processing', ciOrderId: r.data.id ?? null, ciStatus: r.data.status ?? null, updatedAt: Date.now() });
     }
   } catch (e) {
-    if ((e as HttpError).code === 'rail_unfunded') await refillForOrder(id, o.ciTotalUnits).catch(x => warn('cards.refill_failed', { orderId: id, message: (x as Error).message }));   // portefeuille du programme vide : alimentation automatique depuis Bybit
-    if (isRetryable(e) && Date.now() - (o.createdAtMs ?? 0) < ((e as HttpError).code === 'rail_unfunded' ? 45 : 15) * 60_000) { warn('cards.dispatch_retry', { orderId: id, code: (e as HttpError).code }); return; }   // le cron rejoue (même clé) pendant 15 min, puis l'ordre est remboursé
-    if (isDefinitive(e)) { await finalize(id, false, { error: (e as HttpError).code }); throw e; }   // refus net : rien n'a été débité chez eux, on libère
+    // Depuis CryptoInfra 9.78.0, « insufficient_balance » veut dire que NOTRE portefeuille de cartes ne couvre pas : on l'alimente et on rejoue, ce n'est pas le solde de l'utilisateur.
+    const unfunded = e instanceof CiError && (e.code === 'rail_unfunded' || e.code === 'insufficient_balance');
+    if (unfunded) await refillForOrder(id, o.ciTotalUnits).catch(x => warn('cards.refill_failed', { orderId: id, message: (x as Error).message }));   // portefeuille du programme vide : alimentation automatique depuis Bybit
+    if ((unfunded || isRetryable(e)) && Date.now() - (o.createdAtMs ?? 0) < (unfunded ? 45 : 15) * 60_000) { warn('cards.dispatch_retry', { orderId: id, code: (e as HttpError).code }); return; }   // le cron rejoue (même clé) pendant 15 min, puis l'ordre est remboursé
+    if (isDefinitive(e)) { const err = unfunded ? new CiError(503, 'rail_unfunded') : (e as HttpError); await finalize(id, false, { error: err.code }); throw err; }   // refus net : rien n'a été débité chez eux, on libère
     warn('cards.dispatch_unknown', { orderId: id, message: (e as Error).message });                  // état inconnu : on GARDE la réservation, le cron rejoue avec la même clé
   }
 }

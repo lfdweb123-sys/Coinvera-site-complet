@@ -1,0 +1,20 @@
+// Messages affichés pour les erreurs SMS / WhatsApp (jamais de code technique ni de nom de fournisseur).
+export const COMMS_ERR: Record<string, string> = {
+  consent_required: 'Ce contact n’a pas donné son accord : ajoutez-le à vos contacts en confirmant son consentement.',
+  destination_unsupported: 'L’envoi vers cette destination n’est pas disponible.',
+  invalid_message: 'Saisissez un message (1 600 caractères au maximum).',
+  invalid_phone: 'Numéro invalide : utilisez le format international, par exemple +22990000000.',
+  live_key_required: 'Une clé de production est nécessaire.',
+  number_unavailable: 'Ce numéro n’est plus disponible. Lancez une nouvelle recherche.',
+  numbers_unavailable: 'La recherche de numéros est momentanément indisponible.',
+  provider_unavailable: 'Le service est momentanément indisponible. Réessayez dans un instant.',
+  recipient_opted_out: 'Ce contact a demandé à ne plus recevoir de messages.',
+  sender_not_owned: 'Cet expéditeur ne fait pas partie de vos numéros.',
+  sms_unavailable: 'L’envoi de SMS n’est pas encore disponible.',
+  template_not_approved: 'Ce modèle n’est pas encore approuvé.',
+  template_refused: 'Le modèle a été refusé. Vérifiez son texte.',
+  whatsapp_sender_required: 'Vous n’avez pas encore de numéro WhatsApp : contactez le support pour l’activer.',
+  whatsapp_unavailable: 'La messagerie WhatsApp n’est pas encore disponible.',
+  window_closed: 'Plus de 24 heures depuis le dernier message de ce contact : envoyez un modèle approuvé.',
+  authorization_required: 'Confirmez d’abord que vous avez l’autorisation de revente.',
+};

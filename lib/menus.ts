@@ -4,6 +4,7 @@ import { db } from './firebase-admin';
 export const USER_GROUPS: { title: string; items: [string, string, string][] }[] = [
   { title: 'Vue d’ensemble', items: [['', 'Overview', 'dash'], ['/transactions', 'Transactions', 'tx'], ['/payments', 'Payment links', 'link'], ['/comptes-bancaires', 'Comptes bancaires', 'bal'], ['/compte-bloque', 'Compte bloqué', 'bal'], ['/mes-cartes', 'Mes cartes', 'pay'], ['/mes-numeros', 'Mes numéros', 'phone']] },
   { title: 'Trésorerie', items: [['/withdrawals', 'Crypto wallet', 'wd'], ['/retrait-momo', 'Retrait mobile money', 'wd'], ['/transferts', 'Transferts d’argent', 'send'], ['/cards', 'Virtuals cards standard', 'pay'], ['/carte-pro', 'Virtuals cards pro', 'pay'], ['/smspva', 'Vérification SMS', 'phone'], ['/numeros', 'Numéros WhatsApp et Telegram', 'phone'], ['/proxnum', 'Numéros virtuels · location', 'phone'], ['/esim', 'eSIM Pro', 'esim'], ['/balances', 'Balances', 'bal'], ['/reports', 'Reports', 'rep']] },
+  { title: 'Messagerie', items: [['/envoi-sms', 'SMS sortants', 'send'], ['/sms-recus', 'SMS entrants', 'bell'], ['/messagerie-whatsapp', 'Messagerie WhatsApp', 'phone'], ['/numeros-dedies', 'Numéros SMS', 'phone']] },
   { title: 'Encaisser', items: [['/activate', 'Activate', 'badge'], ['/api', 'API & developers', 'key'], ['/woocommerce', 'Plugins', 'shop'], ['/webhooks', 'Webhooks', 'hook'], ['/caisse', 'La caisse', 'caisse']] },
   { title: 'Compte', items: [['/settings', 'Settings & profile', 'set'], ['/support', 'Contact support', 'help']] }];
 export const LOCKED_MENUS = ['', '/settings', '/support'];

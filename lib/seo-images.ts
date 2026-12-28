@@ -3,6 +3,9 @@
 export type SeoImg = { alt: string; caption: string; name: string; related: string[] };
 const I = (name: string, alt: string, caption: string, related: string[]): SeoImg => ({ name, alt, caption, related });
 export const SEO_IMAGES: Record<string, SeoImg> = {
+  'sms-sortants': I('Envoi de SMS en ligne', 'Illustration d’un envoi de SMS : trois destinataires avec leur état livré ou en file et le coût total affiché', 'Le coût est affiché avant chaque envoi.', ['/sms-entrants', '/messagerie-whatsapp', '/docs']),
+  'sms-entrants': I('Réception de SMS en ligne', 'Illustration d’un téléphone qui reçoit un SMS d’un client sur un numéro dédié', 'Les SMS reçus sur votre numéro, lisibles en ligne.', ['/sms-sortants', '/messagerie-whatsapp', '/verification-sms']),
+  'messagerie-whatsapp': I('Messagerie WhatsApp', 'Illustration d’une conversation WhatsApp avec un modèle approuvé et un message lu', 'Conversations, modèles et statuts au même endroit.', ['/sms-sortants', '/sms-entrants', '/relances-whatsapp']),
   home: I('Passerelle de paiement Coinvera', 'Illustration d’une page de paiement Coinvera : montant de 49,90 $, carte Visa, authentification 3-D Secure validée et bouton Payer', 'Une page de paiement sécurisée pour vos clients, un solde que vous retirez en USDT.', ['/features', '/pricing', '/woocommerce', '/docs']),
   pricing: I('Tarifs Coinvera', 'Illustration du détail d’un paiement : montant encaissé, commission affichée et net crédité sur le solde', 'Une commission par paiement réussi, détaillée pour chaque transaction.', ['/features', '/woocommerce', '/couverture']),
   features: I('Fonctionnalités Coinvera', 'Illustration du tableau de bord Coinvera avec le montant encaissé, le solde, les retraits et un graphique', 'Paiements, soldes, retraits et webhooks réunis dans un seul tableau de bord.', ['/liens-de-paiement', '/pricing', '/transferts', '/comptes-bancaires', '/compte-bloque']),

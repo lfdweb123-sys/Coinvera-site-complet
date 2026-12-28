@@ -8,7 +8,7 @@ export const ENTRY_LABELS: Record<string, string> = {
   smspva_reserve: 'WhatsApp et SMS (montant réservé)', smspva_settle: 'WhatsApp et SMS (achat confirmé)', smspva_release: 'WhatsApp et SMS (montant remis sur le solde)', smspva_refund: 'WhatsApp et SMS remboursé',
   numbers_reserve: 'WhatsApp et telegram 1 (montant réservé)', numbers_settle: 'WhatsApp et telegram 1 (achat confirmé)', numbers_release: 'WhatsApp et telegram 1 (montant remis sur le solde)',
   proxnum_reserve: 'WhatsApp et telegram 2 (montant réservé)', proxnum_done: 'WhatsApp et telegram 2 (achat confirmé)', proxnum_release: 'WhatsApp et telegram 2 (montant remis sur le solde)', proxnum_refund: 'WhatsApp et telegram 2 remboursé',
-  esim_reserve: 'eSIM Pro (montant réservé)', esim_done: 'eSIM Pro (achat confirmé)', esim_release: 'eSIM Pro (montant remis sur le solde)', esim_refund: 'eSIM Pro remboursée',
+  esim_reserve: 'eSIM Pro (montant réservé)', esim_done: 'eSIM Pro (achat confirmé)', esim_release: 'eSIM Pro (montant remis sur le solde)', esim_refund: 'eSIM Pro remboursée', comms_reserve: 'Messagerie (montant réservé)', comms_done: 'Messagerie (envoi ou numéro facturé)', comms_release: 'Messagerie (montant remis sur le solde)', comms_refund: 'Messagerie remboursée', comms_renew: 'Numéro SMS (renouvellement)',
   purchase_activation: 'Activation du compte', whatsapp_message_billed: 'Message WhatsApp facturé',
 };
 /** Libellé lisible d'un type d'opération ; pour un type inconnu : le code en toutes lettres (« card_done » → « Card done »), jamais le code brut. */

@@ -1,11 +1,12 @@
 === Coinvera Donations ===
 Requires at least: 5.8
 Requires PHP: 7.4
-Stable tag: 1.2.2
+Stable tag: 1.2.3
 
 Dons et cagnottes par carte ou crypto via Coinvera, sur WordPress : seul ou avec WooCommerce.
 
 == Description ==
+* Au paiement, le client choisit sur la page Coinvera : carte bancaire, crypto-monnaie, ou une seconde option crypto (USDT, USDC, BNB, Solana, TON et autres).
 * Cagnottes avec objectif, date limite, montant minimum et montants suggérés.
 * Dons libres et dons anonymes, message du donateur, mur des donateurs.
 * Paiement par carte ou crypto hébergé par Coinvera : aucune donnée de carte ne transite par votre site.
@@ -27,6 +28,9 @@ Dons et cagnottes par carte ou crypto via Coinvera, sur WordPress : seul ou avec
 [coinvera_donors id="12" limit="10"] — derniers donateurs.
 
 == Changelog ==
+= 1.2.3 =
+* Au paiement, le client choisit sur la page Coinvera : carte bancaire, crypto-monnaie, ou une seconde option crypto (USDT, USDC, BNB, Solana, TON et autres).
+
 = 1.2.1 =
 Licence : le plugin indique son nom au serveur, pour que la désactivation d'un plugin ne libère pas le site tant qu'un autre plugin Coinvera l'utilise.
 

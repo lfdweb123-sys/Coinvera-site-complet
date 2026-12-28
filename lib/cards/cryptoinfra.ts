@@ -12,8 +12,8 @@ const RETRYABLE = ['card_issuing', 'provider_unavailable', 'rail_unfunded', 'car
 export const isRetryable = (e: unknown) => e instanceof CiError && RETRYABLE.includes(e.code);
 export const isDefinitive = (e: unknown) => e instanceof CiError && [400, 401, 403, 404, 409, 410, 422, 429, 503].includes(e.status);
 type Q = Record<string, string | number | undefined>;
-export async function ci(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, o: { query?: Q; body?: unknown; timeoutMs?: number } = {}): Promise<{ status: number; data: any }> {
-  const key = process.env.CRYPTOINFRA_API_KEY; if (!key) throw new HttpError(503, 'cards_not_configured');
+export async function ci(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, o: { query?: Q; body?: unknown; timeoutMs?: number; key?: string } = {}): Promise<{ status: number; data: any }> {
+  const key = o.key || process.env.CRYPTOINFRA_API_KEY; if (!key) throw new HttpError(503, 'cards_not_configured');
   const qs = Object.entries(o.query ?? {}).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)]);
   const url = (process.env.CRYPTOINFRA_BASE_URL ?? 'https://api.cryptoinfra.build') + path + (qs.length ? '?' + new URLSearchParams(qs).toString() : '');
   let r: Response;

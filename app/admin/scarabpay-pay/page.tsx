@@ -13,7 +13,8 @@ export default function AdminScarabPay() {
       {loading ? <p className="mut">Chargement…</p> : c && <div className="kv">
         <div><Ok v={c.liveKey} yes="Clé de production renseignée" no="Clé de production absente (SCARABPAY_API_KEY)" /></div>
         <div><Ok v={c.webhookSecret} yes="Secret du webhook renseigné" no="Secret du webhook absent (SCARABPAY_PAY_WEBHOOK_SECRET)" /></div>
-        <div>Moyens proposés au client : <b>{c.methods?.length ? c.methods.map((m: string) => m === 'card' ? 'Carte' : 'Crypto').join(' + ') : 'aucun'}</b> <span className="mut">(le client choisit)</span></div>
+        <div>Moyens proposés au client : <b>{c.methods?.length ? c.methods.map((m: string) => m === 'card' ? 'Carte' : m === 'crypto2' ? 'Crypto (autre option)' : 'Crypto').join(' + ') : 'aucun'}</b> <span className="mut">(le client choisit)</span></div>
+        {c.gatewayError && <div className="err">Crypto (autre option) indisponible : {c.gatewayError === 'no_key' ? 'aucune clé CryptoInfra configurée.' : c.gatewayError === 'cards_not_configured' ? 'la clé CryptoInfra est refusée.' : 'la clé CryptoInfra actuelle n’a pas accès à la passerelle de paiement.'} Il faut une clé créée sur merchant.cryptoinfra.net, dans la variable CRYPTOINFRA_GATEWAY_API_KEY.</div>}
         <div className="mut">Webhook à déclarer dans le projet de paiement : {c.webhookUrl}</div>
         <div>Dernier événement reçu : <b>{data.lastWebhook?.lastAt ? `${day(new Date(data.lastWebhook.lastAt).toISOString())} (${data.lastWebhook.lastEvent})` : 'aucun'}</b></div>
         <div>Dernière relecture planifiée : <b>{data.lastRead ? day(new Date(data.lastRead).toISOString()) : 'aucune'}</b></div></div>}

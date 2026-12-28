@@ -1,10 +1,10 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase-admin';
-import { createCollection, methodsFor, type Method } from '@/lib/collect';
+import { availableMethods, createCollection, type Method } from '@/lib/collect';
 import { ipOf, rateLimit } from '@/lib/ratelimit';
 import { info, error } from '@/lib/log';
-// Page de choix du moyen de paiement, présentée au client : carte (prestataire historique) ou crypto (ScarabPay). Le paiement n'est créé chez le prestataire QU'APRÈS ce choix.
+// Page de choix du moyen de paiement, présentée au client : carte (prestataire historique) ou crypto (ScarabPay ou CryptoInfra). Le paiement n'est créé chez le prestataire QU'APRÈS ce choix.
 // Un paiement n'a qu'un seul moyen : une fois créé, rouvrir la page renvoie vers le même (aucun double encaissement possible). Le choix passe par un lien (GET) et non un formulaire : le CSP « form-action 'self' » bloquerait la redirection vers la page du prestataire.
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 // Mise en page : feuille de style avec le jeton CSP de la requête (en-tête x-nonce posé par proxy.ts) : responsive, mode sombre selon l'appareil, aucune ressource tierce hormis les polices.
@@ -77,18 +77,18 @@ export async function GET(req: Request, { params }: { params: Promise<{ tx: stri
   if (d.status !== 'pending') return msgPage('Paiement expiré', 'Ce paiement n’est plus disponible. Revenez sur le site marchand pour en créer un nouveau.', nonce, 410);
   if (d.checkoutUrl) return NextResponse.redirect(String(d.checkoutUrl), 303);
   const createdMs = d.createdAt?.toMillis?.() ?? 0; if (createdMs && Date.now() - createdMs > MAX_AGE_MS) return msgPage('Paiement expiré', 'Ce paiement n’est plus disponible. Revenez sur le site marchand pour en créer un nouveau.', nonce, 410);
-  const amount = Number(d.amount) / 1e6, methods = methodsFor(d.mode, amount); const want = u.searchParams.get('method');
+  const amount = Number(d.amount) / 1e6, methods = await availableMethods(d.mode, amount); const want = u.searchParams.get('method');
   if (!methods.length) { error('pay.no_method', { transactionId: tx }); return msgPage('Paiement momentanément indisponible', 'Aucun moyen de paiement n’est disponible pour le moment. Réessayez dans quelques instants.', nonce, 503); }
-  const choice = (want === 'card' || want === 'crypto') && methods.includes(want) ? want : methods.length === 1 ? methods[0] : null;
+  const choice = methods.includes(want as Method) ? want as Method : methods.length === 1 ? methods[0] : null;
   if (!choice) {
     const m = (await db.doc(`merchants/${d.merchantId}`).get().catch(() => null))?.data(); const who = String(m?.company || m?.fullName || '').trim().slice(0, 80);
     return page(`<div class="card"><div class="sum">${who ? `<div class="to">Paiement à <b>${esc(who)}</b></div>` : '<div class="to">Montant à payer</div>'}<div class="amt">${esc(usd(amount))}</div><div class="ttl">${esc(d.title)}</div></div>
-<div class="body"><h1>Choisissez votre moyen de paiement</h1>${methods.includes('card') ? opt('?method=card', I.card, 'Carte bancaire', 'Visa ou Mastercard') : ''}${methods.includes('crypto') ? opt('?method=crypto', I.crypto, 'Crypto-monnaie', 'USDT, Bitcoin et autres cryptos') : ''}
+<div class="body"><h1>Choisissez votre moyen de paiement</h1>${methods.includes('card') ? opt('?method=card', I.card, 'Carte bancaire', 'Visa ou Mastercard') : ''}${methods.includes('crypto') ? opt('?method=crypto', I.crypto, 'Crypto-monnaie', 'USDT, Bitcoin et autres cryptos') : ''}${methods.includes('crypto2') ? opt('?method=crypto2', I.crypto, 'Crypto-monnaie (autre option)', 'USDT, USDC, BNB, Solana, TON et autres') : ''}
 <div class="note">${I.info}<span>Une fois le moyen choisi, il ne peut plus être changé pour ce paiement.</span></div></div></div>`, nonce);
   }
   try {
     const r = await start(tx, choice);
     if ('busy' in r) return msgPage('Paiement en préparation', 'Votre paiement se prépare. Patientez quelques secondes puis actualisez cette page.', nonce, 202);
     return NextResponse.redirect(r.url, 303);
-  } catch (e) { error('pay.choose_failed', { transactionId: tx, method: choice, message: (e as Error).message }); return msgPage('Paiement indisponible', 'Impossible de démarrer ce moyen de paiement. Essayez l’autre moyen ou réessayez dans quelques instants.', nonce, 502); }
+  } catch (e) { error('pay.choose_failed', { transactionId: tx, method: choice, message: (e as Error).message }); return msgPage('Paiement indisponible', 'Impossible de démarrer ce moyen de paiement. Essayez un autre moyen ou réessayez dans quelques instants.', nonce, 502); }
 }

@@ -1,11 +1,12 @@
 === Coinvera Tickets ===
 Requires at least: 5.8
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 
 Billetterie d'événements via Coinvera : jauge garantie sans surbooking, billets avec QR code, contrôle d'entrée sur téléphone.
 
 == Description ==
+* Au paiement, le client choisit sur la page Coinvera : carte bancaire, crypto-monnaie, ou une seconde option crypto (USDT, USDC, BNB, Solana, TON et autres).
 * Événements avec plusieurs types de billets, quotas, fenêtre de vente et jauge totale garantie (jamais dépassée, même avec des achats simultanés).
 * Réservation des places pendant le paiement, libérées automatiquement si le paiement n'aboutit pas.
 * Paiement par carte ou crypto hébergé par Coinvera : aucune donnée de carte ne transite par votre site.
@@ -25,5 +26,8 @@ Billetterie d'événements via Coinvera : jauge garantie sans surbooking, billet
 [coinvera_checkin event="12"] — contrôle d'entrée (équipe connectée).
 
 == Changelog ==
+= 1.0.2 =
+* Au paiement, le client choisit sur la page Coinvera : carte bancaire, crypto-monnaie, ou une seconde option crypto (USDT, USDC, BNB, Solana, TON et autres).
+
 = 1.0.0 =
 Première version.

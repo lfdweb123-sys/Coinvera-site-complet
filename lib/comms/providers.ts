@@ -15,8 +15,9 @@ async function http(url: string, init: RequestInit, provider: Provider): Promise
 }
 const basic = (u: string, p: string) => 'Basic ' + Buffer.from(`${u}:${p}`).toString('base64');
 // ───── Twilio ─────
-export function twilio(c: CommsConfig) {
-  const auth = basic(c.twilioSid, secretOf(c.twilioTokenEnc)), acct = `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(c.twilioSid)}`;
+export type SubAccount = { sid: string; tokenEnc: string };
+export function twilio(c: CommsConfig, sub?: SubAccount) {
+  const sid = sub?.sid ?? c.twilioSid, auth = basic(sid, secretOf(sub?.tokenEnc ?? c.twilioTokenEnc)), acct = `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(sid)}`;
   const get = (url: string) => http(url, { headers: { Authorization: auth } }, 'twilio');
   const form = (url: string, body: Record<string, string>) => http(url, { method: 'POST', headers: { Authorization: auth, 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(body).toString() }, 'twilio');
   const json = (url: string, body: unknown) => http(url, { method: 'POST', headers: { Authorization: auth, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, 'twilio');
@@ -51,6 +52,18 @@ export function twilio(c: CommsConfig) {
     owned: (phone: string) => get(`${acct}/IncomingPhoneNumbers.json?PhoneNumber=${encodeURIComponent(phone)}`),
     release: (sid: string) => http(`${acct}/IncomingPhoneNumbers/${encodeURIComponent(sid)}.json`, { method: 'DELETE', headers: { Authorization: auth } }, 'twilio'),
     send: (b: Record<string, string>) => form(`${acct}/Messages.json`, b),
+    message: (id: string) => get(`${acct}/Messages/${enc_(id)}.json`),
+    cancel: (id: string) => form(`${acct}/Messages/${enc_(id)}.json`, { Status: 'canceled' }),
+    media: (url: string) => fetch(url, { headers: { Authorization: auth }, signal: AbortSignal.timeout(20_000), cache: 'no-store' }),
+    // Envois programmés : ils passent par un service de messagerie, sans toucher à la réception propre à chaque numéro.
+    createService: (name: string) => form('https://messaging.twilio.com/v1/Services', { FriendlyName: name, UseInboundWebhookOnNumber: 'true' }),
+    addToService: (service: string, numberSid: string) => form(`https://messaging.twilio.com/v1/Services/${enc_(service)}/PhoneNumbers`, { PhoneNumberSid: numberSid }),
+    // WhatsApp en libre-service : un sous-compte par client, puis enregistrement de l'expéditeur.
+    createSubaccount: (name: string) => form('https://api.twilio.com/2010-04-01/Accounts.json', { FriendlyName: name }),
+    createSender: (b: unknown) => json('https://messaging.twilio.com/v2/Channels/Senders', b),
+    sender: (id: string) => get(`https://messaging.twilio.com/v2/Channels/Senders/${enc_(id)}`),
+    updateSender: (id: string, b: unknown) => json(`https://messaging.twilio.com/v2/Channels/Senders/${enc_(id)}`, b),
+    deleteSender: (id: string) => del(`https://messaging.twilio.com/v2/Channels/Senders/${enc_(id)}`),
     recent: (to: string) => get(`${acct}/Messages.json?To=${encodeURIComponent(to)}&PageSize=20`),
     createContent: (b: unknown) => json('https://content.twilio.com/v1/Content', b),
     submitTemplate: (sid: string, b: unknown) => json(`https://content.twilio.com/v1/Content/${encodeURIComponent(sid)}/ApprovalRequests/whatsapp`, b),
@@ -68,6 +81,9 @@ export function clicksend(c: CommsConfig) {
     search: (country: string) => call('GET', `/numbers/search/${country}?limit=20`),
     buy: (number: string, registration?: Record<string, string>) => call('POST', `/numbers/buy/${encodeURIComponent(number)}`, { dedicated_number: number, type: 'sms', ...(registration ? { registration_data: registration } : {}) }),
     owned: () => call('GET', '/numbers?limit=100'),
+    cancel: (messageId: string) => call('PUT', `/sms/${encodeURIComponent(messageId)}/cancel`),
+    mmsPrice: (media_file: string, messages: unknown[]) => call('POST', '/mms/price', { media_file, messages }),
+    mmsSend: (media_file: string, messages: unknown[]) => call('POST', '/mms/send', { media_file, messages }),
     inboundRule: (url: string, number: string) => call('POST', '/automations/sms/inbound', { dedicated_number: number, rule_name: `Coinvera ${number}`, message_search_type: 0, message_search_term: '', action: 'URL', action_address: url, enabled: 1, webhook_type: 'post' }),
     receiptRule: (url: string) => call('POST', '/automations/sms/receipts', { rule_name: 'Coinvera receipts', match_type: 0, action: 'URL', action_address: url, enabled: 1 }),
     inboundRules: () => call('GET', '/automations/sms/inbound'),

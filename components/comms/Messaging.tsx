@@ -1,38 +1,51 @@
 'use client';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { api, msg, useData } from '@/lib/client';
+import { api, downloadFile, msg, useData } from '@/lib/client';
+import { Whatsapp } from '@/components/comms/Whatsapp';
+import { Rates } from '@/components/comms/Rates';
 import { useConfirm } from '@/components/Confirm';
 import { Empty, PageHead, Stat } from '@/components/Bits';
 import { Err } from '@/components/Wizard';
 import { Send, CheckCheck, XCircle, Inbox } from 'lucide-react';
 export const money = (units: number) => `${(units / 1e6).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })} $`;
 export const newId = () => (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.round(Math.random() * 1e12)}`);
-const STATUS: Record<string, [string, string]> = { sending: ['info', 'Envoi'], review: ['warn', 'Vérification'], queued: ['info', 'En file'], sent: ['info', 'Envoyé'], delivered: ['ok', 'Livré'], read: ['ok', 'Lu'], undelivered: ['bad', 'Non livré'], failed: ['bad', 'Échoué'], received: ['ok', 'Reçu'] };
+const STATUS: Record<string, [string, string]> = { sending: ['info', 'Envoi'], review: ['warn', 'Vérification'], scheduled: ['info', 'Programmé'], canceled: ['info', 'Annulé'], queued: ['info', 'En file'], sent: ['info', 'Envoyé'], delivered: ['ok', 'Livré'], read: ['ok', 'Lu'], undelivered: ['bad', 'Non livré'], failed: ['bad', 'Échoué'], received: ['ok', 'Reçu'] };
 export const State = ({ s }: { s: string }) => { const [c, t] = STATUS[s] ?? ['info', s]; return <span className={'badge ' + c}>{t}</span>; };
 const when = (ms: number) => new Date(ms).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
 const split = (s: string) => s.split(/[\n,;]+/).map(x => x.replace(/[\s().-]/g, '')).filter(Boolean);
 type Channel = 'sms' | 'whatsapp';
 
+/** Les photos sont réduites pour tenir dans la limite d'un envoi. */
+async function shrinkMedia(file: File): Promise<File> {
+  if (!['image/jpeg', 'image/png'].includes(file.type) || file.size < 600_000) return file;
+  const img = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(img.width, img.height)), cv = document.createElement('canvas');
+  cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext('2d')!.drawImage(img, 0, 0, cv.width, cv.height);
+  const blob = await new Promise<Blob | null>(r => cv.toBlob(r, 'image/jpeg', 0.8));
+  return blob ? new File([blob], 'photo.jpg', { type: 'image/jpeg' }) : file;
+}
 /** Formulaire d'envoi : prix calculé avant envoi, confirmation, identifiant de demande pour ne jamais envoyer deux fois. */
 export function Composer({ channel, numbers, defaultSender, templates, to0, onSent }: { channel: Channel; numbers: any[]; defaultSender: boolean; templates?: any[]; to0?: string; onSent: () => void }) {
   const confirm = useConfirm();
-  const [to, setTo] = useState(to0 ?? ''), [body, setBody] = useState(''), [from, setFrom] = useState(''), [tpl, setTpl] = useState(''), [req, setReq] = useState(newId);
+  const [file, setFile] = useState<File | null>(null), [when_, setWhen] = useState(''), [to, setTo] = useState(to0 ?? ''), [body, setBody] = useState(''), [from, setFrom] = useState(''), [tpl, setTpl] = useState(''), [req, setReq] = useState(newId);
   const [e, setE] = useState(''), [ok, setOk] = useState(''), [busy, setBusy] = useState(false);
   const senders = numbers.filter(n => n.status === 'active' && (channel === 'sms' ? n.sms : n.whatsapp)), list = split(to);
   const sender = from || (channel === 'sms' && defaultSender ? '' : senders[0]?.number ?? '');
   const change = () => { setE(''); setOk(''); setReq(newId()); };
   const send = async () => {
     setE(''); setOk(''); setBusy(true);
-    const payload = { channel, to: list, body, from: sender || undefined, templateId: tpl || undefined };
     try {
+      let mediaUrl: string | undefined;
+      if (file && !tpl) { const f = new FormData(); f.set('file', await shrinkMedia(file)); mediaUrl = (await api('/api/comms/media', { method: 'POST', body: f })).url; }
+      const sendAt = channel === 'sms' && when_ ? new Date(when_).getTime() : undefined;
+      const payload = { channel, to: list, body, from: sender || undefined, templateId: tpl || undefined, mediaUrl, sendAt };
       const q = await api('/api/comms/messages', { method: 'POST', body: JSON.stringify({ action: 'quote', ...payload }) });
       if (!q.count) { setE(msg({ message: q.errors[0]?.error })); setBusy(false); return; }
       const skipped = q.errors.length ? ` ${q.errors.length} destinataire(s) ignoré(s).` : '';
       if (await confirm({ title: 'Confirmer l’envoi ?', message: `${q.count} destinataire(s), coût : ${money(q.totalUnits)}${channel === 'sms' && q.segments > 1 ? ` (${q.segments} SMS par destinataire)` : ''}.${skipped}`, confirmLabel: 'Envoyer' })) {
         const r = await api('/api/comms/messages', { method: 'POST', body: JSON.stringify({ action: 'send', ...payload, requestId: req, maxUnits: q.totalUnits }) });
         const bad = r.results.filter((x: any) => x.status === 'failed').length;
-        setOk(`${r.results.length - bad} message(s) transmis${bad ? `, ${bad} échec(s) non facturé(s)` : ''}.`); setBody(''); setReq(newId()); onSent();
+        setOk(`${r.results.length - bad} message(s) transmis${bad ? `, ${bad} échec(s) non facturé(s)` : ''}.`); setBody(''); setFile(null); setWhen(''); setReq(newId()); onSent();
       }
     } catch (x: any) { setE(msg(x)); if (x?.status && x.status < 500) setReq(newId()); }
     setBusy(false);
@@ -44,26 +57,32 @@ export function Composer({ channel, numbers, defaultSender, templates, to0, onSe
       {!senders.length && !(channel === 'sms' && defaultSender) && <option value="">Aucun numéro</option>}</select></div>
     {channel === 'whatsapp' && <div><label htmlFor="cm-tpl">Modèle</label><select id="cm-tpl" className="in" value={tpl} onChange={x => { setTpl(x.target.value); change(); }}><option value="">Message libre (dans les 24 h après un message du contact)</option>{(templates ?? []).filter(t => t.status === 'approved').map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>}
     {!tpl && <div><label htmlFor="cm-body">Message</label><textarea id="cm-body" className="in" rows={4} maxLength={1600} value={body} onChange={x => { setBody(x.target.value); change(); }} /><small className="mut">{body.length}/1600 caractères</small></div>}
+    {!tpl && <div><label htmlFor="cm-file">Joindre une image ou un fichier (facultatif)</label><input id="cm-file" key={req.slice(0, 1) + (file ? 'f' : 'e')} className="in" type="file" accept="image/jpeg,image/png,image/gif,application/pdf,audio/ogg,audio/mpeg,video/mp4,text/vcard" onChange={x => { setFile(x.target.files?.[0] ?? null); change(); }} /></div>}
+    {channel === 'sms' && <div><label htmlFor="cm-when">Programmer l’envoi (facultatif)</label><input id="cm-when" className="in" type="datetime-local" value={when_} onChange={x => { setWhen(x.target.value); change(); }} /></div>}
     <Err m={e} />{ok && <p className="okm" role="status">{ok}</p>}
-    <button className="btn p" disabled={busy || !list.length || (!body.trim() && !tpl)} onClick={send}>{busy ? 'Patientez…' : 'Voir le prix et envoyer'}</button>
+    <button className="btn p" disabled={busy || !list.length || (!body.trim() && !tpl && !file)} onClick={send}>{busy ? 'Patientez…' : 'Voir le prix et envoyer'}</button>
   </section>;
 }
 
 export function History({ channel, dir, reloadKey, onReply }: { channel: Channel; dir?: 'in' | 'out'; reloadKey: number; onReply?: (to: string) => void }) {
-  const [q, setQ] = useState(''), [page, setPage] = useState(1);
+  const [q, setQ] = useState(''), [page, setPage] = useState(1), [err, setErr] = useState('');
+  const confirm = useConfirm();
   const d = useData(`/api/comms/messages?channel=${channel}${dir ? `&dir=${dir}` : ''}&page=${page}&q=${encodeURIComponent(q)}&k=${reloadKey}`);
+  const cancel = async (id: string) => { if (!(await confirm({ title: 'Annuler cet envoi ?', message: 'Le message ne partira pas et son prix sera remboursé.', confirmLabel: 'Annuler', danger: true }))) return; setErr(''); try { await api(`/api/comms/messages?id=${encodeURIComponent(id)}`, { method: 'DELETE' }); d.reload(); } catch (x) { setErr(msg(x)); } };
   const items: any[] = d.data?.items ?? [], s = d.data?.stats, pages = Math.max(1, Math.ceil((d.data?.total ?? 0) / 20));
   return <>
     {s && <div className="mn-stats cb-stats">{dir === 'in' ? <Stat icon={Inbox} label="Messages reçus" value={String(s.received)} /> : <><Stat icon={Send} label="Envoyés" value={String(s.sent)} /><Stat icon={CheckCheck} label="Livrés" value={String(s.delivered)} /><Stat icon={XCircle} label="Échecs" value={String(s.failed)} /></>}</div>}
     <section className="card cb-form" aria-labelledby="cm-h"><h2 id="cm-h">{dir === 'in' ? 'Boîte de réception' : dir === 'out' ? 'Historique' : 'Conversations'}</h2>
       <input className="in" placeholder="Rechercher un numéro ou un texte" aria-label="Rechercher" value={q} onChange={x => { setQ(x.target.value); setPage(1); }} />
-      <Err m={d.error} />
+      <Err m={err || d.error} />
       {!items.length && !d.loading && <Empty title="Aucun message" />}
       {items.map(m => <article key={m.id} style={{ borderTop: '1px solid var(--line)', paddingTop: 10 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}><b>{m.dir === 'in' ? 'De ' : 'À '}{m.peer}</b><State s={m.status} /></div>
-        <p style={{ margin: '6px 0', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{m.body || 'Modèle'}</p>
-        <small className="mut">{when(m.createdAtMs)}{m.dir === 'in' ? ` · reçu sur ${m.to}` : m.priceUnits ? ` · ${money(m.priceUnits)}` : ''}</small>
+        <p style={{ margin: '6px 0', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{m.body || (m.attached || m.media ? 'Fichier joint' : 'Modèle')}</p>
+        {Array.from({ length: m.media ?? 0 }, (_, i) => <button key={i} className="btn sm" style={{ marginRight: 6 }} onClick={() => downloadFile(`/api/comms/media?id=${m.id}&i=${i}`).catch(x => setErr(msg(x)))}>Fichier {i + 1}</button>)}
+        <small className="mut">{m.status === 'scheduled' && m.sendAt ? `Prévu le ${when(m.sendAt)} · ` : ''}{when(m.createdAtMs)}{m.dir === 'in' ? ` · reçu sur ${m.to}` : m.priceUnits ? ` · ${money(m.priceUnits)}` : ''}</small>
         {onReply && m.dir === 'in' && <button className="btn sm" style={{ marginLeft: 8 }} onClick={() => onReply(m.peer)}>Répondre</button>}
+        {m.status === 'scheduled' && <button className="btn sm d" style={{ marginLeft: 8 }} onClick={() => cancel(m.id)}>Annuler</button>}
       </article>)}
       {pages > 1 && <div className="pager"><span>Page {page}/{pages}</span><span style={{ display: 'flex', gap: 6 }}><button className="btn sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Précédent</button><button className="btn sm" disabled={page >= pages} onClick={() => setPage(page + 1)}>Suivant</button></span></div>}
     </section></>;
@@ -111,6 +130,7 @@ export function MessagingPage({ view }: { view: 'send' | 'inbox' | 'whatsapp' })
   const tpl = useData('/api/comms/templates');
   if (d.error && !d.data) return <><PageHead title={title} /><p className="err" role="alert">{d.error}</p></>;
   return <div className="stack"><PageHead title={title} sub={sub} />
+    {view === 'whatsapp' && <Whatsapp onChange={d.reload} />}
     {d.data && !on && <section className="card"><Empty title="Bientôt disponible" hint="Ce service n’est pas encore ouvert." /></section>}
     {on && <>
       {view === 'inbox' && !d.data.numbers.some((n: any) => n.status === 'active' && n.inbound) && <section className="card"><Empty title="Aucun numéro de réception"><Link className="btn" href="/dashboard/numeros-dedies">Choisir un numéro</Link></Empty></section>}
@@ -118,6 +138,7 @@ export function MessagingPage({ view }: { view: 'send' | 'inbox' | 'whatsapp' })
       <History channel={channel} dir={view === 'send' ? 'out' : view === 'inbox' ? 'in' : undefined} reloadKey={k} onReply={to => { setReply(to); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
       {view === 'send' && <Contacts />}
       {view === 'whatsapp' && <><Contacts /><Templates /></>}
+      {view !== 'inbox' && <Rates channel={channel} />}
       {view !== 'whatsapp' && <p className="mut">Pour automatiser : <Link href="/dashboard/api">vos clés API</Link> et vos <Link href="/dashboard/webhooks">webhooks</Link> (événements <code>sms.status</code> et <code>sms.received</code>).</p>}
     </>}
   </div>;

@@ -4,7 +4,7 @@ import { verifyApiRequest } from '@/lib/apikey';
 import { db } from '@/lib/firebase-admin';
 import { sendMessage } from '@/lib/comms/sms';
 // API développeur SMS (mêmes en-têtes signés que le reste de l'API v1). Clés de production uniquement : un envoi est réel et facturé.
-const Body = z.object({ to: z.string().min(6).max(24), body: z.string().min(1).max(1600), from: z.string().max(20).optional(), requestId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/) });
+const Body = z.object({ to: z.string().min(6).max(24), body: z.string().min(1).max(1600), from: z.string().max(20).optional(), requestId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/), mediaUrl: z.string().url().max(1000).startsWith('https://').optional(), sendAt: z.number().int().positive().optional() });
 export async function POST(req: Request) {
   try { const raw = await req.text(); const k = await verifyApiRequest(req, raw); if (k.mode !== 'live') throw new HttpError(403, 'live_key_required');
     const r = await sendMessage(k.merchantId, 'sms', Body.parse(JSON.parse(raw)));

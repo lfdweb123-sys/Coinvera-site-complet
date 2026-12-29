@@ -6,9 +6,13 @@ export type CommsConfig = {
   twilioOn: boolean; twilioSid: string; twilioTokenEnc: string; defaultSender: string;
   clicksendOn: boolean; clicksendUser: string; clicksendKeyEnc: string; clicksendAuthorized: boolean;
   marginBps: number; minMarginUsd: number; numberMarginBps: number; waSessionUsd: number; waTemplateUsd: number; graceDays: number; hookKey: string; complianceEmail: string;
+  mmsUsd: number; waAppId: string; waConfigId: string; waSolutionId: string; messagingServiceSid: string;
+  /** Règles par pays de destination : marge propre, fournisseur imposé ou envoi fermé. */
+  countryRules: Record<string, { marginBps?: number; provider?: 'twilio' | 'clicksend' | ''; off?: boolean }>;
 };
 export const COMMS_DEFAULTS: CommsConfig = { twilioOn: false, twilioSid: '', twilioTokenEnc: '', defaultSender: '', clicksendOn: false, clicksendUser: '', clicksendKeyEnc: '', clicksendAuthorized: false,
-  marginBps: 3000, minMarginUsd: 0.01, numberMarginBps: 3000, waSessionUsd: 0, waTemplateUsd: 0, graceDays: 7, hookKey: '', complianceEmail: '' };
+  marginBps: 3000, minMarginUsd: 0.01, numberMarginBps: 3000, waSessionUsd: 0, waTemplateUsd: 0, graceDays: 7, hookKey: '', complianceEmail: '',
+  mmsUsd: 0, waAppId: '', waConfigId: '', waSolutionId: '', messagingServiceSid: '', countryRules: {} };
 export const commsRef = () => db.doc('comms_settings/config');
 export async function commsConfig(): Promise<CommsConfig> { return { ...COMMS_DEFAULTS, ...((await commsRef().get()).data() ?? {}) }; }
 export async function hookKey() { const c = await commsConfig(); if (c.hookKey) return c.hookKey; const k = crypto.randomBytes(24).toString('hex'); await commsRef().set({ hookKey: k }, { merge: true }); return k; }

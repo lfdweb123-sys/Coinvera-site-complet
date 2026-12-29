@@ -11,6 +11,8 @@ import { CommsConfig, clicksendReady, commsConfig, hookKey, twilioReady } from '
 import { clicksend, Provider, ProviderError, twilio } from './providers';
 import { finish, reserve } from './money';
 import { sellUnits } from './pricing';
+import { purgeMedia } from './media';
+import { purgeEvents } from './events';
 import { dossierRef, refreshDossier, regulations } from './compliance';
 export const MONTH = 30 * 86_400_000;
 export const numRef = (id: string) => db.doc(`comms_numbers/${id}`);
@@ -183,5 +185,6 @@ export async function sweepNumbers(now = Date.now()) {
       else if (now - n.nextAt > c.graceDays * 86_400_000) { await releaseNumber(n.merchantId, d.id); out.released++; await notify(n.merchantId, 'Numéro résilié', `Le numéro ${n.number} a été résilié faute de renouvellement.`); }
     } catch (e) { warn('comms.number_sweep_failed', { id: d.id, message: (e as Error).message }); }
   }
+  await purgeMedia(now).catch(() => {}); await purgeEvents(now).catch(() => {});
   return out;
 }

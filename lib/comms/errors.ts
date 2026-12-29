@@ -22,5 +22,11 @@ export const COMMS_ERR: Record<string, string> = {
   dossier_locked: 'Ce dossier est déjà envoyé : il ne peut plus être modifié.',
   invalid_file: 'Fichier non accepté : envoyez une image JPEG ou PNG, ou un PDF, de 4 Mo au maximum.',
   registration_required: 'Ce numéro demande des informations sur votre entreprise : remplissez le formulaire.',
+  media_unavailable: 'L’envoi de fichiers n’est pas disponible pour ce numéro ou cette destination.',
+  invalid_schedule: 'Choisissez une date entre 20 minutes et 35 jours à partir de maintenant.',
+  schedule_unavailable: 'La programmation n’est pas disponible avec cet expéditeur.',
+  not_cancellable: 'Cet envoi ne peut plus être annulé.',
+  whatsapp_refused: 'La connexion de ce numéro a été refusée. Vérifiez qu’il n’est pas déjà utilisé sur WhatsApp et que le nom correspond à votre entreprise.',
+  whatsapp_account_mismatch: 'Utilisez le même compte WhatsApp professionnel que pour votre premier numéro.',
   authorization_required: 'Confirmez d’abord que vous avez l’autorisation de revente.',
 };

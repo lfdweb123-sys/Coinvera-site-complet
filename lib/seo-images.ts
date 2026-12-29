@@ -3,6 +3,8 @@
 export type SeoImg = { alt: string; caption: string; name: string; related: string[] };
 const I = (name: string, alt: string, caption: string, related: string[]): SeoImg => ({ name, alt, caption, related });
 export const SEO_IMAGES: Record<string, SeoImg> = {
+  'nom-de-domaine': I('Achat de nom de domaine', 'Illustration d’une recherche de nom de domaine avec les extensions disponibles ou indisponibles', 'Disponibilité et prix vérifiés au moment de la recherche.', ['/email-professionnel', '/liens-de-paiement', '/docs']),
+  'email-professionnel': I('E-mail professionnel', 'Illustration d’une boîte de réception professionnelle à un nom de domaine', 'Vos adresses et votre webmail au même endroit.', ['/nom-de-domaine', '/messagerie-whatsapp', '/sms-sortants']),
   'sms-sortants': I('Envoi de SMS en ligne', 'Illustration d’un envoi de SMS : trois destinataires avec leur état livré ou en file et le coût total affiché', 'Le coût est affiché avant chaque envoi.', ['/sms-entrants', '/messagerie-whatsapp', '/docs']),
   'sms-entrants': I('Réception de SMS en ligne', 'Illustration d’un téléphone qui reçoit un SMS d’un client sur un numéro dédié', 'Les SMS reçus sur votre numéro, lisibles en ligne.', ['/sms-sortants', '/messagerie-whatsapp', '/verification-sms']),
   'messagerie-whatsapp': I('Messagerie WhatsApp', 'Illustration d’une conversation WhatsApp avec un modèle approuvé et un message lu', 'Conversations, modèles et statuts au même endroit.', ['/sms-sortants', '/sms-entrants', '/relances-whatsapp']),

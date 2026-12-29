@@ -40,9 +40,9 @@ describe('achat de domaine', () => {
     expect(prov.calls.some(c => c.includes('auto-renewal/disable'))).toBe(true);
   });
   it('refus certain : remboursé', async () => { prov.order = async () => { throw new HostError(422, 'no'); }; expect(await buy()).toEqual({ status: 'failed' }); expect(bal).toMatchObject({ available: 100_000_000, hosting_reserved: 0 }); });
-  it('paiement en attente ou réponse perdue : montant gardé, vérification manuelle', async () => {
-    prov.order = async () => ({ _accepted: true, status: 'payment_initiated' }); expect(await buy()).toEqual({ status: 'manual' }); expect(bal.hosting_reserved).toBe(price);
-    for (const k of Object.keys(store)) delete store[k]; bal.available = 100_000_000; bal.hosting_reserved = 0; prov.order = async () => { throw new HostUnknown('x'); }; expect(await buy()).toEqual({ status: 'manual' }); expect(bal.hosting_reserved).toBe(price);
+  it('paiement en attente ou réponse perdue : montant gardé, suivi automatique', async () => {
+    prov.order = async () => ({ _accepted: true, status: 'payment_initiated' }); expect(await buy()).toEqual({ status: 'waiting' }); expect(bal.hosting_reserved).toBe(price);
+    for (const k of Object.keys(store)) delete store[k]; bal.available = 100_000_000; bal.hosting_reserved = 0; prov.order = async () => { throw new HostUnknown('x'); }; expect(await buy()).toEqual({ status: 'waiting' }); expect(bal.hosting_reserved).toBe(price);
   });
   it('solde insuffisant : rien n’est commandé', async () => { bal.available = 1; await expect(buy()).rejects.toMatchObject({ code: 'insufficient_balance' }); expect(prov.calls).not.toContain('POST /api/domains/v1/portfolio'); });
   it('un autre client ne peut ni voir, ni racheter, ni rattacher ce domaine', async () => {

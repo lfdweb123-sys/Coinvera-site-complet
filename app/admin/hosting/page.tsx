@@ -38,12 +38,13 @@ export default function AdminHosting() {
       <div><label htmlFor="nd">Rappels avant expiration (jours)</label><input id="nd" className="in" value={f.notifyDays} onChange={v => set('notifyDays', v.target.value)} /></div>
     </section>
     <section className="card cb-form"><h2>Offres e-mail proposées</h2>
+      <p className="mut">Sans aucune case cochée, toutes les offres du catalogue sont proposées.</p>
       {!x.catalog.length && <p className="mut">Les offres apparaissent ici après connexion.</p>}
       {x.catalog.map((c: any) => <div key={c.itemId} style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
         <label style={{ display: 'flex', gap: 8 }}><input type="checkbox" checked={!!plan(c.itemId)} onChange={v => set('plans', v.target.checked ? [...f.plans, { itemId: c.itemId, label: 'E-mail professionnel' }] : f.plans.filter((p: any) => p.itemId !== c.itemId))} /> <span>{c.name} : {(c.cents / 100).toFixed(2)} $ puis {(c.renewCents / 100).toFixed(2)} $<br /><small className="mut">{c.itemId}</small></span></label>
         {plan(c.itemId) && <input className="in" aria-label="Nom affiché aux clients" value={plan(c.itemId).label} onChange={v => set('plans', f.plans.map((p: any) => (p.itemId === c.itemId ? { ...p, label: v.target.value } : p)))} />}
       </div>)}
-      {area('mailDns', 'Enregistrements DNS des e-mails (copiés depuis Hostinger, une ligne : type;nom;valeur;ttl)', 'MX;@;10 …;3600')}
+      {area('mailDns', 'Enregistrements DNS des e-mails (valeurs officielles Hostinger déjà remplies, une ligne : type;nom;valeur;ttl)', 'MX;@;10 …;3600')}
       {area('mailSettings', 'Réglages IMAP et SMTP affichés aux clients (seulement s’ils sont confirmés)', '')}
       <button className="btn p" onClick={save}>Enregistrer</button>
     </section>
@@ -51,7 +52,7 @@ export default function AdminHosting() {
       {x.unlinked.map((p: any) => <div key={p.id}><b>Offre à rattacher : {p.domain}</b><select className="in" value={link[p.id] ?? ''} onChange={v => setLink({ ...link, [p.id]: v.target.value })}><option value="">Choisir la commande</option>{x.freeMailOrders.map((o: any) => <option key={o.id} value={o.id}>{o.domain || o.id} ({o.status})</option>)}</select><button className="btn sm" disabled={!link[p.id]} onClick={() => act({ action: 'link', id: p.id, mailOrderId: link[p.id] })}>Rattacher</button></div>)}
       {x.orders.map((o: any) => <div key={o.id} style={{ borderTop: '1px solid var(--line)', paddingTop: 8, overflowWrap: 'anywhere' }}>
         <b>{o.domain}</b> · {o.kind} · {o.status}<br /><small className="mut">{new Date(o.createdAtMs).toLocaleString('fr-FR')} · vendu {money(o.priceUnits)} · coût {money(o.costUnits)} · {o.merchantId}{o.error ? ` · ${o.error}` : ''}</small>
-        {o.status === 'manual' && <div style={{ display: 'flex', gap: 8, marginTop: 6 }}><button className="btn sm" onClick={() => act({ action: 'confirm', id: o.id }, 'Valider cette commande ?')}>Valider</button><button className="btn sm d" onClick={() => act({ action: 'refund', id: o.id }, 'Rembourser le client ?')}>Rembourser</button></div>}
+        {['manual', 'waiting'].includes(o.status) && <div style={{ display: 'flex', gap: 8, marginTop: 6 }}><button className="btn sm" onClick={() => act({ action: 'confirm', id: o.id }, 'Valider cette commande ?')}>Valider</button><button className="btn sm d" onClick={() => act({ action: 'refund', id: o.id }, 'Rembourser le client ?')}>Rembourser</button></div>}
       </div>)}
       {!x.orders.length && <p className="mut">Aucune commande.</p>}
     </section>

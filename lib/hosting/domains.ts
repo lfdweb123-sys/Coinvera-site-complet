@@ -14,39 +14,45 @@ export const orderRef = (id: string) => db.doc(`hosting_orders/${id}`);
 export const domainRef = (d: string) => db.doc(`hosting_domains/${d}`);
 export const DOMAIN = /^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/;
 /** Identifiant de prix du catalogue pour un an, au format documenté par le fournisseur. Absent du catalogue = extension non proposée. */
-const itemIdOf = (tld: string) => `hostingercom-domain-${tld.replace(/\./g, '')}-usd-1y`;
+const itemIdOf = (tld: string, years = 1) => `hostingercom-domain-${tld.replace(/\./g, '')}-usd-${years}y`;
+const YEARS = [1, 2, 3, 5, 10];
 export async function ready() { const c = await hostingConfig(); if (!hostingReady(c)) throw new HttpError(503, 'hosting_unavailable'); return c; }
 
-export async function search(name: string, c: HostingConfig) {
-  const res = (await host('POST', '/api/domains/v1/availability', { domain: name, tlds: c.tlds, with_alternatives: false })) as { domain: string; is_available: boolean; is_premium: boolean; restriction: string | null }[];
+export async function search(name: string, c: HostingConfig, typed = '') {
+  const tlds = [...new Set([...(typed ? [typed] : []), ...c.tlds])];
+  const res = (await host('POST', '/api/domains/v1/availability', { domain: name, tlds, with_alternatives: false })) as { domain: string; is_available: boolean; is_premium: boolean; restriction: string | null }[];
   await catalog();
   return Promise.all(res.map(async r => {
-    const tld = r.domain.slice(r.domain.indexOf('.') + 1), item = await priceItem(itemIdOf(tld));
-    const ok = r.is_available && !r.is_premium && !r.restriction && !!item;
-    return { domain: r.domain, available: ok, priceUnits: ok ? hostingPrice(item!.first_period_price, c).priceUnits : 0, renewUnits: ok ? hostingPrice(item!.price, c).priceUnits : 0 };
+    const tld = r.domain.slice(r.domain.indexOf('.') + 1), free = r.is_available && !r.is_premium && !r.restriction;
+    // Toutes les durées vendues par le fournisseur sont proposées.
+    const years = free ? (await Promise.all(YEARS.map(async n => { const i = await priceItem(itemIdOf(tld, n)); return i ? { years: n, priceUnits: hostingPrice(i.first_period_price, c).priceUnits, renewUnits: hostingPrice(i.price, c).priceUnits } : null; }))).filter((x): x is NonNullable<typeof x> => !!x) : [];
+    return { domain: r.domain, available: years.length > 0, priceUnits: years[0]?.priceUnits ?? 0, renewUnits: years[0]?.renewUnits ?? 0, years };
   }));
 }
-
+/** Autres noms proches, proposés par le fournisseur. */
+export async function suggestions(domain: string) {
+  const r = await host('POST', '/api/domains/v1/availability/alternatives-from-domain', { domain, limit: 10 });
+  return (Array.isArray(r) ? r : []).map(String).filter(d => DOMAIN.test(d));
+}
 export type Owner = { firstName: string; lastName: string; email: string; dial: string; phone: string; address: string; city: string; state: string; zip: string; country: string; organization: boolean };
 const OK = ['completed'], KO = ['failed', 'cancelled', 'refunded', 'fraud_refund'];
-/** Commande payante : succès confirmé → débit ; refus certain → retour ; tout le reste (202, en attente, réseau) → montant gardé et vérification manuelle. */
-export async function settle(id: string, run: () => Promise<any>): Promise<'done' | 'failed' | 'manual'> {
+/** Commande payante : succès confirmé → débit ; refus certain → retour ; tout le reste (202, en attente, réseau) → montant gardé, puis suivi automatique. */
+export async function settle(id: string, run: () => Promise<any>): Promise<'done' | 'failed' | 'waiting'> {
   const ref = orderRef(id); let r: any;
   try { r = await run(); }
   catch (e) {
     if (e instanceof HostError) { await wallet.finish(id, ref, false, { status: 'failed', error: e.detail.slice(0, 300) }); return 'failed'; }
-    return manual(id, (e as Error).message);
+    return waiting(id, (e as Error).message);
   }
   const status = String(r?.status ?? '');
   if (!r?._accepted && OK.includes(status)) { await wallet.finish(id, ref, true, { status: 'done', providerOrderId: r.id ?? null, subscriptionId: r.subscription_id ?? null, providerTotalCents: r.total ?? null }); return 'done'; }
   if (KO.includes(status)) { await wallet.finish(id, ref, false, { status: 'failed', error: status }); return 'failed'; }
   await ref.set({ subscriptionId: r?.subscription_id ?? null, providerOrderId: r?.id ?? null }, { merge: true });
-  return manual(id, status || 'accepted');
+  return waiting(id, status || 'accepted');
 }
-async function manual(id: string, why: string): Promise<'manual'> {
-  await orderRef(id).set({ status: 'manual', error: why.slice(0, 300) }, { merge: true });
-  await alertAdmins('Domaines : commande à vérifier', ['Le paiement chez le fournisseur n’est pas confirmé. Vérifiez dans son espace, puis validez ou remboursez depuis l’admin.'], [['Commande', id], ['Raison', why.slice(0, 120)]]);
-  return 'manual';
+async function waiting(id: string, why: string): Promise<'waiting'> {
+  await orderRef(id).set({ status: 'waiting', error: why.slice(0, 300) }, { merge: true });
+  return 'waiting';
 }
 /** Aucun renouvellement chez le fournisseur sans que le client ait payé : on coupe son renouvellement automatique. */
 export async function stopAutoRenew(subscriptionId?: string | null) {
@@ -55,15 +61,22 @@ export async function stopAutoRenew(subscriptionId?: string | null) {
   catch { await alertAdmins('Renouvellement automatique à couper', ['Coupez-le dans l’espace du fournisseur.'], [['Abonnement', subscriptionId]]); }
 }
 
-export async function buyDomain(uid: string, b: { domain: string; requestId: string; maxUnits: number; autoRenew: boolean; owner: Owner }) {
+/** Profil de titulaire chez le fournisseur ; renvoie son identifiant. */
+export async function whoisProfile(tld: string, o: Owner) {
+  const p = await host('POST', '/api/domains/v1/whois', { tld, country: o.country, entity_type: o.organization ? 'organization' : 'individual',
+    whois_details: { first_name: o.firstName, last_name: o.lastName, email: o.email, phone: `+${o.dial}.${o.phone}`, address: o.address, city: o.city, state: o.state, zip: o.zip } });
+  return Number(p.id);
+}
+export const contacts = (id: number) => ({ owner_id: id, admin_id: id, billing_id: id, tech_id: id });
+export async function buyDomain(uid: string, b: { domain: string; requestId: string; maxUnits: number; autoRenew: boolean; owner: Owner; years?: number }) {
   const c = await ready(), domain = b.domain.toLowerCase(); if (!DOMAIN.test(domain)) throw new HttpError(400, 'invalid_domain');
   const [name, ...rest] = domain.split('.'), tld = rest.join('.'), id = `d_${uid}_${b.requestId}`;
-  if (!c.tlds.includes(tld)) throw new HttpError(400, 'domain_unavailable');
   const seen = (await orderRef(id).get()).data(); if (seen) return { status: seen.status as string };
-  const offer = (await search(name, { ...c, tlds: [tld] })).find(o => o.domain === domain);
-  if (!offer?.available) throw new HttpError(409, 'domain_unavailable');
+  const found = (await search(name, { ...c, tlds: [tld] })).find(o => o.domain === domain);
+  const offer = found?.years.find(y => y.years === (b.years ?? 1));
+  if (!offer) throw new HttpError(409, 'domain_unavailable');
   if (offer.priceUnits > b.maxUnits) throw new HttpError(409, 'price_changed');
-  const item = (await priceItem(itemIdOf(tld)))!;
+  const item = (await priceItem(itemIdOf(tld, offer.years)))!;
   // Le nom est réservé au client dans une transaction : deux achats simultanés ne peuvent pas s'écraser.
   await db.runTransaction(async tx => {
     const taken = (await tx.get(domainRef(domain))).data(); if (taken && taken.status !== 'failed') throw new HttpError(409, 'domain_unavailable');
@@ -71,20 +84,23 @@ export async function buyDomain(uid: string, b: { domain: string; requestId: str
   });
   try { await wallet.reserve(uid, id, offer.priceUnits, orderRef(id), { kind: 'domain', domain, itemId: item.id, costUnits: hostingPrice(item.first_period_price, c).costUnits, status: 'processing' }); }
   catch (e) { await domainRef(domain).set({ status: 'failed' }, { merge: true }); throw e; }
-  const o = b.owner; let whois: number;
-  try {
-    const p = await host('POST', '/api/domains/v1/whois', { tld, country: o.country, entity_type: o.organization ? 'organization' : 'individual',
-      whois_details: { first_name: o.firstName, last_name: o.lastName, email: o.email, phone: `+${o.dial}.${o.phone}`, address: o.address, city: o.city, state: o.state, zip: o.zip } });
-    whois = Number(p.id);
-  } catch (e) {   // rien n'a encore été acheté : retour certain
+  let whois: number;
+  try { whois = await whoisProfile(tld, b.owner); }
+  catch (e) {   // rien n'a encore été acheté : retour certain
     await wallet.finish(id, orderRef(id), false, { status: 'failed', error: (e instanceof HostError ? e.fields.join(', ') || e.detail : 'whois').slice(0, 300) });
     await domainRef(domain).set({ status: 'failed' }, { merge: true });
     throw new HttpError(409, e instanceof HostError ? 'contact_refused' : 'hosting_unavailable');
   }
-  const res = await settle(id, () => host('POST', '/api/domains/v1/portfolio', { domain, item_id: item.id, ...(c.paymentMethodId ? { payment_method_id: c.paymentMethodId } : {}), domain_contacts: { owner_id: whois, admin_id: whois, billing_id: whois, tech_id: whois } }));
-  await domainRef(domain).set({ status: res === 'done' ? 'active' : res === 'manual' ? 'pending' : 'failed' }, { merge: true });
-  if (res === 'done') { await stopAutoRenew((await orderRef(id).get()).data()?.subscriptionId); await refresh(domain); await notify(uid, 'Domaine enregistré', `${domain} est à vous.`); }
+  await orderRef(id).set({ whoisId: whois }, { merge: true });
+  const res = await settle(id, () => host('POST', '/api/domains/v1/portfolio', { domain, item_id: item.id, ...(c.paymentMethodId ? { payment_method_id: c.paymentMethodId } : {}), domain_contacts: contacts(whois) }));
+  await domainRef(domain).set({ status: res === 'done' ? 'active' : res === 'waiting' ? 'pending' : 'failed' }, { merge: true });
+  if (res === 'done') await activated(uid, domain, (await orderRef(id).get()).data()?.subscriptionId);
   return { status: res };
+}
+/** Domaine enregistré : renouvellement du fournisseur coupé, informations relues, client prévenu. */
+export async function activated(uid: string, domain: string, subscriptionId?: string | null) {
+  await domainRef(domain).set({ status: 'active' }, { merge: true });
+  await stopAutoRenew(subscriptionId); await refresh(domain); await notify(uid, 'Domaine enregistré', `${domain} est à vous.`);
 }
 
 export async function ownedDomain(uid: string, domain: string) {
@@ -102,6 +118,13 @@ export async function refresh(domain: string) {
 export const manage = {
   lock: (d: string, on: boolean) => host(on ? 'PUT' : 'DELETE', path(d, '/domain-lock')),
   privacy: (d: string, on: boolean) => host(on ? 'PUT' : 'DELETE', path(d, '/privacy-protection')),
+  forwarding: async (d: string) => { try { const r = await host('GET', `/api/domains/v1/forwarding/${encodeURIComponent(d)}`); return r?.redirect_url ? { url: String(r.redirect_url), type: String(r.redirect_type) } : null; } catch (e) { if (e instanceof HostError && e.status === 404) return null; throw e; } },
+  forward: (d: string, url: string, type: '301' | '302', exists: boolean) => (exists ? host('PUT', `/api/domains/v1/forwarding/${encodeURIComponent(d)}`, { redirect_type: type, redirect_url: url }) : host('POST', '/api/domains/v1/forwarding', { domain: d, redirect_type: type, redirect_url: url })),
+  unforward: (d: string) => host('DELETE', `/api/domains/v1/forwarding/${encodeURIComponent(d)}`),
+  moveOut: (d: string, email: string) => host('POST', `/api/domains/v1/move/outgoing/${encodeURIComponent(d)}`, { new_customer_email: email }),
+  changeOwner: async (d: string, o: Owner) => host('PUT', '/api/domains/v1/whois/change', { domain: d, new_whois_id: await whoisProfile(d.slice(d.indexOf('.') + 1), o), change_for: ['owner', 'admin', 'billing', 'tech'] }),
+  snapshots: async (d: string) => (((await host('GET', `/api/dns/v1/snapshots/${encodeURIComponent(d)}`)) ?? []) as any[]).slice(0, 20).map(x => ({ id: Number(x.id), reason: String(x.reason ?? ''), createdAt: String(x.created_at ?? '') })),
+  restore: (d: string, id: number) => host('POST', `/api/dns/v1/snapshots/${encodeURIComponent(d)}/${id}/restore`, {}),
   nameservers: (d: string, ns: string[]) => host('PUT', path(d, '/nameservers'), Object.fromEntries(ns.map((v, i) => [`ns${i + 1}`, v]))),
   authCode: async (d: string) => String((await host('GET', path(d, '/auth-code'))).auth_code ?? ''),
 };
@@ -119,9 +142,15 @@ async function backup(uid: string, domain: string, records: Rec[]) { await db.co
 export async function setRecords(uid: string, domain: string, recs: Rec[], replace: boolean) {
   const current = await zone(domain); await backup(uid, domain, current);
   const groups = new Map<string, { name: string; type: string; ttl: number; records: { content: string }[] }>();
+  // Un TXT peut porter plusieurs usages sur le même nom : on ne remplace que la même famille (SPF, DMARC).
+  const family = (v: string) => /^"?v=(spf1|dmarc1)/i.exec(v)?.[1]?.toLowerCase() ?? v;
   for (const r of recs) {
     const k = `${r.type} ${r.name}`; let g = groups.get(k);
-    if (!g) { g = { name: r.name, type: r.type, ttl: r.ttl, records: replace ? [] : current.filter(x => x.type === r.type && x.name === r.name).map(x => ({ content: x.content })) }; groups.set(k, g); }
+    if (!g) {
+      const same = current.filter(x => x.type === r.type && x.name === r.name);
+      const kept = !replace ? same : r.type === 'TXT' ? same.filter(x => !recs.some(n => n.type === 'TXT' && n.name === r.name && family(n.content) === family(x.content))) : [];
+      g = { name: r.name, type: r.type, ttl: r.ttl, records: kept.map(x => ({ content: x.content })) }; groups.set(k, g);
+    }
     if (!g.records.some(x => x.content === r.content)) g.records.push({ content: r.content });
   }
   await host('PUT', zonePath(domain), { overwrite: true, zone: [...groups.values()] });
@@ -142,7 +171,7 @@ export async function renewDomain(uid: string, domain: string, maxUnits?: number
   const price = hostingPrice(item.price, c); if (maxUnits !== undefined && price.priceUnits > maxUnits) throw new HttpError(409, 'price_changed');
   const { id, status } = await renewalId(`r_${domain}_${String(d.expiresAt).slice(0, 10)}`);
   if (status) return { status };
-  await wallet.reserve(uid, id, price.priceUnits, orderRef(id), { kind: 'renewal', domain, itemId: item.id, costUnits: price.costUnits, status: 'processing' });
+  await wallet.reserve(uid, id, price.priceUnits, orderRef(id), { kind: 'renewal', domain, itemId: item.id, costUnits: price.costUnits, expiresBefore: d.expiresAt ?? null, status: 'processing' });
   const res = await settle(id, () => host('POST', `/api/billing/v1/subscriptions/${encodeURIComponent(o.subscriptionId)}/renew`, c.paymentMethodId ? { payment_method_id: c.paymentMethodId } : {}));
   if (res === 'done') { await stopAutoRenew(o.subscriptionId); await refresh(domain); }
   return { status: res };
@@ -175,4 +204,15 @@ export async function sweepDomains(now = Date.now()) {
   return { reminded, renewed };
 }
 /** Enregistrements de messagerie saisis par l'administrateur, une ligne par « type;nom;valeur;ttl ». */
-export const mailRecords = (text: string): Rec[] => text.split('\n').map(l => l.split(';').map(x => x.trim())).filter(p => p.length >= 3 && TYPES.includes(p[0].toUpperCase())).map(p => ({ type: p[0].toUpperCase(), name: p[1] || '@', content: p[2], ttl: Number(p[3]) || 3600 }));
+export const mailRecords = (text: string): Rec[] => text.split('\n').map(l => l.split(';').map(x => x.trim())).filter(p => p.length >= 3 && TYPES.includes(p[0].toUpperCase())).map(p => {
+  const ttl = p.length > 3 && /^\d+$/.test(p[p.length - 1]);   // la valeur peut elle-même contenir des « ; » (DMARC)
+  return { type: p[0].toUpperCase(), name: p[1] || '@', content: p.slice(2, ttl ? -1 : undefined).join('; '), ttl: ttl ? Number(p[p.length - 1]) : 3600 };
+});
+/** Pose seul les enregistrements de messagerie sur un domaine acheté ici qui ne reçoit pas encore d'e-mails ailleurs. */
+export async function autoMailDns(uid: string, domain: string) {
+  const d = (await domainRef(domain).get()).data(); if (!d || d.merchantId !== uid || d.status !== 'active') return false;
+  const recs = mailRecords((await hostingConfig()).mailDns), current = await zone(domain);
+  const elsewhere = current.some(r => r.type === 'MX' && !recs.some(w => w.type === 'MX' && w.content.replace(/\.$/, '') === r.content.replace(/\.$/, '')));
+  if (!recs.length || elsewhere) return false;   // messagerie déjà en place ailleurs : le client décide avec le bouton « Configurer »
+  await setRecords(uid, domain, recs, true); return true;
+}

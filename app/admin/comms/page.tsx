@@ -15,7 +15,7 @@ export default function AdminComms() {
   const box = (k: string, label: string) => <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}><input type="checkbox" checked={!!f[k]} onChange={x => set(k, x.target.checked)} /> <span>{label}</span></label>;
   const save = async () => {
     setE(''); setOk(''); setBusy(true);
-    const b: any = {}; for (const k of ['twilioOn', 'twilioSid', 'twilioToken', 'defaultSender', 'clicksendOn', 'clicksendUser', 'clicksendKey', 'clicksendAuthorized', 'marginBps', 'minMarginUsd', 'numberMarginBps', 'waSessionUsd', 'waTemplateUsd', 'graceDays']) if (f[k] !== '') b[k] = f[k]; else if (k === 'twilioSid' || k === 'defaultSender' || k === 'clicksendUser') b[k] = '';
+    const b: any = {}; for (const k of ['twilioOn', 'twilioSid', 'twilioToken', 'defaultSender', 'clicksendOn', 'clicksendUser', 'clicksendKey', 'clicksendAuthorized', 'marginBps', 'minMarginUsd', 'numberMarginBps', 'waSessionUsd', 'waTemplateUsd', 'graceDays', 'complianceEmail']) if (f[k] !== '') b[k] = f[k]; else if (k === 'twilioSid' || k === 'defaultSender' || k === 'clicksendUser' || k === 'complianceEmail') b[k] = '';
     try { const r = await api('/api/admin/comms', { method: 'PUT', body: JSON.stringify(b) }); setOk(r.warning || 'Réglages enregistrés. L’état de la connexion est affiché ci-dessous.'); setF({ ...f, twilioToken: '', clicksendKey: '' }); d.reload(); } catch (x) { setE(msg(x)); }
     setBusy(false);
   };
@@ -37,6 +37,7 @@ export default function AdminComms() {
       <div className="cb-grid">{txt('clicksendUser', 'Nom d’utilisateur API')}{txt('clicksendKey', 'Clé API', 'password', d.data?.hasClicksendKey ? 'Enregistrée (laisser vide)' : '')}</div>
     </section>
     <section className="card cb-form"><h2>Prix</h2>
+      <div><label htmlFor="ce">E-mail de contact pour les dossiers de justificatifs (facultatif, sinon celui du client)</label><input id="ce" className="in" type="email" value={f.complianceEmail ?? ''} onChange={x => set('complianceEmail', x.target.value)} /></div>
       <div className="cb-grid">{num('marginBps', 'Marge messages (%)', 100)}{num('minMarginUsd', 'Marge minimale par message ($)')}{num('numberMarginBps', 'Marge numéros (%)', 100)}{num('waSessionUsd', 'Coût d’un WhatsApp libre ($)')}{num('waTemplateUsd', 'Coût d’un WhatsApp avec modèle ($)')}{num('graceDays', 'Délai avant résiliation d’un impayé (jours)')}</div>
       <p className="mut">WhatsApp reste fermé tant que ses coûts sont à 0 : reportez ceux de la grille tarifaire Twilio, frais Meta compris.</p>
       <button className="btn p" disabled={busy} onClick={save}>{busy ? 'Enregistrement…' : 'Enregistrer'}</button>

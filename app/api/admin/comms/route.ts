@@ -23,7 +23,7 @@ export async function GET(req: Request) {
   } catch (e) { return fail(e); }
 }
 const Body = z.object({ twilioOn: z.boolean(), twilioSid: z.string().regex(/^(AC[0-9a-fA-F]{32})?$/), twilioToken: z.string().max(100), defaultSender: z.string().max(20), clicksendOn: z.boolean(), clicksendUser: z.string().max(120), clicksendKey: z.string().max(100), clicksendAuthorized: z.boolean(),
-  marginBps: z.number().int().min(100).max(30000), minMarginUsd: z.number().min(0).max(10), numberMarginBps: z.number().int().min(100).max(30000), waSessionUsd: z.number().min(0).max(5), waTemplateUsd: z.number().min(0).max(5), graceDays: z.number().int().min(1).max(30) }).partial();
+  marginBps: z.number().int().min(100).max(30000), minMarginUsd: z.number().min(0).max(10), numberMarginBps: z.number().int().min(100).max(30000), waSessionUsd: z.number().min(0).max(5), waTemplateUsd: z.number().min(0).max(5), graceDays: z.number().int().min(1).max(30), complianceEmail: z.union([z.literal(''), z.string().email().max(120)]) }).partial();
 export async function PUT(req: Request) {
   try { const u = await requireAdmin(req); const { twilioToken, clicksendKey, ...b } = Body.parse(await req.json()); const c = await commsConfig();
     if (b.clicksendOn && !(b.clicksendAuthorized ?? c.clicksendAuthorized)) throw new HttpError(400, 'authorization_required');

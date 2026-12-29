@@ -16,5 +16,11 @@ export const COMMS_ERR: Record<string, string> = {
   whatsapp_sender_required: 'Vous n’avez pas encore de numéro WhatsApp : contactez le support pour l’activer.',
   whatsapp_unavailable: 'La messagerie WhatsApp n’est pas encore disponible.',
   window_closed: 'Plus de 24 heures depuis le dernier message de ce contact : envoyez un modèle approuvé.',
+  dossier_required: 'Ce numéro demande des justificatifs : remplissez le dossier pour continuer.',
+  dossier_incomplete: 'Il manque des informations ou des pièces dans votre dossier.',
+  dossier_refused: 'Les informations envoyées ont été refusées : vérifiez-les puis recommencez.',
+  dossier_locked: 'Ce dossier est déjà envoyé : il ne peut plus être modifié.',
+  invalid_file: 'Fichier non accepté : envoyez une image JPEG ou PNG, ou un PDF, de 4 Mo au maximum.',
+  registration_required: 'Ce numéro demande des informations sur votre entreprise : remplissez le formulaire.',
   authorization_required: 'Confirmez d’abord que vous avez l’autorisation de revente.',
 };

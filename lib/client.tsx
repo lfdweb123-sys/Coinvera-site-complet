@@ -32,7 +32,7 @@ const ACT_PATHS = /^\/api\/(balance|cards|scarab|esim|numbers|smspva|proxnum)([/
 export async function api(path: string, init: RequestInit = {}, retried = false): Promise<any> {
   const act = actingFor && ACT_PATHS.test(path) ? actingFor : null;   // fixé au moment du clic, avant toute attente
   const t = await auth.currentUser?.getIdToken();
-  const r = await fetch(path, { ...init, headers: { 'Content-Type': 'application/json', ...(t ? { Authorization: `Bearer ${t}` } : {}), ...(act ? { 'x-act-for': act } : {}) } });
+  const r = await fetch(path, { ...init, headers: { ...(typeof FormData !== 'undefined' && init.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), ...(t ? { Authorization: `Bearer ${t}` } : {}), ...(act ? { 'x-act-for': act } : {}) } });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) {
     // Action sensible protégée par l'empreinte (option du compte) : on la demande, puis on rejoue la requête une seule fois.

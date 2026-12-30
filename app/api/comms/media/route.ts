@@ -4,7 +4,6 @@ import { rateLimit } from '@/lib/ratelimit';
 import { commsConfig } from '@/lib/comms/config';
 import { twilio } from '@/lib/comms/providers';
 import { MEDIA_MAX, saveMedia } from '@/lib/comms/media';
-import { waAccount } from '@/lib/comms/whatsapp';
 /** Joindre un fichier à un message à envoyer. */
 export async function POST(req: Request) {
   try { const u = await requireUser(req); await rateLimit('cmmedia_' + u.uid, 30, 3600);
@@ -19,9 +18,7 @@ export async function GET(req: Request) {
     if (!/^[\w-]{1,200}$/.test(id)) throw new HttpError(400, 'invalid_request');
     const m = (await db.doc(`comms_messages/${id}`).get()).data(), part = m?.merchantId === u.uid ? m?.media?.[i] : undefined;
     if (!part) throw new HttpError(404, 'not_found');
-    const num = (await db.collection('comms_numbers').where('number', '==', m!.to).get()).docs.map(d => d.data()).find(n => n.merchantId === u.uid);
-    const sub = num?.waAccount && m!.channel === 'whatsapp' ? await waAccount(u.uid, num.waAccount) : undefined;
-    const r = await twilio(await commsConfig(), sub).media(part.url); if (!r.ok) throw new HttpError(502, 'provider_unavailable');
+    const r = await twilio(await commsConfig()).media(part.url); if (!r.ok) throw new HttpError(502, 'provider_unavailable');
     const ext = String(part.type).split('/')[1]?.replace(/[^a-z0-9]/gi, '').slice(0, 5) || 'bin';
     return new Response(r.body, { headers: { 'Content-Type': String(part.type), 'Content-Disposition': `attachment; filename="piece-${i + 1}.${ext}"`, 'X-Content-Type-Options': 'nosniff' } });
   } catch (e) { return fail(e); }

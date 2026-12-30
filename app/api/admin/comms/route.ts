@@ -6,7 +6,6 @@ import { audit } from '@/lib/audit';
 import { SITE } from '@/lib/site';
 import { clicksendReady, commsConfig, commsRef, hookKey, twilioReady } from '@/lib/comms/config';
 import { clicksend, twilio } from '@/lib/comms/providers';
-import { cleanPhone, E164 } from '@/lib/comms/pricing';
 export async function GET(req: Request) {
   try { await requireAdmin(req); const c = await commsConfig();
     const [nums, msgs, events] = await Promise.all([db.collection('comms_numbers').get(), db.collection('comms_messages').get(), db.collection('comms_events').orderBy('createdAtMs', 'desc').limit(100).get()]);
@@ -20,7 +19,7 @@ export async function GET(req: Request) {
         margin: all.filter(m => m.money === 'charged').reduce((a, m) => a + (m.chargeUnits - m.costUnits), 0) },
       byProvider: group(all.filter(m => m.dir === 'out'), m => m.provider), byCountry: group(all.filter(m => m.dir === 'out'), m => m.country || '?'),
       events: events.docs.map(d => ({ id: d.id, ...d.data() })),
-      numbers: nums.docs.map(d => { const n = d.data(); return { id: d.id, number: n.number, provider: n.provider, merchantId: n.merchantId, status: n.status, whatsapp: !!n.whatsapp }; }),
+      numbers: nums.docs.map(d => { const n = d.data(); return { id: d.id, number: n.number, provider: n.provider, merchantId: n.merchantId, status: n.status }; }),
       messages: all.sort((a, b) => b.createdAtMs - a.createdAtMs).slice(0, 100).map(m => ({ id: m.id, merchantId: m.merchantId, provider: m.provider, channel: m.channel, dir: m.dir, from: m.from, to: m.to, status: m.status, error: m.error ?? '', createdAtMs: m.createdAtMs })) });
   } catch (e) { return fail(e); }
 }
@@ -31,8 +30,8 @@ function group(rows: any[], key: (m: any) => string) {
   return out;
 }
 const Body = z.object({ twilioOn: z.boolean(), twilioSid: z.string().regex(/^(AC[0-9a-fA-F]{32})?$/), twilioToken: z.string().max(100), defaultSender: z.string().max(20), clicksendOn: z.boolean(), clicksendUser: z.string().max(120), clicksendKey: z.string().max(100), clicksendAuthorized: z.boolean(),
-  marginBps: z.number().int().min(100).max(30000), minMarginUsd: z.number().min(0).max(10), numberMarginBps: z.number().int().min(100).max(30000), waSessionUsd: z.number().min(0).max(5), waTemplateUsd: z.number().min(0).max(5), graceDays: z.number().int().min(1).max(30), complianceEmail: z.union([z.literal(''), z.string().email().max(120)]),
-  mmsUsd: z.number().min(0).max(5), waAppId: z.string().regex(/^\d{0,30}$/), waConfigId: z.string().regex(/^\d{0,30}$/), waSolutionId: z.string().regex(/^[\w-]{0,40}$/),
+  marginBps: z.number().int().min(100).max(30000), minMarginUsd: z.number().min(0).max(10), numberMarginBps: z.number().int().min(100).max(30000), graceDays: z.number().int().min(1).max(30), complianceEmail: z.union([z.literal(''), z.string().email().max(120)]),
+  mmsUsd: z.number().min(0).max(5),
   countryRules: z.record(z.string().regex(/^[A-Z]{2}$/), z.object({ marginBps: z.number().int().min(100).max(30000).optional(), provider: z.enum(['', 'twilio', 'clicksend']).optional(), off: z.boolean().optional() })) }).partial();
 export async function PUT(req: Request) {
   try { const u = await requireAdmin(req); const { twilioToken, clicksendKey, ...b } = Body.parse(await req.json()); const c = await commsConfig();
@@ -48,20 +47,5 @@ export async function PUT(req: Request) {
       if (!(await has(cs.receiptRules(), base + '/receipts'))) await cs.receiptRule(base + '/receipts');
     } catch (e) { hooks = 'Notifications ClickSend non branchées : ' + (e as Error).message; }
     return Response.json({ ok: true, warning: hooks });
-  } catch (e) { return e instanceof z.ZodError ? Response.json({ error: 'invalid_request' }, { status: 400 }) : fail(e); }
-}
-/** Attribue à un utilisateur un expéditeur WhatsApp déjà approuvé chez le fournisseur (l'approbation par Meta se fait dans sa console). */
-export async function POST(req: Request) {
-  try { const u = await requireAdmin(req); const b = z.object({ email: z.string().email(), number: z.string().max(24) }).parse(await req.json());
-    const number = cleanPhone(b.number); if (!E164.test(number)) throw new HttpError(400, 'invalid_phone');
-    const m = (await db.collection('merchants').where('email', '==', b.email.toLowerCase()).limit(1).get()).docs[0]; if (!m) throw new HttpError(404, 'not_found');
-    const taken = (await db.collection('comms_numbers').where('number', '==', number).get()).docs.filter(d => !['released', 'failed'].includes(d.data().status));
-    if (taken.some(d => d.data().merchantId !== m.id)) throw new HttpError(409, 'number_unavailable');
-    const c = await commsConfig(); if (!twilioReady(c)) throw new HttpError(503, 'whatsapp_unavailable');
-    if (taken.length) await taken[0].ref.set({ whatsapp: true }, { merge: true });
-    else { const sid = String((await twilio(c).owned(number)).incoming_phone_numbers?.[0]?.sid ?? '');
-      await db.collection('comms_numbers').add({ merchantId: m.id, provider: 'twilio', number, sid, country: '', type: 'whatsapp', status: 'active', whatsapp: true, adminAssigned: true, inbound: true, sms: false, createdAtMs: Date.now() }); }
-    await audit(u.uid, 'comms.whatsapp_sender', { merchantId: m.id });
-    return Response.json({ ok: true, inboundUrl: `${SITE}/api/webhooks/twilio/inbound` });
   } catch (e) { return e instanceof z.ZodError ? Response.json({ error: 'invalid_request' }, { status: 400 }) : fail(e); }
 }

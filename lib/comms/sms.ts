@@ -1,4 +1,4 @@
-// SMS sortants, entrants et WhatsApp : chiffrage, envoi débité du portefeuille, statuts et réception.
+// SMS et MMS sortants et entrants : chiffrage, envoi débité du portefeuille, statuts et réception.
 import crypto from 'node:crypto';
 import { db } from '../firebase-admin';
 import { HttpError } from '../auth';
@@ -10,15 +10,14 @@ import { CommsConfig, clicksendReady, commsConfig, commsRef, twilioReady } from 
 import { clicksend, Provider, ProviderError, ProviderUnknown, twilio } from './providers';
 import { finish, refund, reserve } from './money';
 import { cleanPhone, E164, segments, sellUnits } from './pricing';
-import { waAccount } from './whatsapp';
 export const msgRef = (id: string) => db.doc(`comms_messages/${id}`);
 export const contactRef = (uid: string, phone: string) => db.doc(`comms_contacts/${uid}_${phone.replace('+', '')}`);
-export type Channel = 'sms' | 'whatsapp';
+export type Channel = 'sms';
 export async function ownedNumber(uid: string, phone: string) {
   const s = await db.collection('comms_numbers').where('merchantId', '==', uid).get();
   return s.docs.map(d => ({ id: d.id, ...(d.data() as any) })).find(n => n.number === phone && n.status === 'active');
 }
-type Quote = { provider: Provider; from: string; costUnits: number; priceUnits: number; segments: number; templateSid?: string; country?: string; mine?: any };
+type Quote = { provider: Provider; from: string; costUnits: number; priceUnits: number; segments: number; country?: string; mine?: any };
 async function countryOf(c: CommsConfig, to: string) {
   const country = String((await twilio(c).lookup(to)).country_code ?? '');
   if (!/^[A-Z]{2}$/.test(country)) throw new HttpError(400, 'invalid_phone');
@@ -61,27 +60,8 @@ export async function quoteSms(uid: string, o: { to: string; body: string; from?
   if (!ok.length) { const e = (res[0] as PromiseRejectedResult).reason; throw e instanceof HttpError ? e : new HttpError(502, 'provider_unavailable'); }
   return { ...ok[0], mine, priceUnits: sellUnits(ok[0].costUnits, rule?.marginBps ?? c.marginBps, c.minMarginUsd), segments: o.mediaUrl ? 1 : segments(o.body) };
 }
-async function quoteWhatsapp(uid: string, o: { to: string; from?: string; templateId?: string }): Promise<Quote> {
-  const c = await commsConfig(), to = cleanPhone(o.to);
-  if (!E164.test(to)) throw new HttpError(400, 'invalid_phone');
-  if (!twilioReady(c)) throw new HttpError(503, 'whatsapp_unavailable');
-  const mine = o.from ? await ownedNumber(uid, o.from) : null;
-  if (!mine?.whatsapp) throw new HttpError(409, 'whatsapp_sender_required');
-  const contact = (await contactRef(uid, to).get()).data();
-  if (contact?.optOut) throw new HttpError(409, 'recipient_opted_out');
-  if (!contact?.optIn) throw new HttpError(409, 'consent_required');
-  let templateSid: string | undefined, cost = c.waSessionUsd;
-  if (o.templateId) {
-    const t = (await db.doc(`comms_templates/${o.templateId}`).get()).data();
-    if (!t || t.merchantId !== uid || t.status !== 'approved' || (t.account ?? '') !== (mine.waAccount ?? '')) throw new HttpError(409, 'template_not_approved');
-    templateSid = t.sid; cost = c.waTemplateUsd;
-  } else if (!(Date.now() - (contact.lastInbound?.[mine.number.slice(1)] ?? 0) < 24 * 3600_000)) throw new HttpError(409, 'window_closed');   // hors des 24 h : modèle approuvé obligatoire
-  if (!(cost > 0)) throw new HttpError(503, 'whatsapp_unavailable');   // tarif non fixé par l'administrateur
-  const costUnits = Math.round(cost * 1e6);
-  return { provider: 'twilio', from: mine.number, mine, costUnits, priceUnits: sellUnits(costUnits, c.marginBps, c.minMarginUsd), segments: 1, templateSid };
-}
-export const quote = (uid: string, channel: Channel, o: { to: string; body: string; from?: string; templateId?: string; mediaUrl?: string }) => (channel === 'sms' ? quoteSms(uid, o) : quoteWhatsapp(uid, o));
-const STATUS: Record<string, string> = { queued: 'queued', accepted: 'queued', scheduled: 'scheduled', sending: 'sent', sent: 'sent', delivered: 'delivered', read: 'read', undelivered: 'undelivered', failed: 'failed', canceled: 'failed' };
+export const quote = (uid: string, _channel: Channel, o: { to: string; body: string; from?: string; mediaUrl?: string }) => quoteSms(uid, o);
+const STATUS: Record<string, string> = { queued: 'queued', accepted: 'queued', scheduled: 'scheduled', sending: 'sent', sent: 'sent', delivered: 'delivered', undelivered: 'undelivered', failed: 'failed', canceled: 'failed' };
 /** Service de messagerie utilisé pour les envois programmés, créé à la première demande. */
 async function scheduling(c: CommsConfig, numberSid: string | undefined, from: string) {
   const t = twilio(c);
@@ -93,26 +73,25 @@ async function scheduling(c: CommsConfig, numberSid: string | undefined, from: s
   return service;
 }
 /** Envoie un message. `requestId` rend l'appel idempotent ; `maxUnits` est le prix confirmé par l'utilisateur. */
-export async function sendMessage(uid: string, channel: Channel, o: { to: string; body: string; from?: string; templateId?: string; requestId: string; maxUnits?: number; mediaUrl?: string; sendAt?: number }) {
+export async function sendMessage(uid: string, channel: Channel, o: { to: string; body: string; from?: string; requestId: string; maxUnits?: number; mediaUrl?: string; sendAt?: number }) {
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(o.requestId)) throw new HttpError(400, 'invalid_request');
-  const body = o.body.trim(); if ((!body && !o.templateId && !o.mediaUrl) || body.length > 1600) throw new HttpError(400, 'invalid_message');
+  const body = o.body.trim(); if ((!body && !o.mediaUrl) || body.length > 1600) throw new HttpError(400, 'invalid_message');
   if (o.mediaUrl && !/^https:\/\/[^\s]{4,1000}$/.test(o.mediaUrl)) throw new HttpError(400, 'invalid_file');
-  if (o.sendAt !== undefined && (channel !== 'sms' || o.sendAt < Date.now() + 16 * 60_000 || o.sendAt > Date.now() + 35 * 86_400_000)) throw new HttpError(400, 'invalid_schedule');
+  if (o.sendAt !== undefined && (o.sendAt < Date.now() + 16 * 60_000 || o.sendAt > Date.now() + 35 * 86_400_000)) throw new HttpError(400, 'invalid_schedule');
   const to = cleanPhone(o.to), id = `${uid}_${o.requestId}_${to.slice(1)}`, ref = msgRef(id);
   const prior = (await ref.get()).data(); if (prior) return { id, status: prior.status as string, priceUnits: prior.chargeUnits as number };
-  if (channel === 'sms' && (await contactRef(uid, to).get()).data()?.optOut) throw new HttpError(409, 'recipient_opted_out');
+  if ((await contactRef(uid, to).get()).data()?.optOut) throw new HttpError(409, 'recipient_opted_out');
   const q = await quote(uid, channel, { ...o, to, body });
   if (o.maxUnits !== undefined && q.priceUnits > o.maxUnits) throw new HttpError(409, 'price_changed');
-  const c = await commsConfig(), account = q.mine?.waAccount ? await waAccount(uid, q.mine.waAccount) : undefined;
+  const c = await commsConfig();
   const service = o.sendAt && q.provider === 'twilio' ? await scheduling(c, q.mine?.sid, q.from) : '';
   await reserve(uid, id, q.priceUnits, ref, { channel, dir: 'out', provider: q.provider, from: q.from, to, peer: to, body, segments: q.segments, costUnits: q.costUnits, status: 'sending',
-    ...(q.country ? { country: q.country } : {}), ...(o.mediaUrl ? { mediaUrl: o.mediaUrl } : {}), ...(o.sendAt ? { sendAt: o.sendAt } : {}), ...(account ? { account: account.sid } : {}) });
+    ...(q.country ? { country: q.country } : {}), ...(o.mediaUrl ? { mediaUrl: o.mediaUrl } : {}), ...(o.sendAt ? { sendAt: o.sendAt } : {}) });
   try {
     let providerId = '', status = 'queued';
     if (q.provider === 'twilio') {
-      const wa = channel === 'whatsapp' ? 'whatsapp:' : '';
-      const m = await twilio(c, account).send({ To: wa + to, From: wa + q.from, StatusCallback: `${SITE}/api/webhooks/twilio/status`,
-        ...(q.templateSid ? { ContentSid: q.templateSid } : body ? { Body: body } : {}), ...(o.mediaUrl && !q.templateSid ? { MediaUrl: o.mediaUrl } : {}),
+      const m = await twilio(c).send({ To: to, From: q.from, StatusCallback: `${SITE}/api/webhooks/twilio/status`,
+        ...(body ? { Body: body } : {}), ...(o.mediaUrl ? { MediaUrl: o.mediaUrl } : {}),
         ...(o.sendAt ? { MessagingServiceSid: service, ScheduleType: 'fixed', SendAt: new Date(o.sendAt).toISOString() } : {}) });
       providerId = String(m.sid ?? ''); status = STATUS[String(m.status)] ?? 'queued';
       if (!providerId) throw new ProviderUnknown('no_sid');
@@ -152,17 +131,16 @@ export async function applyStatus(provider: Provider, providerId: string, status
   await notifyMerchant(m.merchantId, `${m.channel}.status`, { id: ref.message, to: m.to, status });
 }
 /** Message reçu : rattaché au propriétaire du numéro destinataire. Un même message n'est enregistré qu'une fois. */
-export async function receive(provider: Provider, channel: Channel, o: { providerId: string; from: string; to: string; body: string; media?: { url: string; type: string }[] }) {
+export async function receive(provider: Provider, o: { providerId: string; from: string; to: string; body: string; media?: { url: string; type: string }[] }) {
   const to = cleanPhone(o.to), from = cleanPhone(o.from);
   const n = (await db.collection('comms_numbers').where('number', '==', to).get()).docs.map(d => d.data()).find(x => x.status !== 'released' && x.status !== 'failed');
   if (!n) { warn('comms.inbound_unrouted', { provider }); return false; }
   const uid = n.merchantId as string, id = `in_${provider}_${crypto.createHash('sha256').update(o.providerId || `${from}|${to}|${o.body}`).digest('hex').slice(0, 32)}`;
-  try { await msgRef(id).create({ merchantId: uid, channel, dir: 'in', provider, from, to, peer: from, body: o.body.slice(0, 4000), ...(o.media?.length ? { media: o.media.slice(0, 10) } : {}), status: 'received', providerId: o.providerId, chargeUnits: 0, createdAtMs: Date.now() }); } catch { return false; }
+  try { await msgRef(id).create({ merchantId: uid, channel: 'sms', dir: 'in', provider, from, to, peer: from, body: o.body.slice(0, 4000), ...(o.media?.length ? { media: o.media.slice(0, 10) } : {}), status: 'received', providerId: o.providerId, chargeUnits: 0, createdAtMs: Date.now() }); } catch { return false; }
   const word = o.body.trim().toUpperCase();
-  await contactRef(uid, from).set({ merchantId: uid, phone: from, ...(channel === 'whatsapp' ? { lastInbound: { [to.slice(1)]: Date.now() } } : {}),
-    ...(['STOP', 'STOPALL', 'UNSUBSCRIBE', 'ARRET', 'ARRÊT'].includes(word) ? { optOut: true } : {}), ...(word === 'START' ? { optOut: false } : {}) }, { merge: true });
-  await notify(uid, channel === 'sms' ? 'Nouveau SMS' : 'Nouveau message WhatsApp', `De ${from} : ${o.body.slice(0, 120)}`).catch(() => {});
-  await notifyMerchant(uid, `${channel}.received`, { id, from, to, body: o.body });
+  await contactRef(uid, from).set({ merchantId: uid, phone: from, ...(['STOP', 'STOPALL', 'UNSUBSCRIBE', 'ARRET', 'ARRÊT'].includes(word) ? { optOut: true } : {}), ...(word === 'START' ? { optOut: false } : {}) }, { merge: true });
+  await notify(uid, 'Nouveau SMS', `De ${from} : ${o.body.slice(0, 120)}`).catch(() => {});
+  await notifyMerchant(uid, 'sms.received', { id, from, to, body: o.body });
   return true;
 }
 /** Envois à l'issue incertaine : retrouvés chez le fournisseur (débités), sinon rendus après 1 h. */
@@ -173,9 +151,7 @@ export async function sweepMessages() {
     const m = d.data(); if (Date.now() - m.createdAtMs < 2 * 60_000) continue;
     try {
       if (m.provider === 'twilio') {
-        const wa = m.channel === 'whatsapp' ? 'whatsapp:' : '';
-        const sub = m.account ? await waAccount(m.merchantId, m.account) : undefined;
-        const hit = ((await twilio(c, sub).recent(wa + m.to)).messages ?? []).find((x: any) => x.from === wa + m.from && x.body === m.body && Math.abs(Date.parse(x.date_created) - m.createdAtMs) < 10 * 60_000);
+        const hit = ((await twilio(c).recent(m.to)).messages ?? []).find((x: any) => x.from === m.from && x.body === m.body && Math.abs(Date.parse(x.date_created) - m.createdAtMs) < 10 * 60_000);
         if (hit) { await finish(d.id, d.ref, true, { providerId: hit.sid, status: STATUS[hit.status] ?? 'sent' }); await db.doc(`comms_refs/twilio_${hit.sid}`).set({ message: d.id }); done++; continue; }
         if (Date.now() - m.createdAtMs > 3600_000) { await finish(d.id, d.ref, false, { status: 'failed', error: 'not_sent' }); done++; }
       } else if (Date.now() - m.createdAtMs > 24 * 3600_000) { await finish(d.id, d.ref, false, { status: 'failed', error: 'not_confirmed' }); done++; }

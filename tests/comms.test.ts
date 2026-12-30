@@ -1,8 +1,8 @@
 import crypto from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-// SMS et WhatsApp : prix, débit unique, remboursement sur refus certain, jamais sur réponse perdue, réception signée. Aucun appel réel aux fournisseurs.
+// SMS : prix, débit unique, remboursement sur refus certain, jamais sur réponse perdue, réception signée. Aucun appel réel aux fournisseurs.
 const { store, bal, tw, cfg } = vi.hoisted(() => ({ store: {} as Record<string, any>, bal: {} as Record<string, number>, tw: { sent: [] as any[], send: async (): Promise<any> => ({ sid: 'SM1', status: 'queued' }) },
-  cfg: { countryRules: {} as Record<string, any>, mmsUsd: 0.02, messagingServiceSid: 'MG1', twilioOn: true, twilioSid: 'AC', twilioTokenEnc: 'tok', defaultSender: '+15550000000', clicksendOn: false, clicksendAuthorized: false, marginBps: 3000, minMarginUsd: 0.01, numberMarginBps: 3000, waSessionUsd: 0.01, waTemplateUsd: 0, graceDays: 7, hookKey: 'k' } }));
+  cfg: { countryRules: {} as Record<string, any>, mmsUsd: 0.02, messagingServiceSid: 'MG1', twilioOn: true, twilioSid: 'AC', twilioTokenEnc: 'tok', defaultSender: '+15550000000', clicksendOn: false, clicksendAuthorized: false, marginBps: 3000, minMarginUsd: 0.01, numberMarginBps: 3000, graceDays: 7, hookKey: 'k' } }));
 vi.mock('@/lib/firebase-admin', () => {
   const doc = (p: string): any => ({ path: p, get: async () => ({ exists: p in store, data: () => store[p] && { ...store[p] } }), set: async (v: any, o?: any) => { store[p] = o?.merge ? { ...store[p], ...v } : v; }, create: async (v: any) => { if (p in store) throw new Error('exists'); store[p] = v; } });
   const col = (name: string) => ({ where: (k: string, _o: string, v: any) => ({ get: async () => ({ docs: Object.keys(store).filter(p => p.startsWith(name + '/') && store[p][k] === v).map(p => ({ id: p.split('/')[1], data: () => store[p] })) }) }) });
@@ -44,14 +44,6 @@ describe('envoi', () => {
     await ask(); await applyStatus('twilio', 'SM1', 'failed'); await applyStatus('twilio', 'SM1', 'failed');
     expect(bal).toMatchObject({ available: 1_000_000, comms_spent: 0 }); expect(entries.filter(e => e.startsWith('cm_refund'))).toHaveLength(1);
   });
-  it('WhatsApp : expéditeur, accord et fenêtre de 24 h exigés', async () => {
-    const wa = () => sendMessage('u1', 'whatsapp', { to: '+22997000000', body: 'Bonjour', from: '+15551112222', requestId: 'w'.repeat(16) });
-    await expect(wa()).rejects.toMatchObject({ code: 'whatsapp_sender_required' });
-    store['comms_numbers/n1'] = { merchantId: 'u1', number: '+15551112222', status: 'active', whatsapp: true };
-    await expect(wa()).rejects.toMatchObject({ code: 'consent_required' });
-    store['comms_contacts/u1_22997000000'] = { optIn: true }; await expect(wa()).rejects.toMatchObject({ code: 'window_closed' });
-    store['comms_contacts/u1_22997000000'] = { optIn: true, lastInbound: { '15551112222': Date.now() } }; expect((await wa()).status).toBe('queued'); expect(tw.sent[0]).toMatchObject({ To: 'whatsapp:+22997000000' });
-  });
 });
 describe('programmation, fichiers et règles par pays', () => {
   const at = () => Date.now() + 3600_000;
@@ -74,8 +66,8 @@ describe('réception', () => {
   it('rattache au propriétaire du numéro, une fois, et respecte STOP', async () => {
     store['comms_numbers/n1'] = { merchantId: 'u1', number: '+15551112222', status: 'active' };
     const m = { providerId: 'SMin', from: '+22997000000', to: '+15551112222', body: 'Stop' };
-    expect(await receive('twilio', 'sms', m)).toBe(true); expect(await receive('twilio', 'sms', m)).toBe(false);
-    expect(store['comms_contacts/u1_22997000000'].optOut).toBe(true); expect(await receive('twilio', 'sms', { ...m, providerId: 'x', to: '+19998887777' })).toBe(false);
+    expect(await receive('twilio', m)).toBe(true); expect(await receive('twilio', m)).toBe(false);
+    expect(store['comms_contacts/u1_22997000000'].optOut).toBe(true); expect(await receive('twilio', { ...m, providerId: 'x', to: '+19998887777' })).toBe(false);
   });
   it('refuse une notification mal signée et accepte la bonne signature', async () => {
     const form = 'MessageSid=SM9&MessageStatus=delivered', url = `${SITE}/api/webhooks/twilio/status`;

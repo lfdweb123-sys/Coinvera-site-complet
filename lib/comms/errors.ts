@@ -1,6 +1,5 @@
-// Messages affichés pour les erreurs SMS / WhatsApp (jamais de code technique ni de nom de fournisseur).
+// Messages affichés pour les erreurs SMS (jamais de code technique ni de nom de fournisseur).
 export const COMMS_ERR: Record<string, string> = {
-  consent_required: 'Ce contact n’a pas donné son accord : ajoutez-le à vos contacts en confirmant son consentement.',
   destination_unsupported: 'L’envoi vers cette destination n’est pas disponible.',
   invalid_message: 'Saisissez un message (1 600 caractères au maximum).',
   invalid_phone: 'Numéro invalide : utilisez le format international, par exemple +22990000000.',
@@ -11,11 +10,6 @@ export const COMMS_ERR: Record<string, string> = {
   recipient_opted_out: 'Ce contact a demandé à ne plus recevoir de messages.',
   sender_not_owned: 'Cet expéditeur ne fait pas partie de vos numéros.',
   sms_unavailable: 'L’envoi de SMS n’est pas encore disponible.',
-  template_not_approved: 'Ce modèle n’est pas encore approuvé.',
-  template_refused: 'Le modèle a été refusé. Vérifiez son texte.',
-  whatsapp_sender_required: 'Vous n’avez pas encore de numéro WhatsApp : contactez le support pour l’activer.',
-  whatsapp_unavailable: 'La messagerie WhatsApp n’est pas encore disponible.',
-  window_closed: 'Plus de 24 heures depuis le dernier message de ce contact : envoyez un modèle approuvé.',
   dossier_required: 'Ce numéro demande des justificatifs : remplissez le dossier pour continuer.',
   dossier_incomplete: 'Il manque des informations ou des pièces dans votre dossier.',
   dossier_refused: 'Les informations envoyées ont été refusées : vérifiez-les puis recommencez.',
@@ -26,7 +20,5 @@ export const COMMS_ERR: Record<string, string> = {
   invalid_schedule: 'Choisissez une date entre 20 minutes et 35 jours à partir de maintenant.',
   schedule_unavailable: 'La programmation n’est pas disponible avec cet expéditeur.',
   not_cancellable: 'Cet envoi ne peut plus être annulé.',
-  whatsapp_refused: 'La connexion de ce numéro a été refusée. Vérifiez qu’il n’est pas déjà utilisé sur WhatsApp et que le nom correspond à votre entreprise.',
-  whatsapp_account_mismatch: 'Utilisez le même compte WhatsApp professionnel que pour votre premier numéro.',
   authorization_required: 'Confirmez d’abord que vous avez l’autorisation de revente.',
 };

@@ -15,9 +15,8 @@ async function http(url: string, init: RequestInit, provider: Provider): Promise
 }
 const basic = (u: string, p: string) => 'Basic ' + Buffer.from(`${u}:${p}`).toString('base64');
 // ───── Twilio ─────
-export type SubAccount = { sid: string; tokenEnc: string };
-export function twilio(c: CommsConfig, sub?: SubAccount) {
-  const sid = sub?.sid ?? c.twilioSid, auth = basic(sid, secretOf(sub?.tokenEnc ?? c.twilioTokenEnc)), acct = `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(sid)}`;
+export function twilio(c: CommsConfig) {
+  const sid = c.twilioSid, auth = basic(sid, secretOf(c.twilioTokenEnc)), acct = `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(sid)}`;
   const get = (url: string) => http(url, { headers: { Authorization: auth } }, 'twilio');
   const form = (url: string, body: Record<string, string>) => http(url, { method: 'POST', headers: { Authorization: auth, 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(body).toString() }, 'twilio');
   const json = (url: string, body: unknown) => http(url, { method: 'POST', headers: { Authorization: auth, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, 'twilio');
@@ -58,16 +57,7 @@ export function twilio(c: CommsConfig, sub?: SubAccount) {
     // Envois programmés : ils passent par un service de messagerie, sans toucher à la réception propre à chaque numéro.
     createService: (name: string) => form('https://messaging.twilio.com/v1/Services', { FriendlyName: name, UseInboundWebhookOnNumber: 'true' }),
     addToService: (service: string, numberSid: string) => form(`https://messaging.twilio.com/v1/Services/${enc_(service)}/PhoneNumbers`, { PhoneNumberSid: numberSid }),
-    // WhatsApp en libre-service : un sous-compte par client, puis enregistrement de l'expéditeur.
-    createSubaccount: (name: string) => form('https://api.twilio.com/2010-04-01/Accounts.json', { FriendlyName: name }),
-    createSender: (b: unknown) => json('https://messaging.twilio.com/v2/Channels/Senders', b),
-    sender: (id: string) => get(`https://messaging.twilio.com/v2/Channels/Senders/${enc_(id)}`),
-    updateSender: (id: string, b: unknown) => json(`https://messaging.twilio.com/v2/Channels/Senders/${enc_(id)}`, b),
-    deleteSender: (id: string) => del(`https://messaging.twilio.com/v2/Channels/Senders/${enc_(id)}`),
     recent: (to: string) => get(`${acct}/Messages.json?To=${encodeURIComponent(to)}&PageSize=20`),
-    createContent: (b: unknown) => json('https://content.twilio.com/v1/Content', b),
-    submitTemplate: (sid: string, b: unknown) => json(`https://content.twilio.com/v1/Content/${encodeURIComponent(sid)}/ApprovalRequests/whatsapp`, b),
-    approval: (sid: string) => get(`https://content.twilio.com/v1/Content/${encodeURIComponent(sid)}/ApprovalRequests`),
   };
 }
 // ───── ClickSend ─────

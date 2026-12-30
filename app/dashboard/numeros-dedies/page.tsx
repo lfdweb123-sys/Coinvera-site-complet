@@ -8,7 +8,7 @@ import { Err } from '@/components/Wizard';
 import { money, newId } from '@/components/comms/Messaging';
 const CC = ['AU', 'AT', 'BE', 'BR', 'CA', 'CH', 'CL', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GB', 'HK', 'IE', 'IL', 'IT', 'LT', 'LV', 'MX', 'NL', 'NO', 'NZ', 'PL', 'PR', 'PT', 'SE', 'US', 'ZA'];
 const names = typeof Intl !== 'undefined' ? new Intl.DisplayNames(['fr'], { type: 'region' }) : null;
-const TYPE: Record<string, string> = { local: 'Fixe local', mobile: 'Mobile', national: 'National', tollfree: 'Gratuit pour l’appelant', whatsapp: 'WhatsApp' };
+const TYPE: Record<string, string> = { local: 'Fixe local', mobile: 'Mobile', national: 'National', tollfree: 'Gratuit pour l’appelant' };
 const REG: [string, string][] = [['business_name', 'Nom de l’entreprise'], ['business_address', 'Adresse de l’entreprise'], ['suburb', 'Ville ou quartier'], ['postcode', 'Code postal'], ['state', 'État'], ['country', 'Pays'], ['contact_name', 'Personne à contacter'], ['contact_number', 'Téléphone du contact'], ['use_case', 'Usage prévu']];
 const ST: Record<string, [string, string]> = { awaiting: ['info', 'Vérification en cours'], pending: ['info', 'Activation'], active: ['ok', 'Actif'], pastdue: ['warn', 'Impayé'], released: ['info', 'Résilié'], failed: ['bad', 'Échec, remboursé'] };
 export default function Numeros() {

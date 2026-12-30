@@ -16,7 +16,7 @@ export async function GET(req: Request) {
       const p = await twilio(c).numberPricing(country).catch(() => null);
       if (String(p?.price_unit ?? '').toUpperCase() === 'USD') numbers = (p.phone_number_prices ?? []).flatMap((x: any) => { const v = Number(x.current_price); return v > 0 ? [{ type: String(x.number_type).replace(' ', ''), monthlyUnits: sellUnits(Math.ceil(v * 1e6), c.numberMarginBps, 0.1) }] : []; });
     }
-    const wa = (v: number) => (v > 0 ? sellUnits(Math.round(v * 1e6), margin, c.minMarginUsd) : null);
-    return Response.json({ sms, numbers, mms: wa(c.mmsUsd), whatsapp: wa(c.waSessionUsd), whatsappTemplate: wa(c.waTemplateUsd), closed: !!rule?.off });
+    const unit = (v: number) => (v > 0 ? sellUnits(Math.round(v * 1e6), margin, c.minMarginUsd) : null);
+    return Response.json({ sms, numbers, mms: unit(c.mmsUsd), closed: !!rule?.off });
   } catch (e) { return fail(e); }
 }

@@ -12,7 +12,6 @@ const TIPS: Record<string, string> = {
   '/cards': 'Obtenez une carte virtuelle standard pour payer en ligne.',
   '/envoi-sms': 'Envoyez des SMS à un ou plusieurs contacts.',
   '/sms-recus': 'Lisez les SMS reçus sur vos numéros et répondez.',
-  '/messagerie-whatsapp': 'Échangez avec vos clients sur WhatsApp.',
   '/numeros-dedies': 'Achetez et gérez vos numéros pour les SMS.',
   '/domaines': 'Recherchez, achetez et gérez vos noms de domaine.',
   '/emails-pro': 'Créez des adresses e-mail à votre nom de domaine.',

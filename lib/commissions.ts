@@ -26,6 +26,8 @@ const LEDGER_TYPES: Record<string, [string, string]> = {
   numbers_refund: ['numbers', 'Remboursement numéro virtuel'],
   smspva_settle: ['sms', 'Marge vérification SMS'],
   smspva_refund: ['sms', 'Remboursement vérification SMS'],
+  subs_done: ['services', 'Marge VPN et IP'],
+  subs_refund: ['services', 'Remboursement VPN et IP'],
   tv_done: ['services', 'Marge TV et cartes cadeaux'],
   tv_refund: ['services', 'Remboursement TV et cartes cadeaux'],
   whatsapp_message_billed: ['messaging', 'Message WhatsApp facturé'],

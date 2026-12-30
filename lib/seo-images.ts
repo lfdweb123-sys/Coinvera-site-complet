@@ -37,6 +37,8 @@ export const SEO_IMAGES: Record<string, SeoImg> = {
   'compte-bloque': I('Compte bloqué', 'Illustration d’un compte bloqué : somme de 200 $, date de déblocage et statut verrouillé', 'Une somme mise de côté jusqu’à la date que vous fixez.', ['/transferts', '/comptes-bancaires', '/helpcenter']),
   'tv-streaming': I('Réabonnement TV en ligne', 'Illustration d’un réabonnement TV : offre choisie, frais et total affichés avant le paiement', 'Le prix détaillé avant de payer.', ['/services/gift-cards', '/transferts', '/liens-de-paiement']),
   'gift-cards': I('Cartes cadeaux en ligne', 'Illustration d’une commande de carte cadeau avec ses étapes, du paiement au code affiché', 'Le code s’affiche dans votre compte.', ['/services/tv-streaming', '/cartes', '/transferts']),
+  vpn: I('Abonnement VPN', 'Illustration des quatre durées d’un abonnement VPN avec l’accès activé', 'Une durée au choix, payée avec votre solde.', ['/services/dedicated-ip', '/services/gift-cards', '/cartes']),
+  'dedicated-ip': I('IP fixe dédiée', 'Illustration d’une commande d’adresse IP fixe : région, durée et accès dédié', 'Une adresse réservée à un seul client.', ['/services/vpn', '/verification-sms', '/docs']),
   'verification-sms': I('Vérification SMS en ligne', 'Illustration d’un numéro temporaire affichant le code de vérification reçu pour un service en ligne', 'Un numéro temporaire pour recevoir le code d’un service.', ['/proxnum', '/numeros-virtuels', '/esim']),
 };
 // Pages rangées sous /services : le visuel porte le nom de la page, pas celui du dossier.

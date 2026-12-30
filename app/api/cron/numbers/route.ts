@@ -7,6 +7,7 @@ import { sweepMail } from '@/lib/hosting/mail';
 import { sweepOrders } from '@/lib/hosting/follow';
 import { sweepTv } from '@/lib/tv/orders';
 import { sweepSubs } from '@/lib/subs/orders';
+import { sweepExchange } from '@/lib/exchange/transak';
 // À planifier toutes les 5 minutes sur cron-job.org (GET, en-tête Authorization: Bearer $CRON_SECRET). Filet de sécurité : relit chez 5sim chaque commande en attente ou d'issue incertaine
 // et rembourse (délai dépassé, annulée, refusée) même si l'utilisateur a fermé la page.
 export async function GET(req: Request) {
@@ -17,5 +18,6 @@ export async function GET(req: Request) {
   const orders = await sweepOrders().catch(() => null);   // commandes en attente chez le fournisseur : finalisées ou remboursées seules
   const tv = await sweepTv().catch(() => null);   // TV et cartes cadeaux : relecture des commandes ouvertes
   const subs = await sweepSubs().catch(() => null);   // VPN et IP : préparation, rappels et expirations
-  return Response.json({ ok: true, ...out, comms, messages, domains, mail, orders, tv, subs });
+  const exchange = await sweepExchange().catch(() => null);   // échanges crypto : relecture des ordres ouverts
+  return Response.json({ ok: true, ...out, comms, messages, domains, mail, orders, tv, subs, exchange });
 }

@@ -39,6 +39,7 @@ export const SEO_IMAGES: Record<string, SeoImg> = {
   'gift-cards': I('Cartes cadeaux en ligne', 'Illustration d’une commande de carte cadeau avec ses étapes, du paiement au code affiché', 'Le code s’affiche dans votre compte.', ['/services/tv-streaming', '/cartes', '/transferts']),
   vpn: I('Abonnement VPN', 'Illustration des quatre durées d’un abonnement VPN avec l’accès activé', 'Une durée au choix, payée avec votre solde.', ['/services/dedicated-ip', '/services/gift-cards', '/cartes']),
   'dedicated-ip': I('IP fixe dédiée', 'Illustration d’une commande d’adresse IP fixe : région, durée et accès dédié', 'Une adresse réservée à un seul client.', ['/services/vpn', '/verification-sms', '/docs']),
+  'crypto-exchange': I('Achat et vente de cryptomonnaies', 'Illustration d’un échange de cryptomonnaie et de ses étapes de suivi', 'Taux et frais affichés avant de confirmer.', ['/services/vpn', '/cartes', '/transferts']),
   'verification-sms': I('Vérification SMS en ligne', 'Illustration d’un numéro temporaire affichant le code de vérification reçu pour un service en ligne', 'Un numéro temporaire pour recevoir le code d’un service.', ['/proxnum', '/numeros-virtuels', '/esim']),
 };
 // Pages rangées sous /services : le visuel porte le nom de la page, pas celui du dossier.

@@ -19,6 +19,7 @@ const TIPS: Record<string, string> = {
   '/services/vpn': 'Prenez un abonnement VPN de 1 à 12 mois.',
   '/services/dedicated-ip': 'Louez une IP fixe ISP dédiée.',
   '/services/subscriptions': 'Vos accès, renouvellements et expirations.',
+  '/services/exchange': 'Achetez ou vendez des cryptomonnaies et suivez vos ordres.',
   '/domaines': 'Recherchez, achetez et gérez vos noms de domaine.',
   '/emails-pro': 'Créez des adresses e-mail à votre nom de domaine.',
   '/webmail': 'Lisez et envoyez vos e-mails professionnels.',

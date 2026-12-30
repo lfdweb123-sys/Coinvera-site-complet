@@ -35,9 +35,12 @@ export const SEO_IMAGES: Record<string, SeoImg> = {
   'comptes-bancaires': I('Compte bancaire en USD, GBP et EUR', 'Illustration de comptes bancaires en dollars, euros et livres avec un virement reçu ajouté au solde', 'Des coordonnées bancaires personnelles pour recevoir des virements.', ['/transferts', '/liens-de-paiement', '/couverture']),
   'liens-de-paiement': I('Liens de paiement', 'Illustration d’un lien de paiement avec son montant de 25 $ et le choix entre carte bancaire et crypto', 'Encaissez par carte ou crypto avec un lien, sans site web.', ['/pricing', '/factures', '/transferts']),
   'compte-bloque': I('Compte bloqué', 'Illustration d’un compte bloqué : somme de 200 $, date de déblocage et statut verrouillé', 'Une somme mise de côté jusqu’à la date que vous fixez.', ['/transferts', '/comptes-bancaires', '/helpcenter']),
+  'tv-streaming': I('Réabonnement TV en ligne', 'Illustration d’un réabonnement TV : offre choisie, frais et total affichés avant le paiement', 'Le prix détaillé avant de payer.', ['/services/gift-cards', '/transferts', '/liens-de-paiement']),
+  'gift-cards': I('Cartes cadeaux en ligne', 'Illustration d’une commande de carte cadeau avec ses étapes, du paiement au code affiché', 'Le code s’affiche dans votre compte.', ['/services/tv-streaming', '/cartes', '/transferts']),
   'verification-sms': I('Vérification SMS en ligne', 'Illustration d’un numéro temporaire affichant le code de vérification reçu pour un service en ligne', 'Un numéro temporaire pour recevoir le code d’un service.', ['/proxnum', '/numeros-virtuels', '/esim']),
 };
-export const imgId = (path: string) => { const id = path === '/' ? 'home' : path.replace(/^\//, '').split('/')[0]; return SEO_IMAGES[id] ? id : 'home'; };
+// Pages rangées sous /services : le visuel porte le nom de la page, pas celui du dossier.
+export const imgId = (path: string) => { const id = path === '/' ? 'home' : path.replace(/^\/(services\/)?/, '').split('/')[0]; return SEO_IMAGES[id] ? id : 'home'; };
 export const ogImage = (path: string) => { const id = imgId(path); return { url: `/img/seo/${id}.jpg`, width: 1200, height: 630, alt: SEO_IMAGES[id].alt }; };
 // Image d'un article du blog (générée à partir de son titre) : alt descriptif, jamais une liste de mots-clés.
 export const postImage = (slug: string, title: string) => ({ src: `/img/seo/blog-${slug}.webp`, og: { url: `/img/seo/blog-${slug}.jpg`, width: 1200, height: 630, alt: `Illustration de l’article « ${title} » : titre et principaux intertitres` }, alt: `Illustration de l’article « ${title} » : titre et principaux intertitres` });

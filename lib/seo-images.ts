@@ -40,6 +40,9 @@ export const SEO_IMAGES: Record<string, SeoImg> = {
   vpn: I('Abonnement VPN', 'Illustration des quatre durées d’un abonnement VPN avec l’accès activé', 'Une durée au choix, payée avec votre solde.', ['/services/dedicated-ip', '/services/gift-cards', '/cartes']),
   'dedicated-ip': I('IP fixe dédiée', 'Illustration d’une commande d’adresse IP fixe : région, durée et accès dédié', 'Une adresse réservée à un seul client.', ['/services/vpn', '/verification-sms', '/docs']),
   'crypto-exchange': I('Achat et vente de cryptomonnaies', 'Illustration d’un échange de cryptomonnaie et de ses étapes de suivi', 'Taux et frais affichés avant de confirmer.', ['/services/vpn', '/cartes', '/transferts']),
+  services: I('Services internationaux', 'Illustration de la liste des services internationaux payés avec un seul solde', 'Un seul solde pour tous les services.', ['/services/gift-cards', '/services/company-formation', '/services/live-translation']),
+  'company-formation': I('Création d’entreprise à l’étranger', 'Illustration d’un dossier de création d’entreprise avec ses étapes de suivi', 'Un dossier suivi du début à la fin.', ['/services/live-translation', '/liens-de-paiement', '/comptes-bancaires']),
+  'live-translation': I('Appels traduits en direct', 'Illustration d’un appel traduit entre deux langues avec le prix par minute', 'Chacun parle sa langue.', ['/services/company-formation', '/verification-sms', '/esim']),
   'verification-sms': I('Vérification SMS en ligne', 'Illustration d’un numéro temporaire affichant le code de vérification reçu pour un service en ligne', 'Un numéro temporaire pour recevoir le code d’un service.', ['/proxnum', '/numeros-virtuels', '/esim']),
 };
 // Pages rangées sous /services : le visuel porte le nom de la page, pas celui du dossier.

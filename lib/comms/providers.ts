@@ -25,6 +25,10 @@ export function twilio(c: CommsConfig) {
   const enc_ = encodeURIComponent;
   return {
     balance: () => get(`${acct}/Balance.json`),
+    // Appels vocaux (traducteur d'appels).
+    call: (params: Record<string, string>) => form(`${acct}/Calls.json`, params),
+    getCall: (callSid: string) => get(`${acct}/Calls/${enc_(callSid)}.json`),
+    endCall: (callSid: string) => form(`${acct}/Calls/${enc_(callSid)}.json`, { Status: 'completed' }),
     countries: () => get(`${acct}/AvailablePhoneNumbers.json?PageSize=300`),
     available: (country: string, type: 'Local' | 'Mobile' | 'TollFree' | 'National', filter: { contains?: string; areaCode?: string } = {}) =>
       get(`${acct}/AvailablePhoneNumbers/${country}/${type}.json?${new URLSearchParams({ SmsEnabled: 'true', PageSize: '30', ...(filter.contains ? { Contains: filter.contains } : {}), ...(filter.areaCode ? { AreaCode: filter.areaCode } : {}) })}`),
